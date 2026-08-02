@@ -1,20 +1,26 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'api_service.dart';
+import 'session_service.dart';
 
 class AuthService {
+  /// الباك-إند قد يرجع 'role' (string مفرد) أو 'roles' (array)
+  /// هذا الـ helper يتعامل مع الحالتين
+  static List<String> _parseRoles(Map<String, dynamic> user) {
+    final raw = user['roles'] ?? user['role'];
+    if (raw == null) return [];
+    if (raw is List) return List<String>.from(raw);
+    return [raw.toString()];
+  }
+
   // Send OTP to email
   static Future<bool> sendOtp(String email) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiService.baseUrl}/auth/send-otp'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email}),
-      );
-      
+      final response =
+      await ApiService.post('/auth/send-otp', body: {'email': email});
       return response.statusCode == 200;
     } catch (e) {
-      print('Error sending OTP: $e');
+      debugPrint('Error sending OTP: $e');
       return false;
     }
   }
@@ -22,44 +28,118 @@ class AuthService {
   // Verify OTP
   static Future<bool> verifyOtp(String email, String otp) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiService.baseUrl}/auth/verify-otp'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email, 'otp': otp}),
-      );
-      
+      final response = await ApiService.post('/auth/verify-otp',
+          body: {'email': email, 'otp': otp});
       return response.statusCode == 200;
     } catch (e) {
-      print('Error verifying OTP: $e');
+      debugPrint('Error verifying OTP: $e');
       return false;
     }
   }
 
-  // Signup user
-  static Future<bool> signup({
+  // Signup – now accepts List<String> roles
+  static Future<Map<String, dynamic>?> signup({
     required String name,
     required String email,
     required String password,
-    required String role,
-    required String city,
+    required List<String> roles, // changed from single role
+    String city = '',
+    String phone = '',
+    String category = '',
+    int experienceYears = 0,
+    String bio = '',
+    String? priceRange,
+    List<String>? specializations,
+    bool trustedHands = false,
+    Map<String, dynamic>? idVerificationDetails,
+    List<String>? portfolioImageUrls,
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiService.baseUrl}/auth/signup'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'name': name,
-          'email': email,
-          'password': password,
-          'role': role,
-          'city': city,
-        }),
-      );
-      return response.statusCode == 201;
+      final response = await ApiService.post('/auth/signup', body: {
+        'name': name,
+        'email': email,
+        'password': password,
+        'roles': roles, // send array
+        'city': city,
+        'phone': phone,
+        'category': category,
+        'experienceYears': experienceYears,
+        'bio': bio,
+        'priceRange': priceRange,
+        'specializations': specializations ?? [],
+        'trustedHands': trustedHands,
+        if (idVerificationDetails != null) 'idVerificationDetails': idVerificationDetails,
+        if (portfolioImageUrls != null) 'portfolioImageUrls': portfolioImageUrls,
+      });
+
+      if (response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final user = data['user'];
+        final parsedRoles = _parseRoles(user);
+        await SessionService.saveSession(
+          userId: user['id']?.toString() ?? '',
+          name: user['name'] ?? '',
+          email: user['email'] ?? '',
+          roles: parsedRoles,
+          token: data['token'] ?? '',
+          isVerified: user['isVerified'] == true,
+        );
+        user['roles'] = parsedRoles;
+        return user;
+      }
+      return null;
     } catch (e) {
-      print('Error during signup: $e');
-      return false;
+      debugPrint('Error during signup: $e');
+      return null;
     }
   }
-}
 
+// Login – now expects roles array in response
+  static Future<Map<String, dynamic>?> login(
+      String email, String password) async {
+    try {
+      final response = await ApiService.post('/auth/login', body: {
+        'email': email,
+        'password': password,
+      });
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final user = data['user'];
+        final parsedRoles = _parseRoles(user);
+        await SessionService.saveSession(
+          userId: user['id']?.toString() ?? '',
+          name: user['name'] ?? '',
+          email: user['email'] ?? '',
+          roles: parsedRoles,
+          token: data['token'] ?? '',
+          isVerified: user['isVerified'] == true,
+        );
+        user['roles'] = parsedRoles;
+        return user;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Login error: $e');
+      return null;
+    }
+  }
+
+  // Get current user profile
+  static Future<Map<String, dynamic>?> getProfile() async {
+    try {
+      final response = await ApiService.get('/auth/me');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error getting profile: $e');
+      return null;
+    }
+  }
+
+  static Future<void> logout() async {
+    await SessionService.clearSession();
+  }
+}

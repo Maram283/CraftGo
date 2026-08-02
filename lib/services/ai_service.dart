@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'api_service.dart';
 
 class AiService {
@@ -10,21 +10,18 @@ class AiService {
     required String reason,
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiService.baseUrl}/ai/generate-apology'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'craftsmanName': craftsmanName,
-          'exhibitionName': exhibitionName,
-          'reason': reason,
-        }),
-      );
+      final response = await ApiService.post('/ai/generate-apology', body: {
+        'craftsmanName': craftsmanName,
+        'exhibitionName': exhibitionName,
+        'reason': reason,
+      });
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return data['message'];
       }
       return null;
     } catch (e) {
+      debugPrint('AI Error (Apology): $e');
       return null;
     }
   }
@@ -32,14 +29,13 @@ class AiService {
   // AI Standby Matching - find best replacement
   static Future<Map<String, dynamic>?> matchStandby(String exhibitionId) async {
     try {
-      final response = await http.get(
-        Uri.parse('${ApiService.baseUrl}/ai/match-standby/$exhibitionId'),
-      );
+      final response = await ApiService.get('/ai/match-standby/$exhibitionId');
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       }
       return null;
     } catch (e) {
+      debugPrint('AI Error (Standby): $e');
       return null;
     }
   }
@@ -48,22 +44,186 @@ class AiService {
   static Future<Map<String, dynamic>?> validateBio({
     required String bio,
     required String craftCategory,
+    String language = 'ar',
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiService.baseUrl}/ai/validate-bio'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'bio': bio,
-          'craftCategory': craftCategory,
-        }),
-      );
+      final response = await ApiService.post('/ai/validate-bio', body: {
+        'bio': bio,
+        'craftCategory': craftCategory,
+        'language': language,
+      });
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       }
       return null;
     } catch (e) {
+      debugPrint('AI Error (Validate Bio): $e');
       return null;
     }
   }
+
+  // AI Generate Bio - Generate a professional bio based on category and skills
+  static Future<String?> generateBio({
+    required String craftCategory,
+    String? experience,
+    List<String>? specializations,
+    String language = 'ar',
+  }) async {
+    try {
+      final response = await ApiService.post('/ai/generate-bio', body: {
+        'craftCategory': craftCategory,
+        'experience': experience,
+        'specializations': specializations,
+        'language': language,
+      });
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['bio'];
+      }
+      return null;
+    } catch (e) {
+      debugPrint('AI Error (Generate Bio): $e');
+      return null;
+    }
+  }
+
+  // Analyze Custom Order using AI
+  static Future<Map<String, dynamic>?> analyzeOrder({
+    required String text,
+    required bool hasImage,
+    required bool hasDrawing,
+    String imageDescription = '',
+  }) async {
+    try {
+      final response = await ApiService.post('/ai/analyze-order', body: {
+        'text': text,
+        'hasImage': hasImage,
+        'hasDrawing': hasDrawing,
+        'imageDescription': imageDescription,
+      });
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('AI Error (Analyze Order): $e');
+      return null;
+    }
+  }
+
+  // CraftGo AI Product Assistant
+  static Future<Map<String, dynamic>?> analyzeProduct({
+    required String title,
+    required String category,
+    required List<String> materials,
+    required String dimensions,
+    required String colors,
+    required bool hasImage,
+    String language = 'ar',
+  }) async {
+    try {
+      final response = await ApiService.post('/ai/product-assistant', body: {
+        'title': title,
+        'category': category,
+        'materials': materials,
+        'dimensions': dimensions,
+        'colors': colors,
+        'hasImage': hasImage,
+        'language': language,
+      });
+
+      if (response.statusCode == 200) {
+        return Map<String, dynamic>.from(jsonDecode(response.body));
+      }
+
+      debugPrint('AI Product Assistant failed: ${response.statusCode} ${response.body}');
+      return null;
+    } catch (e) {
+      debugPrint('AI Error (Product Assistant): $e');
+      return null;
+    }
+  }
+
+
+  // Improve an existing product description using CraftGo AI
+  static Future<String?> improveProductDescription({
+    required String title,
+    required String category,
+    required List<String> materials,
+    required String dimensions,
+    required String colors,
+    required String currentDescription,
+    String language = 'ar',
+  }) async {
+    try {
+      final response = await ApiService.post('/ai/improve-description', body: {
+        'title': title,
+        'category': category,
+        'materials': materials,
+        'dimensions': dimensions,
+        'colors': colors,
+        'currentDescription': currentDescription,
+        'language': language,
+      });
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final description = data['description']?.toString().trim();
+        return (description == null || description.isEmpty)
+            ? null
+            : description;
+      }
+
+      debugPrint(
+        'AI Improve Description failed: '
+            '${response.statusCode} ${response.body}',
+      );
+      return null;
+    } catch (e) {
+      debugPrint('AI Error (Improve Description): $e');
+      return null;
+    }
+  }
+
+
+  // Generate a short AI caption for an artisan story.
+  static Future<String?> generateStoryCaption({
+    required String topic,
+    String productName = '',
+    String category = '',
+    String details = '',
+    String language = 'ar',
+  }) async {
+    try {
+      final response = await ApiService.post(
+        '/ai/generate-story-caption',
+        body: {
+          'topic': topic,
+          'productName': productName,
+          'category': category,
+          'details': details,
+          'language': language,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final caption = data['caption']?.toString().trim();
+
+        if (caption != null && caption.isNotEmpty) {
+          return caption;
+        }
+      }
+
+      debugPrint(
+        'AI Story Caption failed: '
+            '${response.statusCode} ${response.body}',
+      );
+      return null;
+    } catch (e) {
+      debugPrint('AI Story Caption Error: $e');
+      return null;
+    }
+  }
+
 }
