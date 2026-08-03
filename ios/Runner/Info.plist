@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>GoogleMapsAPIKey</key>
+	<string>AIzaSyD4rIkm2EbnEXFWrkB9TsFUoNdhOgGh3AQ</string>
 </dict>
 </plist>

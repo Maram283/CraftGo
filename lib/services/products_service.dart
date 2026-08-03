@@ -104,20 +104,31 @@ class ProductsService {
   }
 
   // Place a product order (standard)
-  static Future<bool> placeOrder({
-    required String customerId,
+  static Future<Map<String, dynamic>?> placeOrder({
     required String productId,
+    required String interactionId,
+    required int quantity,
     required String deliveryAddress,
+    required String paymentMethod,
   }) async {
     try {
       final response = await ApiService.post('/orders', body: {
-        'customerId': customerId,
-        'productId': productId,
+        'items': [
+          {
+            'productId': productId,
+            'interactionId': interactionId,
+            'quantity': quantity
+          }
+        ],
         'deliveryAddress': deliveryAddress,
+        'paymentMethod': paymentMethod
       });
-      return response.statusCode == 201;
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      }
+      return null;
     } catch (e) {
-      return false;
+      return null;
     }
   }
 
