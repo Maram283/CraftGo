@@ -1,0 +1,933 @@
+import 'dart:convert';
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../customer/chat_detail_screen.dart';
+import '../../services/api_service.dart';
+
+class AdminDashboard extends StatefulWidget {
+  final bool isArabic;
+  final bool isDarkMode;
+  final Function(int)? onNavigateTab;
+
+  const AdminDashboard({
+    super.key,
+    required this.isArabic,
+    required this.isDarkMode,
+    this.onNavigateTab,
+  });
+
+  @override
+  State<AdminDashboard> createState() => _AdminDashboardState();
+}
+
+class _AdminDashboardState extends State<AdminDashboard> {
+
+  // Colors mapping
+  Color get backgroundColor =>
+      widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+
+  Color get primaryTextColor => widget.isDarkMode ? Colors.white : Colors.black87;
+
+  Color get secondaryTextColor =>
+      widget.isDarkMode ? Colors.white70 : Colors.black54;
+
+  Color get cardBorderColor =>
+      widget.isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08);
+
+  Color get topIconColor => widget.isDarkMode ? Colors.white : Colors.black87;
+
+  Color get topButtonBackground =>
+      widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+
+  Color get chipBorderColor => widget.isDarkMode ? Colors.white12 : Colors.black12;
+
+  List<Map<String, dynamic>> verifications = [];
+  late List<Map<String, String>> disputes;
+  bool _isLoadingVerifications = true;
+  String? _verificationError;
+  final Set<String> _processingProfiles = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+
+    disputes = [
+      {
+        "orderAr": "تفصيل طاولة سفرة خشبية",
+        "orderEn": "Custom wooden dining table",
+        "amount": "400 JOD",
+        "partiesAr": "منصور (زبون) 🆚 كمال (حرفي)",
+        "partiesEn": "Mansour (Client) 🆚 Kamal (Craftsman)"
+      }
+    ];
+
+    _loadPendingArtisans();
+  }
+
+  Future<void> _loadPendingArtisans() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingVerifications = true;
+        _verificationError = null;
+      });
+    }
+
+    try {
+      final response = await ApiService.get('/admin/pending-artisans');
+      final body = response.body.isNotEmpty
+          ? jsonDecode(response.body) as Map<String, dynamic>
+          : <String, dynamic>{};
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 && body['success'] == true) {
+        final rawList = body['data'];
+        setState(() {
+          verifications = rawList is List
+              ? rawList
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+              : <Map<String, dynamic>>[];
+        });
+      } else {
+        setState(() {
+          _verificationError = (body['error'] ??
+              (widget.isArabic
+                  ? 'تعذر تحميل طلبات الحرفيين.'
+                  : 'Could not load artisan requests.'))
+              .toString();
+        });
+      }
+    } catch (error) {
+      debugPrint('Pending artisans error: $error');
+
+      if (!mounted) return;
+      setState(() {
+        _verificationError = widget.isArabic
+            ? 'تعذر الاتصال بالخادم. تأكدي من تشغيل الباك إند.'
+            : 'Could not connect to the server. Make sure the backend is running.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingVerifications = false);
+      }
+    }
+  }
+
+  Future<void> _reviewArtisan({
+    required Map<String, dynamic> artisan,
+    required String action,
+  }) async {
+    final profileId = (artisan['artisanProfileId'] ?? '').toString();
+
+    if (profileId.isEmpty || _processingProfiles.contains(profileId)) {
+      return;
+    }
+
+    setState(() => _processingProfiles.add(profileId));
+
+    try {
+      final response = await ApiService.patch(
+        '/admin/artisans/$profileId/review',
+        body: {'action': action},
+      );
+
+      final body = response.body.isNotEmpty
+          ? jsonDecode(response.body) as Map<String, dynamic>
+          : <String, dynamic>{};
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 && body['success'] == true) {
+        setState(() {
+          verifications.removeWhere(
+                (item) =>
+            (item['artisanProfileId'] ?? '').toString() == profileId,
+          );
+        });
+
+        final approved = action == 'approve';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              approved
+                  ? (widget.isArabic
+                  ? 'تمت الموافقة على حساب الحرفي بنجاح.'
+                  : 'Artisan account approved successfully.')
+                  : (widget.isArabic
+                  ? 'تم رفض طلب الحرفي.'
+                  : 'Artisan request rejected.'),
+            ),
+            backgroundColor: approved ? Colors.green : Colors.redAccent,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              (body['error'] ??
+                  (widget.isArabic
+                      ? 'تعذر تنفيذ العملية.'
+                      : 'Could not complete the action.'))
+                  .toString(),
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('Review artisan error: $error');
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.isArabic
+                ? 'تعذر الاتصال بالخادم.'
+                : 'Could not connect to the server.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _processingProfiles.remove(profileId));
+      }
+    }
+  }
+
+  String _formatRegisteredDate(dynamic value) {
+    if (value == null) {
+      return widget.isArabic ? 'تاريخ غير متوفر' : 'Date unavailable';
+    }
+
+    final parsed = DateTime.tryParse(value.toString())?.toLocal();
+    if (parsed == null) {
+      return widget.isArabic ? 'تاريخ غير متوفر' : 'Date unavailable';
+    }
+
+    final now = DateTime.now();
+    final difference = now.difference(parsed);
+
+    if (difference.inDays == 0) {
+      return widget.isArabic ? 'اليوم' : 'Today';
+    }
+    if (difference.inDays == 1) {
+      return widget.isArabic ? 'أمس' : 'Yesterday';
+    }
+    if (difference.inDays < 7) {
+      return widget.isArabic
+          ? 'قبل ${difference.inDays} أيام'
+          : '${difference.inDays} days ago';
+    }
+
+    return '${parsed.day}/${parsed.month}/${parsed.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = widget.isArabic ? TextDirection.rtl : TextDirection.ltr;
+
+    return Directionality(
+      textDirection: direction,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+
+              // Header title
+              Text(
+                widget.isArabic ? "لوحة الإشراف العام" : "Admin Overview Dashboard",
+                style: GoogleFonts.arefRuqaa(
+                  color: primaryTextColor,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                widget.isArabic ? "إدارة الطلبات والنزاعات وتوثيق الحسابات" : "Manage orders, disputes, and verifications",
+                style: TextStyle(
+                  color: secondaryTextColor,
+                  fontSize: 14.5,
+                ),
+              ),
+              const SizedBox(height: 30),
+
+              // Analytics Stats Grid (2 columns)
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 1.4,
+                children: [
+                  _buildStatCard(
+                    title: widget.isArabic ? "ودائع الضمان" : "Escrow Deposits",
+                    value: "14,350 JOD",
+                    icon: Icons.lock_clock_outlined,
+                  ),
+                  _buildStatCard(
+                    title: widget.isArabic ? "عمولة النظام" : "Platform Income",
+                    value: "1,435 JOD",
+                    icon: Icons.account_balance_outlined,
+                  ),
+                  _buildStatCard(
+                    title: widget.isArabic ? "حسابات الحرفيين" : "Craftsmen count",
+                    value: "124",
+                    icon: Icons.engineering_outlined,
+                  ),
+                  _buildStatCard(
+                    title: widget.isArabic ? "الزبائن النشطين" : "Active Clients",
+                    value: "830",
+                    icon: Icons.people_outline,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 35),
+
+              // Section 1: Verification Requests
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.isArabic ? "طلبات تفعيل حسابات الحرفيين" : "Pending Artisan Accounts",
+                    style: GoogleFonts.arefRuqaa(
+                      color: primaryTextColor,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD4A017).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      "${verifications.length}",
+                      style: const TextStyle(
+                        color: Color(0xFFD4A017),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 15),
+
+              if (_isLoadingVerifications)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 28),
+                    child: CircularProgressIndicator(
+                      color: Color(0xFFD4A017),
+                    ),
+                  ),
+                )
+              else if (_verificationError != null)
+                _buildVerificationErrorCard()
+              else if (verifications.isEmpty)
+                  _buildEmptyVerificationCard()
+                else
+                  ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: verifications.length,
+                    itemBuilder: (context, index) {
+                      final item = verifications[index];
+                      return _buildVerifyCard(
+                        artisan: item,
+                      );
+                    },
+                  ),
+              const SizedBox(height: 35),
+
+              // Section: Pending Exhibitions (AI Analyzed)
+              Text(
+                widget.isArabic ? "معارض بانتظار الموافقة" : "Pending Exhibitions",
+                style: GoogleFonts.arefRuqaa(
+                  color: primaryTextColor,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+              _buildExhibitionApprovalCard(),
+              const SizedBox(height: 35),
+
+              // Section 2: Active Disputes
+              Text(
+                widget.isArabic ? "نزاعات تجارية معلقة" : "Ongoing Trade Disputes",
+                style: GoogleFonts.arefRuqaa(
+                  color: primaryTextColor,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: disputes.length,
+                itemBuilder: (context, index) {
+                  final dispute = disputes[index];
+                  return _buildDisputeCard(
+                    order: widget.isArabic ? dispute["orderAr"]! : dispute["orderEn"]!,
+                    amount: dispute["amount"]!,
+                    parties: widget.isArabic ? dispute["partiesAr"]! : dispute["partiesEn"]!,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: cardBorderColor, width: 1.5),
+        color: widget.isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: const Color(0xFFD4A017), size: 24),
+                const Spacer(),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: primaryTextColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: secondaryTextColor,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVerificationErrorCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+        color: Colors.redAccent.withValues(alpha: 0.07),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.cloud_off_outlined,
+            color: Colors.redAccent,
+            size: 30,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _verificationError ?? '',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: primaryTextColor,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _loadPendingArtisans,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(
+              widget.isArabic ? 'إعادة المحاولة' : 'Try Again',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyVerificationCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cardBorderColor),
+        color: widget.isDarkMode
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.black.withValues(alpha: 0.02),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.verified_user_outlined,
+            color: Color(0xFFD4A017),
+            size: 34,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            widget.isArabic
+                ? 'لا توجد حسابات حرفيين بانتظار الموافقة.'
+                : 'No artisan accounts are waiting for approval.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: primaryTextColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: _loadPendingArtisans,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(widget.isArabic ? 'تحديث' : 'Refresh'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerifyCard({
+    required Map<String, dynamic> artisan,
+  }) {
+    final profileId = (artisan['artisanProfileId'] ?? '').toString();
+    final name = (artisan['name'] ??
+        (widget.isArabic ? 'حرفي بدون اسم' : 'Unnamed artisan'))
+        .toString();
+    final craft = (artisan['category'] ??
+        artisan['primaryCategory'] ??
+        (widget.isArabic ? 'الحرفة غير محددة' : 'Craft not specified'))
+        .toString();
+    final city = (artisan['city'] ?? '').toString();
+    final email = (artisan['email'] ?? '').toString();
+    final date = _formatRegisteredDate(artisan['registeredAt']);
+    final isProcessing = _processingProfiles.contains(profileId);
+
+    return GestureDetector(
+      onTap: () {
+        if (widget.onNavigateTab != null) {
+          widget.onNavigateTab!(2);
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: cardBorderColor, width: 1.5),
+          color: widget.isDarkMode
+              ? Colors.white.withValues(alpha: 0.04)
+              : Colors.black.withValues(alpha: 0.02),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFFD4A017)
+                              .withValues(alpha: 0.12),
+                          border: Border.all(
+                            color: const Color(0xFFD4A017)
+                                .withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.person_outline,
+                          color: Color(0xFFD4A017),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: TextStyle(
+                                color: primaryTextColor,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              craft,
+                              style: const TextStyle(
+                                color: Color(0xFFD4A017),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (city.isNotEmpty || email.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                [
+                                  if (city.isNotEmpty) city,
+                                  if (email.isNotEmpty) email,
+                                ].join(' • '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: secondaryTextColor,
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 4),
+                            Text(
+                              date,
+                              style: TextStyle(
+                                color: secondaryTextColor
+                                    .withValues(alpha: 0.65),
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isProcessing
+                              ? null
+                              : () => _reviewArtisan(
+                            artisan: artisan,
+                            action: 'reject',
+                          ),
+                          icon: const Icon(
+                            Icons.close,
+                            size: 18,
+                            color: Colors.redAccent,
+                          ),
+                          label: Text(
+                            widget.isArabic ? 'رفض' : 'Reject',
+                            style: const TextStyle(color: Colors.redAccent),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.redAccent),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: isProcessing
+                              ? null
+                              : () => _reviewArtisan(
+                            artisan: artisan,
+                            action: 'approve',
+                          ),
+                          icon: isProcessing
+                              ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
+                          )
+                              : const Icon(
+                            Icons.check,
+                            size: 18,
+                            color: Colors.black,
+                          ),
+                          label: Text(
+                            widget.isArabic ? 'موافقة' : 'Approve',
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFD4A017),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDisputeCard({
+    required String order,
+    required String amount,
+    required String parties,
+  }) {
+    return GestureDetector(
+        onTap: () {
+          if (widget.onNavigateTab != null) widget.onNavigateTab!(3);
+        },
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: cardBorderColor, width: 1.5),
+            color: widget.isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          parties,
+                          style: TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          amount,
+                          style: const TextStyle(
+                            color: Color(0xFFD4A017),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      order,
+                      style: TextStyle(
+                        color: primaryTextColor,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(color: Colors.white12, thickness: 1),
+                    const SizedBox(height: 8),
+
+                    // Dispute Action Buttons
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          widget.isArabic ? "بانتظار تدخلك لحل النزاع" : "Awaiting your intervention",
+                          style: TextStyle(
+                            color: Colors.redAccent.withValues(alpha: 0.8),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Text(
+                              widget.isArabic ? "مراجعة التفاصيل" : "Review Details",
+                              style: const TextStyle(
+                                color: Color(0xFFD4A017),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.arrow_forward,
+                              color: Color(0xFFD4A017),
+                              size: 16,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ));
+  }
+
+  Widget _buildExhibitionApprovalCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: widget.isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cardBorderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.blueAccent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.storefront, color: Colors.blueAccent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.isArabic ? "معرض ألوان الخريف" : "Autumn Colors Exhibition",
+                      style: TextStyle(color: primaryTextColor, fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    Text(
+                      widget.isArabic ? "مقدم من: رامي خالد" : "By: Rami Khalid",
+                      style: TextStyle(color: secondaryTextColor, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // AI Analysis Box
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.purpleAccent.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.purpleAccent.withValues(alpha: 0.2)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.auto_awesome, color: Colors.purpleAccent, size: 18),
+                    const SizedBox(width: 6),
+                    Text(
+                      widget.isArabic ? "تحليل الذكاء الاصطناعي (ثقة 65%)" : "AI Analysis (65% Trust)",
+                      style: GoogleFonts.cairo(color: Colors.purpleAccent, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(widget.isArabic ? "الموقع ممتاز والتواريخ مناسبة لموسم العطلات." : "Great location and dates fit the holiday season.", style: GoogleFonts.cairo(color: primaryTextColor, fontSize: 12))),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(widget.isArabic ? "حساب جديد ولم يرفق صور كافية لمساحة المعرض." : "New account, not enough photos of the exhibition space.", style: GoogleFonts.cairo(color: primaryTextColor, fontSize: 12))),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChatDetailScreen(
+                          isArabic: widget.isArabic,
+                          isDarkMode: widget.isDarkMode,
+
+                          chatId: "",
+                          currentUserId: "",
+
+                          name: widget.isArabic ? "رامي خالد" : "Rami Khalid",
+                          craft: widget.isArabic ? "صاحب معرض" : "Exhibition Owner",
+                          online: true,
+                          orderTitle: widget.isArabic
+                              ? "معرض ألوان الخريف"
+                              : "Autumn Colors Exhibition",
+                          orderStatus: "in_progress",
+                          orderPrice: "-",
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18, color: Colors.blueAccent),
+                  label: Text(widget.isArabic ? "مراسلة" : "Message", style: const TextStyle(color: Colors.blueAccent)),
+                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.blueAccent), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD4A017), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  child: Text(widget.isArabic ? "قبول" : "Approve", style: const TextStyle(color: Colors.black)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

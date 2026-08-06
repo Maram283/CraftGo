@@ -42,7 +42,7 @@ class AuthService {
     required String name,
     required String email,
     required String password,
-    required List<String> roles, // changed from single role
+    required List<String> roles,
     String city = '',
     String phone = '',
     String category = '',
@@ -55,11 +55,11 @@ class AuthService {
     List<String>? portfolioImageUrls,
   }) async {
     try {
-      final response = await ApiService.post('/auth/signup', body: {
+      final requestBody = <String, dynamic>{
         'name': name,
         'email': email,
         'password': password,
-        'roles': roles, // send array
+        'roles': roles,
         'city': city,
         'phone': phone,
         'category': category,
@@ -68,31 +68,58 @@ class AuthService {
         'priceRange': priceRange,
         'specializations': specializations ?? [],
         'trustedHands': trustedHands,
-        if (idVerificationDetails != null) 'idVerificationDetails': idVerificationDetails,
-        if (portfolioImageUrls != null) 'portfolioImageUrls': portfolioImageUrls,
-      });
+        if (idVerificationDetails != null)
+          'idVerificationDetails': idVerificationDetails,
+        if (portfolioImageUrls != null)
+          'portfolioImageUrls': portfolioImageUrls,
+      };
+
+      debugPrint('========== SIGNUP REQUEST ==========');
+      debugPrint('Email: $email');
+      debugPrint('Roles: $roles');
+      debugPrint('Category: $category');
+      debugPrint('Trusted Hands: $trustedHands');
+      debugPrint('Portfolio images: ${portfolioImageUrls?.length ?? 0}');
+      debugPrint('Request body: ${jsonEncode(requestBody)}');
+
+      final response = await ApiService.post(
+        '/auth/signup',
+        body: requestBody,
+      );
+
+      debugPrint('========== SIGNUP RESPONSE ==========');
+      debugPrint('Status: ${response.statusCode}');
+      debugPrint('Body: ${response.body}');
+      debugPrint('=====================================');
 
       if (response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final user = data['user'];
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final user = Map<String, dynamic>.from(data['user'] as Map);
         final parsedRoles = _parseRoles(user);
+
         await SessionService.saveSession(
           userId: user['id']?.toString() ?? '',
-          name: user['name'] ?? '',
-          email: user['email'] ?? '',
+          name: user['name']?.toString() ?? '',
+          email: user['email']?.toString() ?? '',
           roles: parsedRoles,
-          token: data['token'] ?? '',
+          token: data['token']?.toString() ?? '',
           isVerified: user['isVerified'] == true,
         );
+
         user['roles'] = parsedRoles;
         return user;
       }
+
       return null;
-    } catch (e) {
-      debugPrint('Error during signup: $e');
+    } catch (e, stackTrace) {
+      debugPrint('========== SIGNUP ERROR ==========');
+      debugPrint(e.toString());
+      debugPrintStack(stackTrace: stackTrace);
+      debugPrint('==================================');
       return null;
     }
   }
+
 
 // Login – now expects roles array in response
   static Future<Map<String, dynamic>?> login(
