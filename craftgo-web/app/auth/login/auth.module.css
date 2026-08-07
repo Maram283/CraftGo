@@ -1,0 +1,102 @@
+.authPage {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── LEFT PANEL ── */
+.leftPanel {
+  flex: 1;
+  background: linear-gradient(135deg, #0D1420 0%, #1A2535 100%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 48px;
+  overflow: hidden;
+}
+[data-theme="light"] .leftPanel { background: linear-gradient(135deg, #1A2535 0%, #0D1420 100%); }
+.leftBg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(212,160,23,0.15) 0%, transparent 65%),
+    radial-gradient(ellipse at 70% 70%, rgba(59,130,246,0.06) 0%, transparent 55%);
+  pointer-events: none;
+}
+.leftContent { position: relative; z-index: 1; max-width: 440px; width: 100%; }
+.backBtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.875rem;
+  margin-bottom: 48px;
+  transition: color 0.2s;
+}
+.backBtn:hover { color: var(--gold); }
+.brandBox { margin-bottom: 48px; }
+.brandIcon { font-size: 3rem; margin-bottom: 12px; }
+.brandName { font-size: 2.5rem; font-weight: 900; margin-bottom: 8px; display: block; }
+.brandTagline { color: rgba(255,255,255,0.55); font-size: 1rem; }
+.featureList { display: flex; flex-direction: column; gap: 14px; }
+.feature { color: rgba(255,255,255,0.7); font-size: 0.9rem; padding: 12px 16px; background: rgba(255,255,255,0.05); border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.08); }
+
+/* ── RIGHT PANEL ── */
+.rightPanel {
+  width: 520px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 40px;
+  position: relative;
+  overflow-y: auto;
+}
+.topControls {
+  position: absolute; top: 20px; inset-inline-end: 20px;
+  display: flex; gap: 8px;
+}
+.formCard { width: 100%; max-width: 420px; }
+
+/* ── DEMO ── */
+.demoSection {
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 20px;
+}
+.demoButtons { display: flex; gap: 8px; flex-wrap: wrap; }
+.demoBtn { flex: 1; min-width: 100px; }
+
+/* ── OR DIVIDER ── */
+.orDivider { display: flex; align-items: center; margin-bottom: 20px; }
+
+/* ── FORM ── */
+.form { display: flex; flex-direction: column; gap: 18px; }
+
+/* ── REGISTER SPECIFIC ── */
+.roleGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 4px; }
+.roleCard {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 20px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+  text-align: center;
+}
+.roleCard:hover { border-color: var(--gold-border); background: var(--gold-bg); }
+.roleCard.selected { border-color: var(--gold); background: var(--gold-bg); }
+.roleCard .roleIcon { font-size: 1.8rem; }
+.roleCard .roleLabel { font-size: 0.875rem; font-weight: 700; }
+.roleCard .roleDesc { font-size: 0.75rem; color: var(--text-dim); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .leftPanel { display: none; }
+  .rightPanel { width: 100%; }
+}
+@media (max-width: 480px) {
+  .rightPanel { padding: 32px 20px; }
+  .demoButtons { flex-direction: column; }
+}

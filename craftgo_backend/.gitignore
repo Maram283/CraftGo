@@ -1,0 +1,28 @@
+# Environment secrets (CRITICAL)
+.env
+.env.*
+*.env
+*.key
+*.pem
+
+# Dependencies
+node_modules/
+jspm_packages/
+.pnp
+.pnp.js
+
+# Build and Output directories
+dist/
+build/
+out/
+*.log
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# System junk files
+.DS_Store
+Thumbs.db
