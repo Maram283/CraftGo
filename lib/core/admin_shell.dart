@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../app_state.dart';
 
 import '../screens/admin/admin_dashboard.dart';
 import '../screens/admin/admin_users_screen.dart';
@@ -95,12 +97,17 @@ class _AdminShellState extends State<AdminShell> {
                       ),
                       
                       // App Title inside the Shell
-                      Text(
-                        "CraftGo Admin",
-                        style: GoogleFonts.cinzel(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: _gold,
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            "CraftGo Admin",
+                            style: GoogleFonts.cinzel(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: _gold,
+                            ),
+                          ),
                         ),
                       ),
 
@@ -276,12 +283,12 @@ class _AdminShellState extends State<AdminShell> {
                         // Confirm logout
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: () {
+                            onPressed: () async {
+                              await context.read<AppState>().logout();
+                              if (!context.mounted) return;
                               Navigator.of(ctx).pop();
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (_) => const RoleSelectionScreen(),
-                                ),
+                              Navigator.of(context).pushNamedAndRemoveUntil(
+                                '/onboarding',
                                     (route) => false,
                               );
                             },

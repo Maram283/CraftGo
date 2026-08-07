@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../services/auth_service.dart';
@@ -119,8 +119,8 @@ class _LoginScreenState extends State<LoginScreen>
                         isAr ? Alignment.centerRight : Alignment.centerLeft,
                     child: Text(
                       isLogin
-                          ? (isAr ? 'مرحباً بعودتك' : 'Welcome Back')
-                          : (isAr ? 'أنشئ حساباً' : 'Create Account'),
+                          ? (isAr ? 'ظ…ط±ط­ط¨ط§ظ‹ ط¨ط¹ظˆط¯طھظƒ' : 'Welcome Back')
+                          : (isAr ? 'ط£ظ†ط´ط¦ ط­ط³ط§ط¨ط§ظ‹' : 'Create Account'),
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
@@ -135,10 +135,10 @@ class _LoginScreenState extends State<LoginScreen>
                     child: Text(
                       isLogin
                           ? (isAr
-                              ? 'سجّل دخولك للمتابعة'
+                              ? 'ط³ط¬ظ‘ظ„ ط¯ط®ظˆظ„ظƒ ظ„ظ„ظ…طھط§ط¨ط¹ط©'
                               : 'Sign in to continue')
                           : (isAr
-                              ? 'انضم إلى CraftGo اليوم'
+                              ? 'ط§ظ†ط¶ظ… ط¥ظ„ظ‰ CraftGo ط§ظ„ظٹظˆظ…'
                               : 'Join CraftGo today'),
                       style: TextStyle(fontSize: 13, color: subColor),
                     ),
@@ -160,7 +160,7 @@ class _LoginScreenState extends State<LoginScreen>
                       children: [
                         Expanded(
                           child: _ToggleBtn(
-                            label: isAr ? 'تسجيل الدخول' : 'Sign In',
+                            label: isAr ? 'طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„' : 'Sign In',
                             isActive: isLogin,
                             onTap: () => setState(() => isLogin = true),
                             inactiveColor: togInactive,
@@ -168,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                         Expanded(
                           child: _ToggleBtn(
-                            label: isAr ? 'حساب جديد' : 'Sign Up',
+                            label: isAr ? 'ط­ط³ط§ط¨ ط¬ط¯ظٹط¯' : 'Sign Up',
                             isActive: !isLogin,
                             onTap: () => setState(() => isLogin = false),
                             inactiveColor: togInactive,
@@ -185,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen>
                       alignment:
                           isAr ? Alignment.centerRight : Alignment.centerLeft,
                       child: Text(
-                        isAr ? 'أنا...' : 'I am...',
+                        isAr ? 'ط£ظ†ط§...' : 'I am...',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
@@ -199,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen>
                         Expanded(
                           child: _RoleCard(
                             icon: Icons.person_rounded,
-                            label: isAr ? 'زبون' : 'Customer',
+                            label: isAr ? 'ط²ط¨ظˆظ†' : 'Customer',
                             isSelected: selectedRole == 'customer',
                             onTap: () =>
                                 setState(() => selectedRole = 'customer'),
@@ -210,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen>
                         Expanded(
                           child: _RoleCard(
                             icon: Icons.handyman_rounded,
-                            label: isAr ? 'حرفي' : 'Artisan',
+                            label: isAr ? 'ط­ط±ظپظٹ' : 'Artisan',
                             isSelected: selectedRole == 'artisan',
                             onTap: () =>
                                 setState(() => selectedRole = 'artisan'),
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen>
                   _InputField(
                     controller: _emailController,
                     icon: Icons.email_outlined,
-                    label: isAr ? 'البريد الإلكتروني' : 'Email Address',
+                    label: isAr ? 'ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ' : 'Email Address',
                     bg: inpBg,
                     border: inpBorder,
                     labelColor: subColor,
@@ -237,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen>
                   _InputField(
                     controller: _passwordController,
                     icon: Icons.lock_outline,
-                    label: isAr ? 'كلمة المرور' : 'Password',
+                    label: isAr ? 'ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±' : 'Password',
                     isPassword: true,
                     bg: inpBg,
                     border: inpBorder,
@@ -249,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen>
                     _InputField(
                       controller: _nameController,
                       icon: Icons.person_outline,
-                      label: isAr ? 'الاسم الكامل' : 'Full Name',
+                      label: isAr ? 'ط§ظ„ط§ط³ظ… ط§ظ„ظƒط§ظ…ظ„' : 'Full Name',
                       bg: inpBg,
                       border: inpBorder,
                       labelColor: subColor,
@@ -262,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen>
                       alignment:
                           isAr ? Alignment.centerLeft : Alignment.centerRight,
                       child: Text(
-                        isAr ? 'نسيت كلمة المرور؟' : 'Forgot Password?',
+                        isAr ? 'ظ†ط³ظٹطھ ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±طں' : 'Forgot Password?',
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFFE8B84B),
@@ -301,7 +301,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   name: name,
                                   email: email,
                                   password: password,
-                                  roles: roles, // ✅ use roles list
+                                  roles: roles, // âœ… use roles list
                                   city: 'Nablus',
                                   phone: '',
                                   category: '',
@@ -356,7 +356,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(isAr
-                                          ? 'فشلت العملية، تأكد من البيانات'
+                                          ? 'ظپط´ظ„طھ ط§ظ„ط¹ظ…ظ„ظٹط©طŒ طھط£ظƒط¯ ظ…ظ† ط§ظ„ط¨ظٹط§ظ†ط§طھ'
                                           : 'Failed. Check your credentials.'),
                                       backgroundColor: Colors.red,
                                     ),
@@ -383,8 +383,8 @@ class _LoginScreenState extends State<LoginScreen>
                             )
                           : Text(
                               isLogin
-                                  ? (isAr ? 'تسجيل الدخول' : 'Sign In')
-                                  : (isAr ? 'إنشاء الحساب' : 'Create Account'),
+                                  ? (isAr ? 'طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„' : 'Sign In')
+                                  : (isAr ? 'ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨' : 'Create Account'),
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -401,7 +401,7 @@ class _LoginScreenState extends State<LoginScreen>
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(
-                          isAr ? 'أو' : 'or',
+                          isAr ? 'ط£ظˆ' : 'or',
                           style: TextStyle(fontSize: 11, color: subColor),
                         ),
                       ),
@@ -431,7 +431,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            isAr ? 'متابعة بـ Google' : 'Continue with Google',
+                            isAr ? 'ظ…طھط§ط¨ط¹ط© ط¨ظ€ Google' : 'Continue with Google',
                             style: TextStyle(
                               fontSize: 14,
                               color: textColor,
@@ -456,7 +456,7 @@ class _LoginScreenState extends State<LoginScreen>
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Text(
-                        isAr ? 'تصفح كزائر' : 'Browse as Guest',
+                        isAr ? 'طھطµظپط­ ظƒط²ط§ط¦ط±' : 'Browse as Guest',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,
@@ -477,7 +477,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 }
 
-// ── Helper widgets ────────────────────────────────────────────
+// â”€â”€ Helper widgets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _MiniToggle extends StatelessWidget {
   final bool isDark;
   final bool isAr;
@@ -524,7 +524,7 @@ class _MiniToggle extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              isAr ? 'EN' : 'عربي',
+              isAr ? 'EN' : 'ط¹ط±ط¨ظٹ',
               style: const TextStyle(
                 fontSize: 11,
                 color: Color(0xFFE8B84B),
@@ -696,3 +696,4 @@ class _InputField extends StatelessWidget {
     );
   }
 }
+

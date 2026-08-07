@@ -5,9 +5,10 @@ import 'core/admin_shell.dart';
 import 'core/craftsman_shell.dart';
 import 'core/exhibition_owner_shell.dart';
 import 'services/session_service.dart';
+import 'services/craftsman_service.dart';
 
 class AppState extends ChangeNotifier {
-  // ── User State ────────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────────────────────
   String? _userId;
   String? _userName;
   String? _token;
@@ -15,7 +16,7 @@ class AppState extends ChangeNotifier {
   bool _isGuest = false;
   bool _isVerified = false; // Artisan account approval status
 
-  // ── Multiple Roles & Active Role ────────────────────────────────────────
+  // ── Multiple Roles & Active Role ────────────────────────────────
   List<String> _roles = [];
   String? _activeRole; // 'customer', 'artisan', 'exhibition_owner', 'admin'
 
@@ -31,14 +32,14 @@ class AppState extends ChangeNotifier {
   // For backward compatibility
   String? get userRole => _activeRole;
 
-  // ── Theme & Language ─────────────────────────────────────────────────────
+  // ── Theme & Language ────────────────────────────────────────────
   bool _isArabic = true;
   bool _isDarkMode = true;
 
   bool get isArabic => _isArabic;
   bool get isDarkMode => _isDarkMode;
 
-  // ── Language Toggle ──────────────────────────────────────────────────────
+  // ── Language Toggle ─────────────────────────────────────────────
   void toggleLanguage() {
     _isArabic = !_isArabic;
     _saveSettings();
@@ -51,7 +52,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ── Theme Toggle ─────────────────────────────────────────────────────────
+  // ── Theme Toggle ────────────────────────────────────────────────
   void toggleTheme() {
     _isDarkMode = !_isDarkMode;
     _saveSettings();
@@ -68,6 +69,7 @@ class AppState extends ChangeNotifier {
     SessionService.saveSettings(isArabic: _isArabic, isDarkMode: _isDarkMode);
   }
 
+  // ── Session ─────────────────────────────────────────────────────
   Future<void> loadSession() async {
     final settings = await SessionService.getSettings();
     _isArabic = settings['isArabic'] ?? true;
@@ -83,26 +85,32 @@ class AppState extends ChangeNotifier {
       _roles = rawRoles is List
           ? rawRoles.map((role) => role.toString()).toList()
           : <String>[];
-
-      // الحساب الحرفي يبقى غير مفعّل حتى يرجع الباك isVerified = true.
       _isVerified = session['isVerified'] == true;
       _isLoggedIn = true;
       _isGuest = false;
-
       if (_roles.isNotEmpty) {
         if (_activeRole == null || !_roles.contains(_activeRole)) {
-          _activeRole =
-          _roles.contains('artisan') ? 'artisan' : _roles.first;
+          _activeRole = _roles.contains('artisan') ? 'artisan' : _roles.first;
         }
       } else {
         _activeRole = null;
       }
       notifyListeners();
       print('Session loaded. Roles: $_roles, isVerified: $_isVerified');
+    } else {
+      // No token found — ensure state is fully cleared
+      _userId = null;
+      _userName = null;
+      _token = null;
+      _roles = [];
+      _activeRole = null;
+      _isLoggedIn = false;
+      _isGuest = false;
+      _isVerified = false;
     }
   }
 
-  // ── Auth Methods ─────────────────────────────────────────────────────────
+  // ── Auth Methods ─────────────────────────────────────────────────
   void setAuth({
     required String userId,
     required String userName,
@@ -114,15 +122,11 @@ class AppState extends ChangeNotifier {
     _userName = userName;
     _token = token;
     _roles = List<String>.from(roles);
-
-    // لا نعتبر الحرفي مفعّلاً إلا إذا وصلت true صراحةً من الباك.
     _isVerified = isVerified == true;
     _isLoggedIn = true;
     _isGuest = false;
-
     if (_roles.isNotEmpty) {
-      _activeRole =
-      _roles.contains('artisan') ? 'artisan' : _roles.first;
+      _activeRole = _roles.contains('artisan') ? 'artisan' : _roles.first;
     } else {
       _activeRole = null;
     }
@@ -149,7 +153,6 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     await SessionService.clearSession();
-
     _userId = null;
     _userName = null;
     _token = null;
@@ -161,7 +164,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ── Role Management ──────────────────────────────────────────────────────
+  // ── Role Management ─────────────────────────────────────────────
   void setActiveRole(String role) {
     if (_roles.contains(role)) {
       _activeRole = role;
@@ -171,19 +174,19 @@ class AppState extends ChangeNotifier {
 
   bool hasRole(String role) => _roles.contains(role);
 
-  // ── Update User Info ─────────────────────────────────────────────────────
+  // ── Update User Info ────────────────────────────────────────────
   void updateUserName(String name) {
     _userName = name;
     notifyListeners();
   }
 
-  // ── Convenience Getters (based on active role) ──────────────────────────
+  // ── Convenience Getters (based on active role) ───────────────────
   bool get isCustomer => _activeRole == 'customer' || _isGuest;
   bool get isArtisan => _activeRole == 'artisan';
   bool get isAdmin => _activeRole == 'admin';
   bool get isExhibitionOwner => _activeRole == 'exhibition_owner';
 
-  // ── Helper to get the appropriate shell widget ─────────────────────────
+  // ── Helper to get the appropriate shell widget ───────────────────
   Widget getShellForActiveRole() {
     // Guest mode always uses MainShell
     if (_isGuest) {
@@ -200,8 +203,6 @@ class AppState extends ChangeNotifier {
           userName: _userName ?? 'User',
         );
       case 'artisan':
-      // Show the dashboard always, but with isPending=true if not yet verified.
-      // The shell handles locking all interactions when isPending=true.
         return CraftsmanShell(
           isArabic: _isArabic,
           isDarkMode: _isDarkMode,
@@ -213,10 +214,7 @@ class AppState extends ChangeNotifier {
           craftsmanCity: '',
           craftsmanBio: '',
           craftsmanExperience: '',
-          // الحالة تُرسل صراحةً للـ CraftsmanShell:
-          // approved فقط بعد موافقة الأدمن، وإلا pending_review.
-          verificationStatus:
-          _isVerified ? 'approved' : 'pending_review',
+          verificationStatus: _isVerified ? 'approved' : 'pending_review',
           isVerified: _isVerified,
           isPending: !_isVerified,
         );
@@ -232,11 +230,33 @@ class AppState extends ChangeNotifier {
           onToggleTheme: toggleTheme,
         );
       default:
-      // Fallback – treat as customer
         return MainShell(
           isGuest: false,
           userName: _userName ?? 'User',
         );
     }
+  }
+
+  // ── Global in-memory exhibitions list ────────────────────────────
+  List<Map<String, dynamic>> _exhibitions = [];
+  List<Map<String, dynamic>> _starredArtisans = [];
+  List<Map<String, dynamic>> get exhibitions => _exhibitions;
+
+  void toggleStarredArtisan(Map<String, dynamic> artisan) {
+    final artisanId = artisan['id']?.toString() ?? '';
+    if (artisanId.isEmpty) return;
+    final index = _starredArtisans.indexWhere((a) => a['id']?.toString() == artisanId);
+    if (index != -1) {
+      _starredArtisans.removeAt(index);
+      CraftsmanService.removeFavoriteArtisan(artisanId);
+    } else {
+      _starredArtisans.add(Map<String, dynamic>.from(artisan));
+      CraftsmanService.addFavoriteArtisan(artisanId);
+    }
+    notifyListeners();
+  }
+
+  bool isArtisanStarred(String artisanId) {
+    return _starredArtisans.any((a) => a['id']?.toString() == artisanId);
   }
 }

@@ -1,4 +1,4 @@
-import 'dart:async';
+ï»¿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -35,44 +35,44 @@ class _AdminDeliveryOperationsScreenState
 
   final List<Map<String, dynamic>> _sosAlerts = [
     {
-      'driver': 'ÃÍãÏ ÇáãäÏæÈ',
+      'driver': 'Ø£Ø­Ù…Ø¯ Ø§Ù„Ù…Ù†Ø¯ÙˆØ¨',
       'driverEn': 'Ahmed Driver',
-      'location': 'ÔÇÑÚ ÇáäÒåÉ¡ ÑÇã Çááå',
+      'location': 'Ø´Ø§Ø±Ø¹ Ø§Ù„Ù†Ø²Ù‡Ø©ØŒ Ø±Ø§Ù… Ø§Ù„Ù„Ù‡',
       'locationEn': 'Al-Nuzha St, Ramallah',
-      'time': 'ãäĞ 2 ÏŞíŞÉ',
+      'time': 'Ù…Ù†Ø° 2 Ø¯Ù‚ÙŠÙ‚Ø©',
       'timeEn': '2 mins ago',
     },
   ];
 
   final List<Map<String, dynamic>> _fraudAlerts = [
     {
-      'driver': 'ßÑíã ÇáÊæÕíá',
+      'driver': 'ÙƒØ±ÙŠÙ… Ø§Ù„ØªÙˆØµÙŠÙ„',
       'driverEn': 'Kareem Delivery',
-      'issue': 'ÛíøÑ ÍÇáÉ ÇáØáÈ Åáì "Êã ÇáÊæÕíá" æåæ Úáì ÈõÚÏ 4.2 ßã ãä ÇáÒÈæä!',
+      'issue': 'ØºÙŠÙ‘Ø± Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨ Ø¥Ù„Ù‰ "ØªÙ… Ø§Ù„ØªÙˆØµÙŠÙ„" ÙˆÙ‡Ùˆ Ø¹Ù„Ù‰ Ø¨ÙØ¹Ø¯ 4.2 ÙƒÙ… Ù…Ù† Ø§Ù„Ø²Ø¨ÙˆÙ†!',
       'issueEn': 'Marked order as "Delivered" while being 4.2 km away from customer!',
       'risk': 0.87,
       'order': '#ORD-8821',
-      'time': 'ãäĞ 5 ÏŞÇÆŞ',
+      'time': 'Ù…Ù†Ø° 5 Ø¯Ù‚Ø§Ø¦Ù‚',
       'timeEn': '5 mins ago',
     },
     {
-      'driver': 'ÓÇãÑ ÇáÔãÇáí',
+      'driver': 'Ø³Ø§Ù…Ø± Ø§Ù„Ø´Ù…Ø§Ù„ÙŠ',
       'driverEn': 'Samer Al-Shamali',
-      'issue': 'ÇÊÎĞ ãÓÇÑÇğ ÃØæá ÈÜ 8 ßã ãä ÇáãÓÇÑ ÇáãæÕì Èå!',
+      'issue': 'Ø§ØªØ®Ø° Ù…Ø³Ø§Ø±Ø§Ù‹ Ø£Ø·ÙˆÙ„ Ø¨Ù€ 8 ÙƒÙ… Ù…Ù† Ø§Ù„Ù…Ø³Ø§Ø± Ø§Ù„Ù…ÙˆØµÙ‰ Ø¨Ù‡!',
       'issueEn': 'Took a route 8 km longer than the recommended path!',
       'risk': 0.61,
       'order': '#ORD-9002',
-      'time': 'ãäĞ 12 ÏŞíŞÉ',
+      'time': 'Ù…Ù†Ø° 12 Ø¯Ù‚ÙŠÙ‚Ø©',
       'timeEn': '12 mins ago',
     },
   ];
 
   final List<Map<String, dynamic>> _leaderboard = [
-    {'rank': 1, 'name': 'ÃÍãÏ ÇáãäÏæÈ', 'nameEn': 'Ahmed Driver', 'deliveries': 142, 'rating': 4.9, 'avgTime': '18 ÏŞíŞÉ', 'avgTimeEn': '18 min', 'badge': '??'},
-    {'rank': 2, 'name': 'íæÓİ ÇáØíÇÑ', 'nameEn': 'Yousef Al-Tayyar', 'deliveries': 118, 'rating': 4.8, 'avgTime': '21 ÏŞíŞÉ', 'avgTimeEn': '21 min', 'badge': '??'},
-    {'rank': 3, 'name': 'ãÍãæÏ ÇáÓÑíÚ', 'nameEn': 'Mahmoud Al-Sari', 'deliveries': 97, 'rating': 4.7, 'avgTime': '23 ÏŞíŞÉ', 'avgTimeEn': '23 min', 'badge': '??'},
-    {'rank': 4, 'name': 'ÎÇáÏ ÇáÃãíä', 'nameEn': 'Khalid Al-Amin', 'deliveries': 85, 'rating': 4.6, 'avgTime': '26 ÏŞíŞÉ', 'avgTimeEn': '26 min', 'badge': '?'},
-    {'rank': 5, 'name': 'äæÑ ÇáåÏì', 'nameEn': 'Nour Al-Huda', 'deliveries': 79, 'rating': 4.5, 'avgTime': '28 ÏŞíŞÉ', 'avgTimeEn': '28 min', 'badge': '?'},
+    {'rank': 1, 'name': 'Ø£Ø­Ù…Ø¯ Ø§Ù„Ù…Ù†Ø¯ÙˆØ¨', 'nameEn': 'Ahmed Driver', 'deliveries': 142, 'rating': 4.9, 'avgTime': '18 Ø¯Ù‚ÙŠÙ‚Ø©', 'avgTimeEn': '18 min', 'badge': 'ğŸ†'},
+    {'rank': 2, 'name': 'ÙŠÙˆØ³Ù Ø§Ù„Ø·ÙŠØ§Ø±', 'nameEn': 'Yousef Al-Tayyar', 'deliveries': 118, 'rating': 4.8, 'avgTime': '21 Ø¯Ù‚ÙŠÙ‚Ø©', 'avgTimeEn': '21 min', 'badge': 'ğŸ¥ˆ'},
+    {'rank': 3, 'name': 'Ù…Ø­Ù…ÙˆØ¯ Ø§Ù„Ø³Ø±ÙŠØ¹', 'nameEn': 'Mahmoud Al-Sari', 'deliveries': 97, 'rating': 4.7, 'avgTime': '23 Ø¯Ù‚ÙŠÙ‚Ø©', 'avgTimeEn': '23 min', 'badge': 'ğŸ¥‰'},
+    {'rank': 4, 'name': 'Ø®Ø§Ù„Ø¯ Ø§Ù„Ø£Ù…ÙŠÙ†', 'nameEn': 'Khalid Al-Amin', 'deliveries': 85, 'rating': 4.6, 'avgTime': '26 Ø¯Ù‚ÙŠÙ‚Ø©', 'avgTimeEn': '26 min', 'badge': 'â­'},
+    {'rank': 5, 'name': 'Ù†ÙˆØ± Ø§Ù„Ù‡Ø¯Ù‰', 'nameEn': 'Nour Al-Huda', 'deliveries': 79, 'rating': 4.5, 'avgTime': '28 Ø¯Ù‚ÙŠÙ‚Ø©', 'avgTimeEn': '28 min', 'badge': 'â­'},
   ];
 
   @override
@@ -104,7 +104,7 @@ class _AdminDeliveryOperationsScreenState
             icon: Icon(widget.isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios, color: text, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
-          title: Text(t('ÇáÚãáíÇÊ ÇáãíÏÇäíÉ', 'Field Operations'), style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+          title: Text(t('Ø§Ù„Ø¹Ù…Ù„ÙŠØ§Øª Ø§Ù„Ù…ÙŠØ¯Ø§Ù†ÙŠØ©', 'Field Operations'), style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
           centerTitle: true,
           bottom: TabBar(
             controller: _tabController,
@@ -129,12 +129,12 @@ class _AdminDeliveryOperationsScreenState
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(t('ÇÓÊÛÇËÉ', 'SOS')),
+                    Text(t('Ø§Ø³ØªØºØ§Ø«Ø©', 'SOS')),
                   ],
                 ),
               ),
-              Tab(text: t('ÊäÈíåÇÊ AI', 'AI Fraud')),
-              Tab(text: t('áæÍÉ ÇáÔÑİ', 'Leaderboard')),
+              Tab(text: t('ØªÙ†Ø¨ÙŠÙ‡Ø§Øª AI', 'AI Fraud')),
+              Tab(text: t('Ù„ÙˆØ­Ø© Ø§Ù„Ø´Ø±Ù', 'Leaderboard')),
             ],
           ),
         ),
@@ -158,7 +158,7 @@ class _AdminDeliveryOperationsScreenState
           children: [
             const Icon(Icons.check_circle_outline, color: Colors.green, size: 64),
             const SizedBox(height: 16),
-            Text(t('áÇ ÊæÌÏ ÍÇáÇÊ ÇÓÊÛÇËÉ äÔØÉ', 'No active SOS alerts'), style: GoogleFonts.cairo(color: dim, fontSize: 16)),
+            Text(t('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø­Ø§Ù„Ø§Øª Ø§Ø³ØªØºØ§Ø«Ø© Ù†Ø´Ø·Ø©', 'No active SOS alerts'), style: GoogleFonts.cairo(color: dim, fontSize: 16)),
           ],
         ),
       );
@@ -195,7 +195,7 @@ class _AdminDeliveryOperationsScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(t('äÏÇÁ ÇÓÊÛÇËÉ ØÇÑÆ!', 'Emergency SOS!'), style: GoogleFonts.cairo(color: Colors.red, fontSize: 16, fontWeight: FontWeight.bold)),
+                      Text(t('Ù†Ø¯Ø§Ø¡ Ø§Ø³ØªØºØ§Ø«Ø© Ø·Ø§Ø±Ø¦!', 'Emergency SOS!'), style: GoogleFonts.cairo(color: Colors.red, fontSize: 16, fontWeight: FontWeight.bold)),
                       Text(t(alert['driver'], alert['driverEn']), style: GoogleFonts.cairo(color: text, fontSize: 14, fontWeight: FontWeight.bold)),
                     ],
                   ),
@@ -222,7 +222,7 @@ class _AdminDeliveryOperationsScreenState
                       child: ElevatedButton.icon(
                         onPressed: () => _handleSOSResponse(alert),
                         icon: const Icon(Icons.phone, color: Colors.white, size: 18),
-                        label: Text(t('ÇÊÕÇá ØÇÑÆ', 'Emergency Call'), style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold)),
+                        label: Text(t('Ø§ØªØµØ§Ù„ Ø·Ø§Ø±Ø¦', 'Emergency Call'), style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.red, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 12)),
                       ),
                     ),
@@ -231,7 +231,7 @@ class _AdminDeliveryOperationsScreenState
                       child: OutlinedButton.icon(
                         onPressed: () => _dismissSOS(alert),
                         icon: const Icon(Icons.check_circle_outline, color: Colors.green, size: 18),
-                        label: Text(t('Êã ÇáÍá', 'Resolved'), style: GoogleFonts.cairo(color: Colors.green, fontWeight: FontWeight.bold)),
+                        label: Text(t('ØªÙ… Ø§Ù„Ø­Ù„', 'Resolved'), style: GoogleFonts.cairo(color: Colors.green, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.green), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 12)),
                       ),
                     ),
@@ -289,7 +289,7 @@ class _AdminDeliveryOperationsScreenState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(t('ÎØÑ ÇáÇÍÊíÇá', 'Fraud Risk'), style: GoogleFonts.cairo(color: dim, fontSize: 10)),
+                  Text(t('Ø®Ø·Ø± Ø§Ù„Ø§Ø­ØªÙŠØ§Ù„', 'Fraud Risk'), style: GoogleFonts.cairo(color: dim, fontSize: 10)),
                   Text('${(risk * 100).toInt()}%', style: GoogleFonts.cairo(color: riskColor, fontSize: 18, fontWeight: FontWeight.bold)),
                 ],
               ),
@@ -318,12 +318,12 @@ class _AdminDeliveryOperationsScreenState
             children: [
               Text(t(alert['time'], alert['timeEn']), style: GoogleFonts.cairo(color: dim, fontSize: 11)),
               const Spacer(),
-              TextButton(onPressed: () => _dismissFraud(alert), child: Text(t('ÊÌÇåá', 'Dismiss'), style: GoogleFonts.cairo(color: dim, fontSize: 12))),
+              TextButton(onPressed: () => _dismissFraud(alert), child: Text(t('ØªØ¬Ø§Ù‡Ù„', 'Dismiss'), style: GoogleFonts.cairo(color: dim, fontSize: 12))),
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: () => _suspendDriver(alert),
                 style: ElevatedButton.styleFrom(backgroundColor: riskColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
-                child: Text(t('ÅíŞÇİ ÇáãäÏæÈ', 'Suspend Driver'), style: GoogleFonts.cairo(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                child: Text(t('Ø¥ÙŠÙ‚Ø§Ù Ø§Ù„Ù…Ù†Ø¯ÙˆØ¨', 'Suspend Driver'), style: GoogleFonts.cairo(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -347,11 +347,11 @@ class _AdminDeliveryOperationsScreenState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _statItem(t('ÅÌãÇáí ÇáÊæÕíáÇÊ', 'Total Deliveries'), '521'),
+              _statItem(t('Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„ØªÙˆØµÙŠÙ„Ø§Øª', 'Total Deliveries'), '521'),
               Container(width: 1, height: 40, color: accent.withValues(alpha: 0.3)),
-              _statItem(t('ãÊæÓØ ÇáÊŞííã', 'Avg Rating'), '4.7 ?'),
+              _statItem(t('Ù…ØªÙˆØ³Ø· Ø§Ù„ØªÙ‚ÙŠÙŠÙ…', 'Avg Rating'), '4.7 â­'),
               Container(width: 1, height: 40, color: accent.withValues(alpha: 0.3)),
-              _statItem(t('ÃİÖá æŞÊ', 'Best Time'), '18 min'),
+              _statItem(t('Ø£ÙØ¶Ù„ ÙˆÙ‚Øª', 'Best Time'), '18 min'),
             ],
           ),
         ),
@@ -400,7 +400,7 @@ class _AdminDeliveryOperationsScreenState
                   children: [
                     Icon(Icons.delivery_dining, size: 12, color: dim),
                     const SizedBox(width: 4),
-                    Text('${driver['deliveries']} ${t('ÊæÕíáÉ', 'deliveries')}', style: GoogleFonts.cairo(color: dim, fontSize: 11)),
+                    Text('${driver['deliveries']} ${t('ØªÙˆØµÙŠÙ„Ø©', 'deliveries')}', style: GoogleFonts.cairo(color: dim, fontSize: 11)),
                     const SizedBox(width: 8),
                     Icon(Icons.timer_outlined, size: 12, color: dim),
                     const SizedBox(width: 4),
@@ -413,12 +413,12 @@ class _AdminDeliveryOperationsScreenState
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('${driver['rating']} ?', style: GoogleFonts.cairo(color: isTop3 ? rankColor : dim, fontWeight: FontWeight.bold, fontSize: 14)),
+              Text('${driver['rating']} â­', style: GoogleFonts.cairo(color: isTop3 ? rankColor : dim, fontWeight: FontWeight.bold, fontSize: 14)),
               if (rank == 1)
                 TextButton(
                   onPressed: _sendReward,
                   style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                  child: Text(t('?? ãäÍ ãßÇİÃÉ', '?? Give Reward'), style: GoogleFonts.cairo(color: accent, fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text(t('ğŸ Ù…Ù†Ø­ Ù…ÙƒØ§ÙØ£Ø©', 'ğŸ Give Reward'), style: GoogleFonts.cairo(color: accent, fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -428,22 +428,22 @@ class _AdminDeliveryOperationsScreenState
   }
 
   void _handleSOSResponse(Map<String, dynamic> alert) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('ÌÇÑò ÇáÇÊÕÇá ÈÜ ${alert["driver"]}...', 'Calling ${alert["driverEn"]}...')), backgroundColor: Colors.red));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('Ø¬Ø§Ø±Ù Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ù€ ${alert["driver"]}...', 'Calling ${alert["driverEn"]}...')), backgroundColor: Colors.red));
   }
 
   void _dismissSOS(Map<String, dynamic> alert) {
     setState(() => _sosAlerts.remove(alert));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('Êã ÊãííÒ ÇáÈáÇÛ ßÜ "ãÍáæá"', 'SOS marked as resolved')), backgroundColor: Colors.green));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('ØªÙ… ØªÙ…ÙŠÙŠØ² Ø§Ù„Ø¨Ù„Ø§Øº ÙƒÙ€ "Ù…Ø­Ù„ÙˆÙ„"', 'SOS marked as resolved')), backgroundColor: Colors.green));
   }
 
   void _dismissFraud(Map<String, dynamic> alert) => setState(() => _fraudAlerts.remove(alert));
 
   void _suspendDriver(Map<String, dynamic> alert) {
     setState(() => _fraudAlerts.remove(alert));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('Êã ÅíŞÇİ ${alert["driver"]} ãÄŞÊÇğ', '${alert["driverEn"]} has been suspended')), backgroundColor: Colors.orange));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('ØªÙ… Ø¥ÙŠÙ‚Ø§Ù ${alert["driver"]} Ù…Ø¤Ù‚ØªØ§Ù‹', '${alert["driverEn"]} has been suspended')), backgroundColor: Colors.orange));
   }
 
   void _sendReward() {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('?? Êã ÅÑÓÇá ÇáãßÇİÃÉ ááãäÏæÈ ÇáÃæá!', '?? Reward sent to top driver!')), backgroundColor: Colors.green));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('ğŸ ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ù…ÙƒØ§ÙØ£Ø© Ù„Ù„Ù…Ù†Ø¯ÙˆØ¨ Ø§Ù„Ø£ÙˆÙ„!', 'ğŸ Reward sent to top driver!')), backgroundColor: Colors.green));
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/ai_service.dart';
@@ -53,12 +53,12 @@ class _CraftsmanRegistrationScreenState
   final List<FocusNode> _otpFocusNodes = List.generate(4, (_) => FocusNode());
 
   final List<String> _clayOptionsAr = [
-    'خزف أحمر',
-    'بورسلان',
-    'Stoneware (طين حجري)',
-    'طين أبيض',
-    'فخار',
-    'أخرى'
+    'ط®ط²ظپ ط£ط­ظ…ط±',
+    'ط¨ظˆط±ط³ظ„ط§ظ†',
+    'Stoneware (ط·ظٹظ† ط­ط¬ط±ظٹ)',
+    'ط·ظٹظ† ط£ط¨ظٹط¶',
+    'ظپط®ط§ط±',
+    'ط£ط®ط±ظ‰'
   ];
   final List<String> _clayOptionsEn = [
     'Red Clay',
@@ -72,16 +72,16 @@ class _CraftsmanRegistrationScreenState
   final TextEditingController _otherClayController = TextEditingController();
 
   final List<String> _priceRangesAr = [
-    'أقل من 50 ₪',
-    '50 - 150 ₪',
-    '150 - 300 ₪',
-    'أكثر من 300 ₪'
+    'ط£ظ‚ظ„ ظ…ظ† 50 â‚ھ',
+    '50 - 150 â‚ھ',
+    '150 - 300 â‚ھ',
+    'ط£ظƒط«ط± ظ…ظ† 300 â‚ھ'
   ];
   final List<String> _priceRangesEn = [
-    'Under 50 ₪',
-    '50 - 150 ₪',
-    '150 - 300 ₪',
-    'Over 300 ₪'
+    'Under 50 â‚ھ',
+    '50 - 150 â‚ھ',
+    '150 - 300 â‚ھ',
+    'Over 300 â‚ھ'
   ];
   String? _selectedPriceRange;
 
@@ -144,8 +144,7 @@ class _CraftsmanRegistrationScreenState
         craftCategory: categoryEn,
         experience: experience,
         specializations: _selectedClays.isNotEmpty ? _selectedClays : null,
-        language: isArabic ? 'ar' : 'en',
-      );
+        );
 
       if (generatedBio != null && generatedBio.isNotEmpty) {
         setState(() {
@@ -154,7 +153,7 @@ class _CraftsmanRegistrationScreenState
           _bioController.text = generatedBio;
         });
       } else {
-        _showError(isArabic ? 'فشل توليد النبذة' : 'Failed to generate bio');
+        _showError(isArabic ? 'ظپط´ظ„ طھظˆظ„ظٹط¯ ط§ظ„ظ†ط¨ط°ط©' : 'Failed to generate bio');
       }
     } finally {
       if (mounted) {
@@ -200,9 +199,9 @@ class _CraftsmanRegistrationScreenState
 
   String _getPasswordStrengthText() {
     if (_passwordStrength == 0) return "";
-    if (_passwordStrength <= 0.25) return isArabic ? "ضعيفة" : "Weak";
-    if (_passwordStrength <= 0.75) return isArabic ? "متوسطة" : "Medium";
-    return isArabic ? "قوية" : "Strong";
+    if (_passwordStrength <= 0.25) return isArabic ? "ط¶ط¹ظٹظپط©" : "Weak";
+    if (_passwordStrength <= 0.75) return isArabic ? "ظ…طھظˆط³ط·ط©" : "Medium";
+    return isArabic ? "ظ‚ظˆظٹط©" : "Strong";
   }
 
   // Colors mapping
@@ -238,56 +237,56 @@ class _CraftsmanRegistrationScreenState
       // Step 1: Basic Info
       if (_nameController.text.trim().isEmpty) {
         _showError(isArabic
-            ? 'الرجاء إدخال الاسم الرباعي'
+            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط§ظ„ط§ط³ظ… ط§ظ„ط±ط¨ط§ط¹ظٹ'
             : 'Please enter your full name');
         return;
       }
       if (_phoneController.text.trim().isEmpty ||
           _phoneController.text.trim().length < 9) {
         _showError(isArabic
-            ? 'الرجاء إدخال رقم هاتف صحيح'
+            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط±ظ‚ظ… ظ‡ط§طھظپ طµط­ظٹط­'
             : 'Please enter a valid phone number');
         return;
       }
       if (_emailController.text.trim().isEmpty ||
           !_emailController.text.contains('@')) {
         _showError(isArabic
-            ? 'الرجاء إدخال بريد إلكتروني صحيح'
+            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط¨ط±ظٹط¯ ط¥ظ„ظƒطھط±ظˆظ†ظٹ طµط­ظٹط­'
             : 'Please enter a valid email');
         return;
       }
       if (_selectedCity == null) {
         _showError(
-            isArabic ? 'الرجاء اختيار المدينة' : 'Please select your city');
+            isArabic ? 'ط§ظ„ط±ط¬ط§ط، ط§ط®طھظٹط§ط± ط§ظ„ظ…ط¯ظٹظ†ط©' : 'Please select your city');
         return;
       }
       if (_passwordController.text.length < 8) {
         _showError(isArabic
-            ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'
+            ? 'ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط± ظٹط¬ط¨ ط£ظ† طھظƒظˆظ† 8 ط£ط­ط±ظپ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„'
             : 'Password must be at least 8 characters');
         return;
       }
       // Must contain at least one letter AND one number
       final hasLetter =
-          RegExp(r'[a-zA-Z؀-ۿ]').hasMatch(_passwordController.text);
+          RegExp(r'[a-zA-Zط€-غ؟]').hasMatch(_passwordController.text);
       final hasDigit = RegExp(r'[0-9]').hasMatch(_passwordController.text);
       if (!hasLetter || !hasDigit) {
         _showError(isArabic
-            ? 'كلمة المرور يجب أن تحتوي على حروف وأرقام معاً'
+            ? 'ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط± ظٹط¬ط¨ ط£ظ† طھط­طھظˆظٹ ط¹ظ„ظ‰ ط­ط±ظˆظپ ظˆط£ط±ظ‚ط§ظ… ظ…ط¹ط§ظ‹'
             : 'Password must contain both letters and numbers');
         return;
       }
       if (_passwordController.text != _confirmPasswordController.text) {
         _showError(
-            isArabic ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match');
+            isArabic ? 'ظƒظ„ظ…طھط§ ط§ظ„ظ…ط±ظˆط± ط؛ظٹط± ظ…طھط·ط§ط¨ظ‚طھظٹظ†' : 'Passwords do not match');
         return;
       }
       // Send real OTP via Email
       _showAiCheckingDialog(
         title:
-            isArabic ? 'جاري إرسال الرمز...' : 'Sending verification code...',
+            isArabic ? 'ط¬ط§ط±ظٹ ط¥ط±ط³ط§ظ„ ط§ظ„ط±ظ…ط²...' : 'Sending verification code...',
         subtitle: isArabic
-            ? 'سيصل الرمز إلى بريدك الإلكتروني'
+            ? 'ط³ظٹطµظ„ ط§ظ„ط±ظ…ط² ط¥ظ„ظ‰ ط¨ط±ظٹط¯ظƒ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ'
             : 'The code will be sent to your email',
       );
 
@@ -301,7 +300,7 @@ class _CraftsmanRegistrationScreenState
       if (!success) {
         _showError(
           isArabic
-              ? 'فشل إرسال رمز التحقق. تأكدي من الاتصال وحاولي مرة أخرى.'
+              ? 'ظپط´ظ„ ط¥ط±ط³ط§ظ„ ط±ظ…ط² ط§ظ„طھط­ظ‚ظ‚. طھط£ظƒط¯ظٹ ظ…ظ† ط§ظ„ط§طھطµط§ظ„ ظˆط­ط§ظˆظ„ظٹ ظ…ط±ط© ط£ط®ط±ظ‰.'
               : 'Failed to send verification code. Please try again.',
         );
         return;
@@ -311,13 +310,13 @@ class _CraftsmanRegistrationScreenState
       final enteredOtp = _otpControllers.map((c) => c.text).join();
       if (enteredOtp.length < 4) {
         _showError(isArabic
-            ? 'الرجاء إدخال الرمز المكون من 4 أرقام'
+            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط§ظ„ط±ظ…ط² ط§ظ„ظ…ظƒظˆظ† ظ…ظ† 4 ط£ط±ظ‚ط§ظ…'
             : 'Please enter the 4-digit OTP');
         return;
       }
 
       _showAiCheckingDialog(
-        title: isArabic ? 'جاري التحقق...' : 'Verifying...',
+        title: isArabic ? 'ط¬ط§ط±ظٹ ط§ظ„طھط­ظ‚ظ‚...' : 'Verifying...',
         subtitle: '',
       );
 
@@ -332,34 +331,33 @@ class _CraftsmanRegistrationScreenState
       if (!success) {
         _showError(
           isArabic
-              ? 'رمز التحقق غير صحيح أو منتهي الصلاحية'
+              ? 'ط±ظ…ط² ط§ظ„طھط­ظ‚ظ‚ ط؛ظٹط± طµط­ظٹط­ ط£ظˆ ظ…ظ†طھظ‡ظٹ ط§ظ„طµظ„ط§ط­ظٹط©'
               : 'Invalid or expired verification code',
         );
         return;
       }
     } else if (_currentStep == 2) {
-      // Step 3: Craft Details — validate fields then call AI for bio check
+      // Step 3: Craft Details â€” validate fields then call AI for bio check
       if (_experienceController.text.trim().isEmpty) {
         _showError(isArabic
-            ? 'الرجاء إدخال سنوات الخبرة'
+            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط³ظ†ظˆط§طھ ط§ظ„ط®ط¨ط±ط©'
             : 'Please enter years of experience');
         return;
       }
       if (_bioController.text.trim().length < 20) {
         _showError(isArabic
-            ? 'الرجاء كتابة نبذة كافية (20 حرف على الأقل)'
+            ? 'ط§ظ„ط±ط¬ط§ط، ظƒطھط§ط¨ط© ظ†ط¨ط°ط© ظƒط§ظپظٹط© (20 ط­ط±ظپ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„)'
             : 'Please write a sufficient bio (at least 20 characters)');
         return;
       }
 
-      // 🤖 AI Bio Validation
+      // ًں¤– AI Bio Validation
       _showAiCheckingDialog();
       final craftCategory = widget.selectedCategory['titleEn'] ?? 'Crafts';
       final result = await AiService.validateBio(
         bio: _bioController.text.trim(),
         craftCategory: craftCategory,
-        language: isArabic ? 'ar' : 'en',
-      );
+        );
       if (!mounted) return;
       Navigator.pop(context); // dismiss AI checking dialog
 
@@ -375,19 +373,19 @@ class _CraftsmanRegistrationScreenState
         _showAiApprovedSnack(feedback);
       }
     } else if (_currentStep == 3) {
-      // Step 4: Documents — Portfolio is mandatory
+      // Step 4: Documents â€” Portfolio is mandatory
       if (!_isPortfolioUploaded) {
         _showError(isArabic
-            ? 'الرجاء تحميل صور نماذج من أعمالك (إلزامي)'
+            ? 'ط§ظ„ط±ط¬ط§ط، طھط­ظ…ظٹظ„ طµظˆط± ظ†ظ…ط§ط°ط¬ ظ…ظ† ط£ط¹ظ…ط§ظ„ظƒ (ط¥ظ„ط²ط§ظ…ظٹ)'
             : 'Please upload portfolio sample images (required)');
         return;
       }
 
       // Save data to database
       _showAiCheckingDialog(
-          title: isArabic ? 'جاري إنشاء الحساب...' : 'Creating account...',
+          title: isArabic ? 'ط¬ط§ط±ظٹ ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨...' : 'Creating account...',
           subtitle:
-              isArabic ? 'نحفظ بياناتك بأمان' : 'Saving your data securely');
+              isArabic ? 'ظ†ط­ظپط¸ ط¨ظٹط§ظ†ط§طھظƒ ط¨ط£ظ…ط§ظ†' : 'Saving your data securely');
       final result = await AuthService.signup(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
@@ -409,13 +407,13 @@ class _CraftsmanRegistrationScreenState
 
       if (result == null) {
         _showError(isArabic
-            ? 'حدث خطأ أثناء إنشاء الحساب. الإيميل قد يكون مستخدماً.'
+            ? 'ط­ط¯ط« ط®ط·ط£ ط£ط«ظ†ط§ط، ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨. ط§ظ„ط¥ظٹظ…ظٹظ„ ظ‚ط¯ ظٹظƒظˆظ† ظ…ط³طھط®ط¯ظ…ط§ظ‹.'
             : 'Error creating account. Email might be in use.');
         return;
       }
     }
 
-    // All validations passed → go to next step
+    // All validations passed â†’ go to next step
     if (_currentStep < _totalSteps - 1) {
       setState(() {
         _currentStep++;
@@ -424,7 +422,7 @@ class _CraftsmanRegistrationScreenState
         _startOtpTimer();
       }
     } else {
-      // Submit → Go to pending verification
+      // Submit â†’ Go to pending verification
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
@@ -479,7 +477,7 @@ class _CraftsmanRegistrationScreenState
               Text(
                 title ??
                     (isArabic
-                        ? 'ذكاء اصطناعي يفحص نبذتك...'
+                        ? 'ط°ظƒط§ط، ط§طµط·ظ†ط§ط¹ظٹ ظٹظپط­طµ ظ†ط¨ط°طھظƒ...'
                         : 'AI is reviewing your bio...'),
                 style: TextStyle(
                     color: primaryTextColor,
@@ -491,7 +489,7 @@ class _CraftsmanRegistrationScreenState
               Text(
                 subtitle ??
                     (isArabic
-                        ? 'يتم التحقق من ملائمة المحتوى واحترافيته'
+                        ? 'ظٹطھظ… ط§ظ„طھط­ظ‚ظ‚ ظ…ظ† ظ…ظ„ط§ط¦ظ…ط© ط§ظ„ظ…ط­طھظˆظ‰ ظˆط§ط­طھط±ط§ظپظٹطھظ‡'
                         : 'Checking content appropriateness and professionalism'),
                 style: TextStyle(color: secondaryTextColor, fontSize: 13),
                 textAlign: TextAlign.center,
@@ -518,7 +516,7 @@ class _CraftsmanRegistrationScreenState
                   color: Color(0xFFD4A017), size: 48),
               const SizedBox(height: 12),
               Text(
-                isArabic ? '🤖 تعليق الذكاء الاصطناعي' : '🤖 AI Feedback',
+                isArabic ? 'ًں¤– طھط¹ظ„ظٹظ‚ ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ' : 'ًں¤– AI Feedback',
                 style: TextStyle(
                     color: primaryTextColor,
                     fontWeight: FontWeight.bold,
@@ -551,7 +549,7 @@ class _CraftsmanRegistrationScreenState
                       const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                 ),
                 child: Text(
-                  isArabic ? 'تعديل النبذة' : 'Edit Bio',
+                  isArabic ? 'طھط¹ط¯ظٹظ„ ط§ظ„ظ†ط¨ط°ط©' : 'Edit Bio',
                   style: const TextStyle(
                       color: Colors.black, fontWeight: FontWeight.bold),
                 ),
@@ -571,7 +569,7 @@ class _CraftsmanRegistrationScreenState
             const Icon(Icons.check_circle, color: Colors.white),
             const SizedBox(width: 10),
             Expanded(
-                child: Text('🤖 $feedback',
+                child: Text('ًں¤– $feedback',
                     style: const TextStyle(color: Colors.white))),
           ],
         ),
@@ -625,7 +623,7 @@ class _CraftsmanRegistrationScreenState
                       children: [
                         _topBarButton(
                           icon: Icons.language,
-                          label: isArabic ? "EN" : "عربي",
+                          label: isArabic ? "EN" : "ط¹ط±ط¨ظٹ",
                           onTap: toggleLanguage,
                         ),
                         const SizedBox(width: 10),
@@ -679,7 +677,7 @@ class _CraftsmanRegistrationScreenState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // ── Logo and Title ──────────────────────────────────
+                              // â”€â”€ Logo and Title â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                               Center(
                                 child: Column(
                                   children: [
@@ -714,7 +712,7 @@ class _CraftsmanRegistrationScreenState
                               const SizedBox(height: 15),
 
                               Text(
-                                isArabic ? "حساب جديد" : "Create Account",
+                                isArabic ? "ط­ط³ط§ط¨ ط¬ط¯ظٹط¯" : "Create Account",
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.arefRuqaa(
                                   color: primaryTextColor,
@@ -725,7 +723,7 @@ class _CraftsmanRegistrationScreenState
                               const SizedBox(height: 5),
                               Text(
                                 isArabic
-                                    ? "للانضمام كحرفي في مجال: $catTitle"
+                                    ? "ظ„ظ„ط§ظ†ط¶ظ…ط§ظ… ظƒط­ط±ظپظٹ ظپظٹ ظ…ط¬ط§ظ„: $catTitle"
                                     : "Join as a craftsman in: $catTitle",
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -759,7 +757,7 @@ class _CraftsmanRegistrationScreenState
                                         ),
                                         onPressed: _prevStep,
                                         child: Text(
-                                          isArabic ? "السابق" : "Back",
+                                          isArabic ? "ط§ظ„ط³ط§ط¨ظ‚" : "Back",
                                           style: TextStyle(
                                               color: primaryTextColor),
                                         ),
@@ -802,9 +800,9 @@ class _CraftsmanRegistrationScreenState
                                         child: Text(
                                           _currentStep == _totalSteps - 1
                                               ? (isArabic
-                                                  ? "إنشاء الحساب"
+                                                  ? "ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨"
                                                   : "Sign Up")
-                                              : (isArabic ? "التالي" : "Next"),
+                                              : (isArabic ? "ط§ظ„طھط§ظ„ظٹ" : "Next"),
                                           style: TextStyle(
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
@@ -827,7 +825,7 @@ class _CraftsmanRegistrationScreenState
                                   children: [
                                     Text(
                                       isArabic
-                                          ? "لديك حساب بالفعل؟"
+                                          ? "ظ„ط¯ظٹظƒ ط­ط³ط§ط¨ ط¨ط§ظ„ظپط¹ظ„طں"
                                           : "Already have an account?",
                                       style:
                                           TextStyle(color: secondaryTextColor),
@@ -850,7 +848,7 @@ class _CraftsmanRegistrationScreenState
                                         );
                                       },
                                       child: Text(
-                                        isArabic ? "تسجيل الدخول" : "Login",
+                                        isArabic ? "طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„" : "Login",
                                         style: const TextStyle(
                                           color: Color(0xFFD4A017),
                                           fontWeight: FontWeight.bold,
@@ -894,23 +892,23 @@ class _CraftsmanRegistrationScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle(isArabic ? "البيانات الأساسية" : "Basic Info"),
+        _buildSectionTitle(isArabic ? "ط§ظ„ط¨ظٹط§ظ†ط§طھ ط§ظ„ط£ط³ط§ط³ظٹط©" : "Basic Info"),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "الاسم الرباعي" : "Full Name",
+          label: isArabic ? "ط§ظ„ط§ط³ظ… ط§ظ„ط±ط¨ط§ط¹ظٹ" : "Full Name",
           icon: Icons.person_outline,
           controller: _nameController,
         ),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "رقم الهاتف" : "Phone Number",
+          label: isArabic ? "ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ" : "Phone Number",
           icon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
           controller: _phoneController,
         ),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "البريد الإلكتروني" : "Email",
+          label: isArabic ? "ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ" : "Email",
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
           controller: _emailController,
@@ -919,7 +917,7 @@ class _CraftsmanRegistrationScreenState
         _buildCitySelector(),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "كلمة المرور" : "Password",
+          label: isArabic ? "ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±" : "Password",
           icon: Icons.lock_outline,
           isPassword: true,
           controller: _passwordController,
@@ -956,7 +954,7 @@ class _CraftsmanRegistrationScreenState
           ),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "تأكيد كلمة المرور" : "Confirm Password",
+          label: isArabic ? "طھط£ظƒظٹط¯ ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±" : "Confirm Password",
           icon: Icons.lock_reset_outlined,
           isPassword: true,
           controller: _confirmPasswordController,
@@ -970,11 +968,11 @@ class _CraftsmanRegistrationScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(
-            isArabic ? "تأكيد البريد الإلكتروني" : "Verify Email"),
+            isArabic ? "طھط£ظƒظٹط¯ ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ" : "Verify Email"),
         const SizedBox(height: 15),
         Text(
           isArabic
-              ? "الرجاء إدخال رمز التحقق (OTP) المرسل إلى البريد\n${_emailController.text.isEmpty ? '****' : _emailController.text}"
+              ? "ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط±ظ…ط² ط§ظ„طھط­ظ‚ظ‚ (OTP) ط§ظ„ظ…ط±ط³ظ„ ط¥ظ„ظ‰ ط§ظ„ط¨ط±ظٹط¯\n${_emailController.text.isEmpty ? '****' : _emailController.text}"
               : "Please enter the OTP sent to\n${_emailController.text.isEmpty ? '****' : _emailController.text}",
           style: TextStyle(color: secondaryTextColor, fontSize: 14),
         ),
@@ -1012,7 +1010,7 @@ class _CraftsmanRegistrationScreenState
                   ),
                   onChanged: (value) {
                     if (value.isNotEmpty) {
-                      // تأكد إن الخانة فيها رقم واحد فقط
+                      // طھط£ظƒط¯ ط¥ظ† ط§ظ„ط®ط§ظ†ط© ظپظٹظ‡ط§ ط±ظ‚ظ… ظˆط§ط­ط¯ ظپظ‚ط·
                       if (value.length > 1) {
                         _otpControllers[index].text = value[value.length - 1];
                         _otpControllers[index].selection =
@@ -1020,16 +1018,16 @@ class _CraftsmanRegistrationScreenState
                           TextPosition(offset: 1),
                         );
                       }
-                      // انتقل للخانة التالية تلقائياً
+                      // ط§ظ†طھظ‚ظ„ ظ„ظ„ط®ط§ظ†ط© ط§ظ„طھط§ظ„ظٹط© طھظ„ظ‚ط§ط¦ظٹط§ظ‹
                       if (index < 3) {
                         FocusScope.of(context)
                             .requestFocus(_otpFocusNodes[index + 1]);
                       } else {
-                        // آخر خانة — أغلق الكيبورد
+                        // ط¢ط®ط± ط®ط§ظ†ط© â€” ط£ط؛ظ„ظ‚ ط§ظ„ظƒظٹط¨ظˆط±ط¯
                         _otpFocusNodes[index].unfocus();
                       }
                     } else if (value.isEmpty && index > 0) {
-                      // ارجع للخانة السابقة عند الحذف
+                      // ط§ط±ط¬ط¹ ظ„ظ„ط®ط§ظ†ط© ط§ظ„ط³ط§ط¨ظ‚ط© ط¹ظ†ط¯ ط§ظ„ط­ط°ظپ
                       FocusScope.of(context)
                           .requestFocus(_otpFocusNodes[index - 1]);
                     }
@@ -1046,7 +1044,7 @@ class _CraftsmanRegistrationScreenState
                 ? () async {
                     // Resend OTP logic
                     _showAiCheckingDialog(
-                        title: isArabic ? 'إعادة الإرسال...' : 'Resending...',
+                        title: isArabic ? 'ط¥ط¹ط§ط¯ط© ط§ظ„ط¥ط±ط³ط§ظ„...' : 'Resending...',
                         subtitle: '');
                     final success =
                         await AuthService.sendOtp(_emailController.text.trim());
@@ -1055,16 +1053,16 @@ class _CraftsmanRegistrationScreenState
                     if (success) {
                       _startOtpTimer();
                     } else {
-                      _showError(isArabic ? 'فشل الإرسال' : 'Failed to send');
+                      _showError(isArabic ? 'ظپط´ظ„ ط§ظ„ط¥ط±ط³ط§ظ„' : 'Failed to send');
                     }
                   }
                 : null,
             child: Text(
               _otpCountdown > 0
                   ? (isArabic
-                      ? "إعادة الإرسال بعد ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}"
+                      ? "ط¥ط¹ط§ط¯ط© ط§ظ„ط¥ط±ط³ط§ظ„ ط¨ط¹ط¯ ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}"
                       : "Resend code in ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}")
-                  : (isArabic ? "إعادة إرسال الرمز" : "Resend Code"),
+                  : (isArabic ? "ط¥ط¹ط§ط¯ط© ط¥ط±ط³ط§ظ„ ط§ظ„ط±ظ…ط²" : "Resend Code"),
               style: TextStyle(
                 color: _otpCountdown > 0
                     ? secondaryTextColor
@@ -1083,9 +1081,9 @@ class _CraftsmanRegistrationScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle(isArabic ? "تفاصيل الحرفة" : "Craft Details"),
+        _buildSectionTitle(isArabic ? "طھظپط§طµظٹظ„ ط§ظ„ط­ط±ظپط©" : "Craft Details"),
         const SizedBox(height: 15),
-        // ── Experience Stepper ──
+        // â”€â”€ Experience Stepper â”€â”€
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           decoration: BoxDecoration(
@@ -1099,7 +1097,7 @@ class _CraftsmanRegistrationScreenState
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  isArabic ? "سنوات الخبرة" : "Years of Experience",
+                  isArabic ? "ط³ظ†ظˆط§طھ ط§ظ„ط®ط¨ط±ط©" : "Years of Experience",
                   style: TextStyle(color: secondaryTextColor, fontSize: 16),
                 ),
               ),
@@ -1167,7 +1165,7 @@ class _CraftsmanRegistrationScreenState
           maxLength: 500,
           decoration: InputDecoration(
             labelText:
-                isArabic ? "نبذة عنك وعن أعمالك" : "Bio & Work Description",
+                isArabic ? "ظ†ط¨ط°ط© ط¹ظ†ظƒ ظˆط¹ظ† ط£ط¹ظ…ط§ظ„ظƒ" : "Bio & Work Description",
             labelStyle: TextStyle(color: secondaryTextColor),
             prefixIcon: Icon(Icons.info_outline, color: secondaryTextColor),
             alignLabelWithHint: true,
@@ -1193,7 +1191,7 @@ class _CraftsmanRegistrationScreenState
             Expanded(
               child: Text(
                 isArabic
-                    ? "سيقوم الذكاء الاصطناعي بمراجعة النبذة لضمان الاحترافية"
+                    ? "ط³ظٹظ‚ظˆظ… ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ ط¨ظ…ط±ط§ط¬ط¹ط© ط§ظ„ظ†ط¨ط°ط© ظ„ط¶ظ…ط§ظ† ط§ظ„ط§ط­طھط±ط§ظپظٹط©"
                     : "AI will review your bio to ensure professionalism",
                 style: const TextStyle(color: Color(0xFFD4A017), fontSize: 12),
               ),
@@ -1246,10 +1244,10 @@ class _CraftsmanRegistrationScreenState
                       const SizedBox(width: 8),
                       Text(
                         _isGeneratingBio
-                            ? (isArabic ? 'جاري الإنشاء...' : 'Generating...')
+                            ? (isArabic ? 'ط¬ط§ط±ظٹ ط§ظ„ط¥ظ†ط´ط§ط،...' : 'Generating...')
                             : _bioSuggestions.isEmpty
-                                ? (isArabic ? 'إنشاء نبذة احترافية ✨' : '✨ Generate Professional Bio')
-                                : (isArabic ? 'اقتراح آخر 🔄' : '🔄 Try Another'),
+                                ? (isArabic ? 'ط¥ظ†ط´ط§ط، ظ†ط¨ط°ط© ط§ط­طھط±ط§ظپظٹط© âœ¨' : 'âœ¨ Generate Professional Bio')
+                                : (isArabic ? 'ط§ظ‚طھط±ط§ط­ ط¢ط®ط± ًں”„' : 'ًں”„ Try Another'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -1331,7 +1329,7 @@ class _CraftsmanRegistrationScreenState
         ),
         const SizedBox(height: 20),
         Text(
-          isArabic ? "متوسط سعر القطعة (₪)" : "Average Piece Price (₪)",
+          isArabic ? "ظ…طھظˆط³ط· ط³ط¹ط± ط§ظ„ظ‚ط·ط¹ط© (â‚ھ)" : "Average Piece Price (â‚ھ)",
           style: TextStyle(color: secondaryTextColor, fontSize: 14),
         ),
         const SizedBox(height: 10),
@@ -1374,7 +1372,7 @@ class _CraftsmanRegistrationScreenState
             style: TextStyle(color: primaryTextColor),
             decoration: InputDecoration(
               labelText: isArabic
-                  ? "هل توفر خدمة التفصيل حسب المقاس؟"
+                  ? "ظ‡ظ„ طھظˆظپط± ط®ط¯ظ…ط© ط§ظ„طھظپطµظٹظ„ ط­ط³ط¨ ط§ظ„ظ…ظ‚ط§ط³طں"
                   : "Do you offer custom sizing?",
               labelStyle: TextStyle(color: secondaryTextColor),
               prefixIcon: Icon(Icons.straighten, color: secondaryTextColor),
@@ -1399,7 +1397,7 @@ class _CraftsmanRegistrationScreenState
             children: [
               Text(
                 isArabic
-                    ? "ما هي أنواع الطين المستخدمة؟"
+                    ? "ظ…ط§ ظ‡ظٹ ط£ظ†ظˆط§ط¹ ط§ظ„ط·ظٹظ† ط§ظ„ظ…ط³طھط®ط¯ظ…ط©طں"
                     : "Types of clay used?",
                 style: TextStyle(color: secondaryTextColor, fontSize: 14),
               ),
@@ -1452,7 +1450,7 @@ class _CraftsmanRegistrationScreenState
                   style: TextStyle(color: primaryTextColor),
                   decoration: InputDecoration(
                     labelText: isArabic
-                        ? "يرجى تحديد أنواع أخرى"
+                        ? "ظٹط±ط¬ظ‰ طھط­ط¯ظٹط¯ ط£ظ†ظˆط§ط¹ ط£ط®ط±ظ‰"
                         : "Please specify other types",
                     labelStyle: TextStyle(color: secondaryTextColor),
                     prefixIcon:
@@ -1481,7 +1479,7 @@ class _CraftsmanRegistrationScreenState
             style: TextStyle(color: primaryTextColor),
             decoration: InputDecoration(
               labelText: isArabic
-                  ? "ما هي المعادن التي تعمل بها؟"
+                  ? "ظ…ط§ ظ‡ظٹ ط§ظ„ظ…ط¹ط§ط¯ظ† ط§ظ„طھظٹ طھط¹ظ…ظ„ ط¨ظ‡ط§طں"
                   : "Metals you work with?",
               labelStyle: TextStyle(color: secondaryTextColor),
               prefixIcon:
@@ -1538,7 +1536,7 @@ class _CraftsmanRegistrationScreenState
         SnackBar(
           content: Text(
             isArabic
-                ? 'تم فحص ورفع صورة الهوية بنجاح'
+                ? 'طھظ… ظپط­طµ ظˆط±ظپط¹ طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ط¨ظ†ط¬ط§ط­'
                 : 'ID image verified and uploaded successfully',
           ),
           backgroundColor: Colors.green,
@@ -1554,7 +1552,7 @@ class _CraftsmanRegistrationScreenState
     } catch (e) {
       _showError(
         isArabic
-            ? 'حدث خطأ أثناء رفع الصورة: $e'
+            ? 'ط­ط¯ط« ط®ط·ط£ ط£ط«ظ†ط§ط، ط±ظپط¹ ط§ظ„طµظˆط±ط©: $e'
             : 'Error: $e',
       );
       setState(() {
@@ -1583,7 +1581,7 @@ class _CraftsmanRegistrationScreenState
       if (uploadedUrls.isEmpty) {
         _showError(
           isArabic
-              ? 'فشل رفع صور الأعمال'
+              ? 'ظپط´ظ„ ط±ظپط¹ طµظˆط± ط§ظ„ط£ط¹ظ…ط§ظ„'
               : 'Failed to upload portfolio images',
         );
         return;
@@ -1600,7 +1598,7 @@ class _CraftsmanRegistrationScreenState
         SnackBar(
           content: Text(
             isArabic
-                ? 'تم رفع ${uploadedUrls.length} صورة بنجاح'
+                ? 'طھظ… ط±ظپط¹ ${uploadedUrls.length} طµظˆط±ط© ط¨ظ†ط¬ط§ط­'
                 : '${uploadedUrls.length} images uploaded successfully',
           ),
           backgroundColor: Colors.green,
@@ -1610,7 +1608,7 @@ class _CraftsmanRegistrationScreenState
     } catch (e) {
       _showError(
         isArabic
-            ? 'فشل رفع صور الأعمال: $e'
+            ? 'ظپط´ظ„ ط±ظپط¹ طµظˆط± ط§ظ„ط£ط¹ظ…ط§ظ„: $e'
             : 'Error: $e',
       );
     } finally {
@@ -1624,18 +1622,18 @@ class _CraftsmanRegistrationScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle(isArabic ? "التوثيق والأمان" : "Verification"),
+        _buildSectionTitle(isArabic ? "ط§ظ„طھظˆط«ظٹظ‚ ظˆط§ظ„ط£ظ…ط§ظ†" : "Verification"),
         const SizedBox(height: 10),
         Text(
           isArabic
-              ? "تحميل صور أعمالك إلزامي لبدء استقبال الطلبات. أما صورة الهوية فهي اختيارية وتساعدك فقط في الحصول على شارة «أيدٍ موثوقة» لزيادة ثقة الزبائن."
+              ? "طھط­ظ…ظٹظ„ طµظˆط± ط£ط¹ظ…ط§ظ„ظƒ ط¥ظ„ط²ط§ظ…ظٹ ظ„ط¨ط¯ط، ط§ط³طھظ‚ط¨ط§ظ„ ط§ظ„ط·ظ„ط¨ط§طھ. ط£ظ…ط§ طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ظپظ‡ظٹ ط§ط®طھظٹط§ط±ظٹط© ظˆطھط³ط§ط¹ط¯ظƒ ظپظ‚ط· ظپظٹ ط§ظ„ط­طµظˆظ„ ط¹ظ„ظ‰ ط´ط§ط±ط© آ«ط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©آ» ظ„ط²ظٹط§ط¯ط© ط«ظ‚ط© ط§ظ„ط²ط¨ط§ط¦ظ†."
               : "Uploading portfolio samples is required to start receiving orders. The National ID is optional and only needed to earn the \"Trusted Hands\" verification badge.",
           style:
               TextStyle(color: secondaryTextColor, fontSize: 13, height: 1.5),
         ),
         const SizedBox(height: 16),
 
-        // ── Visual Comparison for Trusted Hands ──
+        // â”€â”€ Visual Comparison for Trusted Hands â”€â”€
         Row(
           children: [
             Expanded(
@@ -1652,7 +1650,7 @@ class _CraftsmanRegistrationScreenState
                         color: secondaryTextColor, size: 28),
                     const SizedBox(height: 6),
                     Text(
-                      isArabic ? "حساب عادي" : "Standard",
+                      isArabic ? "ط­ط³ط§ط¨ ط¹ط§ط¯ظٹ" : "Standard",
                       style: TextStyle(
                           color: primaryTextColor,
                           fontWeight: FontWeight.bold,
@@ -1679,7 +1677,7 @@ class _CraftsmanRegistrationScreenState
                         color: Color(0xFFD4A017), size: 28),
                     const SizedBox(height: 6),
                     Text(
-                      isArabic ? "أيدٍ موثوقة" : "Trusted Hands",
+                      isArabic ? "ط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©" : "Trusted Hands",
                       style: const TextStyle(
                           color: Color(0xFFD4A017),
                           fontWeight: FontWeight.bold,
@@ -1709,8 +1707,8 @@ class _CraftsmanRegistrationScreenState
               Expanded(
                 child: Text(
                   isArabic
-                      ? "صورة الهوية اختيارية — تمنحك شارة \u00abأيدٍ موثوقة\u00bb عند الموافقة عليها."
-                      : "ID is optional — submitting it earns you the \"Trusted Hands\" badge after admin approval.",
+                      ? "طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ط§ط®طھظٹط§ط±ظٹط© â€” طھظ…ظ†ط­ظƒ ط´ط§ط±ط© \u00abط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©\u00bb ط¹ظ†ط¯ ط§ظ„ظ…ظˆط§ظپظ‚ط© ط¹ظ„ظٹظ‡ط§."
+                      : "ID is optional â€” submitting it earns you the \"Trusted Hands\" badge after admin approval.",
                   style:
                       const TextStyle(color: Color(0xFFD4A017), fontSize: 12),
                 ),
@@ -1721,7 +1719,7 @@ class _CraftsmanRegistrationScreenState
         const SizedBox(height: 16),
         _buildUploadButton(
           label: isArabic
-              ? "صورة الهوية الوطنية (اختياري)"
+              ? "طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ط§ظ„ظˆط·ظ†ظٹط© (ط§ط®طھظٹط§ط±ظٹ)"
               : "National ID Image (Optional)",
           icon: Icons.badge_outlined,
           isUploaded: _isIdUploaded,
@@ -1745,8 +1743,8 @@ class _CraftsmanRegistrationScreenState
               const SizedBox(width: 12),
               Text(
                 _idUploadStatus == 'analyzing'
-                    ? (isArabic ? 'جاري تحليل الصورة بالذكاء الاصطناعي...' : 'Analyzing image with AI...')
-                    : (isArabic ? 'جاري الرفع...' : 'Uploading...'),
+                    ? (isArabic ? 'ط¬ط§ط±ظٹ طھط­ظ„ظٹظ„ ط§ظ„طµظˆط±ط© ط¨ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ...' : 'Analyzing image with AI...')
+                    : (isArabic ? 'ط¬ط§ط±ظٹ ط§ظ„ط±ظپط¹...' : 'Uploading...'),
                 style: const TextStyle(
                   color: Colors.white70,
                   fontSize: 14,
@@ -1760,7 +1758,7 @@ class _CraftsmanRegistrationScreenState
           const SizedBox(height: 12),
           _buildSelectedImagePreview(
             imageUrl: _idImageUrl!,
-            title: isArabic ? "معاينة صورة الهوية" : "ID Image Preview",
+            title: isArabic ? "ظ…ط¹ط§ظٹظ†ط© طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط©" : "ID Image Preview",
             onDelete: () {
               setState(() {
                 _idImagePath = null;
@@ -1773,7 +1771,7 @@ class _CraftsmanRegistrationScreenState
 
         const SizedBox(height: 15),
         _buildUploadButton(
-          label: isArabic ? "صور نماذج من أعمالك" : "Portfolio Sample Images",
+          label: isArabic ? "طµظˆط± ظ†ظ…ط§ط°ط¬ ظ…ظ† ط£ط¹ظ…ط§ظ„ظƒ" : "Portfolio Sample Images",
           icon: Icons.image_outlined,
           isUploaded: _isPortfolioUploaded,
           isOptional: false,
@@ -1793,7 +1791,7 @@ class _CraftsmanRegistrationScreenState
           const SizedBox(height: 12),
           Text(
             isArabic
-                ? "الأعمال المختارة (${_portfolioImageUrls.length})"
+                ? "ط§ظ„ط£ط¹ظ…ط§ظ„ ط§ظ„ظ…ط®طھط§ط±ط© (${_portfolioImageUrls.length})"
                 : "Selected Works (${_portfolioImageUrls.length})",
             style: TextStyle(
               color: primaryTextColor,
@@ -1878,7 +1876,7 @@ class _CraftsmanRegistrationScreenState
                   const SizedBox(height: 16),
                   Text(
                     isArabic
-                        ? "الذكاء الاصطناعي يتحقق من الهوية..."
+                        ? "ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ ظٹطھط­ظ‚ظ‚ ظ…ظ† ط§ظ„ظ‡ظˆظٹط©..."
                         : "AI is verifying ID...",
                     style: TextStyle(
                         color: primaryTextColor,
@@ -1913,7 +1911,7 @@ class _CraftsmanRegistrationScreenState
                         size: 64, color: Colors.green),
                     const SizedBox(height: 16),
                     Text(
-                      isArabic ? "تم التحقق بنجاح!" : "Verified Successfully!",
+                      isArabic ? "طھظ… ط§ظ„طھط­ظ‚ظ‚ ط¨ظ†ط¬ط§ط­!" : "Verified Successfully!",
                       style: TextStyle(
                           color: primaryTextColor,
                           fontSize: 18,
@@ -1922,7 +1920,7 @@ class _CraftsmanRegistrationScreenState
                     const SizedBox(height: 8),
                     Text(
                       isArabic
-                          ? "دقة التطابق: 98%\nتم توثيق الهوية عبر الذكاء الاصطناعي وتقليل وقت المراجعة."
+                          ? "ط¯ظ‚ط© ط§ظ„طھط·ط§ط¨ظ‚: 98%\nطھظ… طھظˆط«ظٹظ‚ ط§ظ„ظ‡ظˆظٹط© ط¹ط¨ط± ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ ظˆطھظ‚ظ„ظٹظ„ ظˆظ‚طھ ط§ظ„ظ…ط±ط§ط¬ط¹ط©."
                           : "Match Confidence: 98%\nID verified by AI, reducing admin review time.",
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondaryTextColor, fontSize: 14),
@@ -1939,7 +1937,7 @@ class _CraftsmanRegistrationScreenState
                             borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
-                        isArabic ? "متابعة" : "Continue",
+                        isArabic ? "ظ…طھط§ط¨ط¹ط©" : "Continue",
                         style: const TextStyle(
                             color: Color(0xFF0D1420),
                             fontWeight: FontWeight.bold),
@@ -2159,7 +2157,7 @@ class _CraftsmanRegistrationScreenState
                         if (isOptional)
                           Text(
                             isArabic
-                                ? "سيمنحك شارة «أيدٍ موثوقة»"
+                                ? "ط³ظٹظ…ظ†ط­ظƒ ط´ط§ط±ط© آ«ط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©آ»"
                                 : "Earns \"Trusted Hands\" badge",
                             style: TextStyle(
                               color: secondaryTextColor,
@@ -2199,7 +2197,7 @@ class _CraftsmanRegistrationScreenState
                 Icon(Icons.location_on_outlined, color: secondaryTextColor),
                 const SizedBox(width: 12),
                 Text(
-                  _selectedCity ?? (isArabic ? "المدينة" : "City"),
+                  _selectedCity ?? (isArabic ? "ط§ظ„ظ…ط¯ظٹظ†ط©" : "City"),
                   style: TextStyle(
                     color: _selectedCity != null
                         ? primaryTextColor
@@ -2219,18 +2217,18 @@ class _CraftsmanRegistrationScreenState
   void _showCityPickerSheet() {
     final List<String> cities = isArabic
         ? [
-            "نابلس",
-            "رام الله",
-            "الخليل",
-            "جنين",
-            "بيت لحم",
-            "طولكرم",
-            "أريحا",
-            "قلقيلية",
-            "سلفيت",
-            "طوباس",
-            "غزة",
-            "القدس"
+            "ظ†ط§ط¨ظ„ط³",
+            "ط±ط§ظ… ط§ظ„ظ„ظ‡",
+            "ط§ظ„ط®ظ„ظٹظ„",
+            "ط¬ظ†ظٹظ†",
+            "ط¨ظٹطھ ظ„ط­ظ…",
+            "ط·ظˆظ„ظƒط±ظ…",
+            "ط£ط±ظٹط­ط§",
+            "ظ‚ظ„ظ‚ظٹظ„ظٹط©",
+            "ط³ظ„ظپظٹطھ",
+            "ط·ظˆط¨ط§ط³",
+            "ط؛ط²ط©",
+            "ط§ظ„ظ‚ط¯ط³"
           ]
         : [
             "Nablus",
@@ -2278,7 +2276,7 @@ class _CraftsmanRegistrationScreenState
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      isArabic ? "تحديد المدينة" : "Select City",
+                      isArabic ? "طھط­ط¯ظٹط¯ ط§ظ„ظ…ط¯ظٹظ†ط©" : "Select City",
                       style: GoogleFonts.cairo(
                         color: primaryTextColor,
                         fontSize: 18,
@@ -2315,14 +2313,14 @@ class _CraftsmanRegistrationScreenState
                                   nav.pop();
                                   setState(() {
                                     _selectedCity =
-                                        isArabic ? "نابلس" : "Nablus";
+                                        isArabic ? "ظ†ط§ط¨ظ„ط³" : "Nablus";
                                   });
                                   messenger.showSnackBar(
                                     SnackBar(
                                       backgroundColor: const Color(0xFF4CAF50),
                                       content: Text(
                                         isArabic
-                                            ? "تم تحديد موقعك تلقائياً: نابلس"
+                                            ? "طھظ… طھط­ط¯ظٹط¯ ظ…ظˆظ‚ط¹ظƒ طھظ„ظ‚ط§ط¦ظٹط§ظ‹: ظ†ط§ط¨ظ„ط³"
                                             : "Location resolved automatically: Nablus",
                                         style: GoogleFonts.cairo(
                                             color: Colors.white,
@@ -2346,10 +2344,10 @@ class _CraftsmanRegistrationScreenState
                       label: Text(
                         localLocating
                             ? (isArabic
-                                ? "جاري تحديد الموقع..."
+                                ? "ط¬ط§ط±ظٹ طھط­ط¯ظٹط¯ ط§ظ„ظ…ظˆظ‚ط¹..."
                                 : "Detecting Location...")
                             : (isArabic
-                                ? "تحديد تلقائي عبر GPS"
+                                ? "طھط­ط¯ظٹط¯ طھظ„ظ‚ط§ط¦ظٹ ط¹ط¨ط± GPS"
                                 : "Auto-detect via GPS"),
                         style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
                       ),
@@ -2363,7 +2361,7 @@ class _CraftsmanRegistrationScreenState
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           child: Text(
                             isArabic
-                                ? "أو اختر المدينة يدوياً"
+                                ? "ط£ظˆ ط§ط®طھط± ط§ظ„ظ…ط¯ظٹظ†ط© ظٹط¯ظˆظٹط§ظ‹"
                                 : "Or select city manually",
                             style: TextStyle(
                                 color: secondaryTextColor, fontSize: 12),
@@ -2474,3 +2472,4 @@ class _CraftsmanRegistrationScreenState
     );
   }
 }
+

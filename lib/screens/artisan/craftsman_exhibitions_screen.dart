@@ -1,6 +1,6 @@
-// import 'package:flutter/material.dart';
+﻿// import 'package:flutter/material.dart';
 // import 'package:google_fonts/google_fonts.dart';
-// import 'package:craftgo/services/exhibitions_service.dart';
+// import '../../services/exhibitions_service.dart';
 // import '../../services/ai_service.dart';
 // import '../../services/api_service.dart';
 // import 'craftsman_exhibition_detail_screen.dart';
@@ -66,7 +66,7 @@
 //             onPressed: () => Navigator.pop(context),
 //           ),
 //           title: Text(
-//             t('معارضي', 'My Exhibitions'),
+//             t('┘à╪╣╪د╪▒╪╢┘è', 'My Exhibitions'),
 //             style: GoogleFonts.cairo(
 //               color: text,
 //               fontWeight: FontWeight.bold,
@@ -91,7 +91,7 @@
 //                     Icon(Icons.event_busy, color: dim, size: 64),
 //                     const SizedBox(height: 16),
 //                     Text(
-//                       t('لا توجد معارض مسجلة', 'No registered exhibitions'),
+//                       t('┘╪د ╪ز┘ê╪ش╪» ┘à╪╣╪د╪▒╪╢ ┘à╪│╪ش┘╪ر', 'No registered exhibitions'),
 //                       style: GoogleFonts.cairo(
 //                           color: dim,
 //                           fontSize: 16,
@@ -177,8 +177,8 @@
 //                                   children: [
 //                                     Text(
 //                                       isConfirmed
-//                                           ? t('مؤكد', 'Confirmed')
-//                                           : t('في قائمة الاحتياط',
+//                                           ? t('┘à╪ج┘â╪»', 'Confirmed')
+//                                           : t('┘┘è ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖',
 //                                               'On Standby'),
 //                                       style: GoogleFonts.cairo(
 //                                         color: isConfirmed
@@ -190,7 +190,7 @@
 //                                     ),
 //                                     if (!isConfirmed)
 //                                       Text(
-//                                         t('ترتيبك الحالي: #$standbyRank',
+//                                         t('╪ز╪▒╪ز┘è╪ذ┘â ╪د┘╪ص╪د┘┘è: #$standbyRank',
 //                                             'Current rank: #$standbyRank'),
 //                                         style: GoogleFonts.cairo(
 //                                           color: dim,
@@ -221,7 +221,7 @@
 //                                     child: Text(
 //                                       ex['name']?.toString() ??
 //                                           ex['nameAr']?.toString() ??
-//                                           'معرض',
+//                                           '┘à╪╣╪▒╪╢',
 //                                       style: GoogleFonts.cairo(
 //                                         color: text,
 //                                         fontWeight: FontWeight.bold,
@@ -242,7 +242,7 @@
 //                                         ? ex['startDate']
 //                                             .toString()
 //                                             .substring(0, 10)
-//                                         : t('لم يحدد بعد', 'TBD'),
+//                                         : t('┘┘à ┘è╪ص╪»╪» ╪ذ╪╣╪»', 'TBD'),
 //                                     style: GoogleFonts.cairo(
 //                                         color: dim, fontSize: 13),
 //                                   ),
@@ -262,7 +262,7 @@
 //                               ),
 //                               const SizedBox(height: 20),
 
-//                               // Quick actions (optional – they also exist in detail)
+//                               // Quick actions (optional ظô they also exist in detail)
 //                               if (isConfirmed)
 //                                 Row(
 //                                   children: [
@@ -272,7 +272,7 @@
 //                                         icon: const Icon(Icons.event_busy,
 //                                             size: 18),
 //                                         label: Text(
-//                                           t('الاعتذار عن الحضور',
+//                                           t('╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪د┘╪ص╪╢┘ê╪▒',
 //                                               'Report Absence'),
 //                                           style: GoogleFonts.cairo(
 //                                               fontWeight: FontWeight.bold),
@@ -300,7 +300,7 @@
 //                                         icon:
 //                                             const Icon(Icons.qr_code, size: 18),
 //                                         label: Text(
-//                                           t('تذكرة الدخول', 'Entry Ticket'),
+//                                           t('╪ز╪░┘â╪▒╪ر ╪د┘╪»╪«┘ê┘', 'Entry Ticket'),
 //                                           style: GoogleFonts.cairo(
 //                                               fontWeight: FontWeight.bold),
 //                                         ),
@@ -334,7 +334,7 @@
 //     );
 //   }
 
-//   // ── Absence Dialog (unchanged) ──────────────────────────────────────────
+//   // ظ¤ظ¤ Absence Dialog (unchanged) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //   void _showAbsenceDialog(Map<String, dynamic> exhibition) {
 //     String selectedReason = 'sick';
 //     bool isGeneratingMessage = false;
@@ -358,7 +358,7 @@
 //                     const Icon(Icons.warning_rounded, color: Colors.redAccent),
 //                     const SizedBox(width: 8),
 //                     Text(
-//                       t('الاعتذار عن الحضور', 'Report Absence'),
+//                       t('╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪د┘╪ص╪╢┘ê╪▒', 'Report Absence'),
 //                       style: GoogleFonts.cairo(
 //                         color: text,
 //                         fontWeight: FontWeight.bold,
@@ -375,7 +375,7 @@
 //                     children: [
 //                       Text(
 //                         t(
-//                           'تنبيه: الإبلاغ عن الغياب في وقت متأخر قد يؤثر سلباً على تقييم الالتزام الخاص بك. سيتم إرسال إشعار لإدارة المعرض لإيجاد بديل من قائمة الاحتياط باستخدام الذكاء الاصطناعي.',
+//                           '╪ز┘╪ذ┘è┘ç: ╪د┘╪ح╪ذ┘╪د╪║ ╪╣┘ ╪د┘╪║┘è╪د╪ذ ┘┘è ┘ê┘é╪ز ┘à╪ز╪ث╪«╪▒ ┘é╪» ┘è╪ج╪س╪▒ ╪│┘╪ذ╪د┘ï ╪╣┘┘ë ╪ز┘é┘è┘è┘à ╪د┘╪د┘╪ز╪▓╪د┘à ╪د┘╪«╪د╪╡ ╪ذ┘â. ╪│┘è╪ز┘à ╪ح╪▒╪│╪د┘ ╪ح╪┤╪╣╪د╪▒ ┘╪ح╪»╪د╪▒╪ر ╪د┘┘à╪╣╪▒╪╢ ┘╪ح┘è╪ش╪د╪» ╪ذ╪»┘è┘ ┘à┘ ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪د╪│╪ز╪«╪»╪د┘à ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è.',
 //                           'Warning: Reporting absence late may negatively impact your commitment score. A notification will be sent to exhibition management to find a standby replacement using AI.',
 //                         ),
 //                         style: GoogleFonts.cairo(
@@ -383,7 +383,7 @@
 //                       ),
 //                       const SizedBox(height: 24),
 //                       Text(
-//                         t('سبب الغياب', 'Reason for Absence'),
+//                         t('╪│╪ذ╪ذ ╪د┘╪║┘è╪د╪ذ', 'Reason for Absence'),
 //                         style: GoogleFonts.cairo(
 //                           color: text,
 //                           fontWeight: FontWeight.bold,
@@ -410,23 +410,23 @@
 //                               DropdownMenuItem(
 //                                   value: 'sick',
 //                                   child: Text(
-//                                       t('عارض صحي مفاجئ', 'Sudden illness'),
+//                                       t('╪╣╪د╪▒╪╢ ╪╡╪ص┘è ┘à┘╪د╪ش╪خ', 'Sudden illness'),
 //                                       style: TextStyle(color: text))),
 //                               DropdownMenuItem(
 //                                   value: 'emergency',
 //                                   child: Text(
-//                                       t('حالة طارئة عائلية',
+//                                       t('╪ص╪د┘╪ر ╪╖╪د╪▒╪خ╪ر ╪╣╪د╪خ┘┘è╪ر',
 //                                           'Family emergency'),
 //                                       style: TextStyle(color: text))),
 //                               DropdownMenuItem(
 //                                   value: 'transport',
 //                                   child: Text(
-//                                       t('مشكلة في المواصلات/السيارة',
+//                                       t('┘à╪┤┘â┘╪ر ┘┘è ╪د┘┘à┘ê╪د╪╡┘╪د╪ز/╪د┘╪│┘è╪د╪▒╪ر',
 //                                           'Transportation issue'),
 //                                       style: TextStyle(color: text))),
 //                               DropdownMenuItem(
 //                                   value: 'other',
-//                                   child: Text(t('أسباب أخرى', 'Other reasons'),
+//                                   child: Text(t('╪ث╪│╪ذ╪د╪ذ ╪ث╪«╪▒┘ë', 'Other reasons'),
 //                                       style: TextStyle(color: text))),
 //                             ],
 //                             onChanged: (val) {
@@ -449,27 +449,27 @@
 
 //                               final reasonMap = {
 //                                 'sick': widget.isArabic
-//                                     ? 'ظرف صحي طارئ'
+//                                     ? '╪╕╪▒┘ ╪╡╪ص┘è ╪╖╪د╪▒╪خ'
 //                                     : 'sudden illness',
 //                                 'emergency': widget.isArabic
-//                                     ? 'حالة طارئة عائلية'
+//                                     ? '╪ص╪د┘╪ر ╪╖╪د╪▒╪خ╪ر ╪╣╪د╪خ┘┘è╪ر'
 //                                     : 'family emergency',
 //                                 'transport': widget.isArabic
-//                                     ? 'مشكلة في المواصلات'
+//                                     ? '┘à╪┤┘â┘╪ر ┘┘è ╪د┘┘à┘ê╪د╪╡┘╪د╪ز'
 //                                     : 'transportation issue',
 //                                 'other': widget.isArabic
-//                                     ? 'ظروف قاهرة'
+//                                     ? '╪╕╪▒┘ê┘ ┘é╪د┘ç╪▒╪ر'
 //                                     : 'unforeseen circumstances',
 //                               };
 //                               final reasonText =
 //                                   reasonMap[selectedReason] ?? selectedReason;
 //                               final exName = exhibition['name']?.toString() ??
 //                                   exhibition['nameAr']?.toString() ??
-//                                   'المعرض';
+//                                   '╪د┘┘à╪╣╪▒╪╢';
 
 //                               final aiMessage = await AiService.generateApology(
 //                                 craftsmanName:
-//                                     widget.isArabic ? 'الحرفي' : 'Craftsman',
+//                                     widget.isArabic ? '╪د┘╪ص╪▒┘┘è' : 'Craftsman',
 //                                 exhibitionName: exName,
 //                                 reason: reasonText,
 //                               );
@@ -477,7 +477,7 @@
 //                               setState(() {
 //                                 generatedMessage = aiMessage ??
 //                                     (widget.isArabic
-//                                         ? 'السادة إدارة معرض $exName\n\nأتقدم لكم بخالص الاعتذار عن عدم تمكني من الحضور بسبب $reasonText. أرجو قبول اعتذاري.\n\nمع التحيات.'
+//                                         ? '╪د┘╪│╪د╪»╪ر ╪ح╪»╪د╪▒╪ر ┘à╪╣╪▒╪╢ $exName\n\n╪ث╪ز┘é╪»┘à ┘┘â┘à ╪ذ╪«╪د┘╪╡ ╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪╣╪»┘à ╪ز┘à┘â┘┘è ┘à┘ ╪د┘╪ص╪╢┘ê╪▒ ╪ذ╪│╪ذ╪ذ $reasonText. ╪ث╪▒╪ش┘ê ┘é╪ذ┘ê┘ ╪د╪╣╪ز╪░╪د╪▒┘è.\n\n┘à╪╣ ╪د┘╪ز╪ص┘è╪د╪ز.'
 //                                         : 'Dear $exName Management,\n\nPlease accept my sincere apologies for being unable to attend due to $reasonText.\n\nBest regards.');
 //                                 isGeneratingMessage = false;
 //                               });
@@ -485,7 +485,7 @@
 //                             icon: const Icon(Icons.auto_awesome,
 //                                 color: Colors.white, size: 18),
 //                             label: Text(
-//                               t('توليد رسالة بالذكاء الاصطناعي',
+//                               t('╪ز┘ê┘┘è╪» ╪▒╪│╪د┘╪ر ╪ذ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è',
 //                                   'Generate AI Apology'),
 //                               style: GoogleFonts.cairo(
 //                                   fontWeight: FontWeight.bold),
@@ -508,7 +508,7 @@
 //                                   color: Colors.purpleAccent),
 //                               const SizedBox(height: 12),
 //                               Text(
-//                                 t('جاري صياغة رسالة احترافية...',
+//                                 t('╪ش╪د╪▒┘è ╪╡┘è╪د╪║╪ر ╪▒╪│╪د┘╪ر ╪د╪ص╪ز╪▒╪د┘┘è╪ر...',
 //                                     'Drafting professional message...'),
 //                                 style: GoogleFonts.cairo(
 //                                     color: Colors.purpleAccent, fontSize: 12),
@@ -535,7 +535,7 @@
 //                                       color: Colors.purpleAccent, size: 16),
 //                                   const SizedBox(width: 8),
 //                                   Text(
-//                                     t('رسالة الذكاء الاصطناعي المُقترحة',
+//                                     t('╪▒╪│╪د┘╪ر ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è ╪د┘┘à┘┘é╪ز╪▒╪ص╪ر',
 //                                         'AI Suggested Message'),
 //                                     style: GoogleFonts.cairo(
 //                                       color: Colors.purpleAccent,
@@ -560,7 +560,7 @@
 //                 actions: [
 //                   TextButton(
 //                     onPressed: () => Navigator.pop(context),
-//                     child: Text(t('إلغاء', 'Cancel'),
+//                     child: Text(t('╪ح┘╪║╪د╪ة', 'Cancel'),
 //                         style: GoogleFonts.cairo(color: dim)),
 //                   ),
 //                   ElevatedButton(
@@ -575,7 +575,7 @@
 //                                 shape: RoundedRectangleBorder(
 //                                     borderRadius: BorderRadius.circular(14)),
 //                                 content: Text(
-//                                   t('تم إرسال التقرير لإدارة المعرض بنجاح',
+//                                   t('╪ز┘à ╪ح╪▒╪│╪د┘ ╪د┘╪ز┘é╪▒┘è╪▒ ┘╪ح╪»╪د╪▒╪ر ╪د┘┘à╪╣╪▒╪╢ ╪ذ┘╪ش╪د╪ص',
 //                                       'Report sent to exhibition management successfully'),
 //                                   style: GoogleFonts.cairo(color: Colors.white),
 //                                 ),
@@ -590,7 +590,7 @@
 //                           borderRadius: BorderRadius.circular(12)),
 //                     ),
 //                     child: Text(
-//                       t('تأكيد الغياب', 'Confirm Absence'),
+//                       t('╪ز╪ث┘â┘è╪» ╪د┘╪║┘è╪د╪ذ', 'Confirm Absence'),
 //                       style: GoogleFonts.cairo(
 //                         color: Colors.white,
 //                         fontWeight: FontWeight.bold,
@@ -606,7 +606,7 @@
 //     );
 //   }
 
-//   // ── Ticket Dialog (quick preview) ──────────────────────────────────────
+//   // ظ¤ظ¤ Ticket Dialog (quick preview) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //   void _showTicketDialog(Map<String, dynamic> ex) {
 //     showDialog(
 //       context: context,
@@ -614,7 +614,7 @@
 //         backgroundColor: surface,
 //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
 //         title: Text(
-//           t('تذكرة الدخول', 'Entry Ticket'),
+//           t('╪ز╪░┘â╪▒╪ر ╪د┘╪»╪«┘ê┘', 'Entry Ticket'),
 //           style: TextStyle(color: text, fontWeight: FontWeight.bold),
 //         ),
 //         content: Column(
@@ -644,7 +644,7 @@
 //                   ),
 //                   const SizedBox(height: 8),
 //                   Text(
-//                     t('كشك: B2', 'Booth: B2'), // placeholder
+//                     t('┘â╪┤┘â: B2', 'Booth: B2'), // placeholder
 //                     style:
 //                         TextStyle(color: accent, fontWeight: FontWeight.bold),
 //                   ),
@@ -656,7 +656,7 @@
 //         actions: [
 //           TextButton(
 //             onPressed: () => Navigator.pop(ctx),
-//             child: Text(t('إغلاق', 'Close'), style: TextStyle(color: dim)),
+//             child: Text(t('╪ح╪║┘╪د┘é', 'Close'), style: TextStyle(color: dim)),
 //           ),
 //         ],
 //       ),
@@ -665,7 +665,8 @@
 // }
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:craftgo/services/exhibitions_service.dart';
+import '../../services/exhibitions_service.dart';
+import '../../services/ai_service.dart';
 import 'craftsman_exhibition_detail_screen.dart';
 
 class CraftsmanExhibitionsScreen extends StatefulWidget {
@@ -714,7 +715,7 @@ class _CraftsmanExhibitionsScreenState
     final regs =
         await ExhibitionsService.getCraftsmanRegistrations(widget.craftsmanId);
     setState(() {
-      _registrations = regs;
+      _registrations = regs.map((e) => Map<String, dynamic>.from(e as Map)).toList();
       _isLoading = false;
     });
   }
@@ -733,7 +734,7 @@ class _CraftsmanExhibitionsScreenState
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            t('معارضي', 'My Exhibitions'),
+            t('┘à╪╣╪د╪▒╪╢┘è', 'My Exhibitions'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -752,7 +753,7 @@ class _CraftsmanExhibitionsScreenState
                         Icon(Icons.event_busy, color: dim, size: 64),
                         const SizedBox(height: 16),
                         Text(
-                          t('لا توجد معارض مسجلة', 'No registered exhibitions'),
+                          t('┘╪د ╪ز┘ê╪ش╪» ┘à╪╣╪د╪▒╪╢ ┘à╪│╪ش┘╪ر', 'No registered exhibitions'),
                           style: GoogleFonts.cairo(
                               color: dim,
                               fontSize: 16,
@@ -843,11 +844,11 @@ class _CraftsmanExhibitionsScreenState
                                         children: [
                                           Text(
                                             isConfirmed
-                                                ? t('مؤكد', 'Confirmed')
+                                                ? t('┘à╪ج┘â╪»', 'Confirmed')
                                                 : status == 'standby'
-                                                    ? t('في قائمة الاحتياط',
+                                                    ? t('┘┘è ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖',
                                                         'On Standby')
-                                                    : t('قيد المراجعة',
+                                                    : t('┘é┘è╪» ╪د┘┘à╪▒╪د╪ش╪╣╪ر',
                                                         'Pending'),
                                             style: GoogleFonts.cairo(
                                               color: isConfirmed
@@ -862,7 +863,7 @@ class _CraftsmanExhibitionsScreenState
                                           if (status == 'standby' &&
                                               standbyRank != null)
                                             Text(
-                                              t('ترتيبك الحالي: #$standbyRank',
+                                              t('╪ز╪▒╪ز┘è╪ذ┘â ╪د┘╪ص╪د┘┘è: #$standbyRank',
                                                   'Current rank: #$standbyRank'),
                                               style: GoogleFonts.cairo(
                                                 color: dim,

@@ -7,6 +7,8 @@ import '../../services/craftsman_service.dart';
 import '../../services/cloudinary_service.dart';
 import '../../services/products_service.dart';
 import 'add_product_screen.dart';
+import 'package:provider/provider.dart';
+import '../../app_state.dart';
 
 class CraftsmanProfileScreen extends StatefulWidget {
   final bool isArabic;
@@ -2204,8 +2206,11 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
             child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
+            onPressed: () async {
+              final appState = context.read<AppState>();
+              Navigator.pop(ctx); // close dialog
+              await appState.logout(); // <-- Fix: actually log out
+              
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(

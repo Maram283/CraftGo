@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:craftgo/services/exhibitions_service.dart';
+import '../../services/exhibitions_service.dart';
 import '../../services/ai_service.dart';
+import '../../services/api_service.dart';
 
 class AdminExhibitionScreen extends StatefulWidget {
   final bool isArabic;

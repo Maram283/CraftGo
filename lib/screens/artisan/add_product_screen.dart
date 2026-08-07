@@ -56,38 +56,41 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
 
   // ── Categories (multi‑select) ──────────────────────────────────────
-  final List<String> _allCategories = [
-    'خشب',
-    'فخار',
-    'خياطة',
-    'تطريز',
-    'مجوهرات',
-    'زجاج',
-    'حجر',
-    'ورق',
-    'جلد',
-    'معادن'
-  ];
+  // key = Arabic (stored in DB), value = English label
+  final Map<String, String> _categoriesMap = const {
+    'خشب': 'Wood',
+    'فخار': 'Pottery',
+    'خياطة': 'Sewing',
+    'تطريز': 'Embroidery',
+    'مجوهرات': 'Jewelry',
+    'زجاج': 'Glass',
+    'حجر': 'Stone',
+    'ورق': 'Paper',
+    'جلد': 'Leather',
+    'معادن': 'Metals',
+  };
+  List<String> get _allCategories => _categoriesMap.keys.toList();
   final Set<String> _selectedCategories = {};
 
-
   // ── Materials (multi-select) ───────────────────────────────────────────
-  final List<String> _allMaterials = [
-    'خشب',
-    'طين',
-    'فخار',
-    'خزف',
-    'زجاج',
-    'معدن',
-    'جلد',
-    'قماش',
-    'خيوط',
-    'ورق',
-    'حجر',
-    'راتنج',
-    'نحاس',
-    'أخرى',
-  ];
+  // key = Arabic (stored in DB), value = English label
+  final Map<String, String> _materialsMap = const {
+    'خشب': 'Wood',
+    'طين': 'Clay',
+    'فخار': 'Pottery',
+    'خزف': 'Ceramic',
+    'زجاج': 'Glass',
+    'معدن': 'Metal',
+    'جلد': 'Leather',
+    'قماش': 'Fabric',
+    'خيوط': 'Thread',
+    'ورق': 'Paper',
+    'حجر': 'Stone',
+    'راتنج': 'Resin',
+    'نحاس': 'Copper',
+    'أخرى': 'Other',
+  };
+  List<String> get _allMaterials => _materialsMap.keys.toList();
   final Set<String> _selectedMaterials = {};
 
   Map<String, dynamic>? _aiResult;
@@ -1119,13 +1122,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 runSpacing: 8,
                 children: _allMaterials.map((material) {
                   final selected = _selectedMaterials.contains(material);
+                  final label = widget.isArabic
+                      ? material
+                      : (_materialsMap[material] ?? material);
                   return FilterChip(
                     label: Text(
-                      material,
+                      label,
                       style: TextStyle(
                         color: selected ? Colors.black : text,
-                        fontWeight: selected ? FontWeight.bold : FontWeight
-                            .normal,
+                        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
                     selected: selected,
@@ -1191,9 +1196,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 runSpacing: 8,
                 children: _allCategories.map((cat) {
                   final selected = _selectedCategories.contains(cat);
+                  final label = widget.isArabic
+                      ? cat
+                      : (_categoriesMap[cat] ?? cat);
                   return FilterChip(
                     label: Text(
-                      cat,
+                      label,
                       style: TextStyle(
                         color: selected ? Colors.black : text,
                         fontWeight:

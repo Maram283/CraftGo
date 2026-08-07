@@ -1,16 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import '../app_state.dart';
-import '../services/session_service.dart';
-import '../screens/artisan/craftsman_dashboard.dart';
+import '../core/craftsman_shell.dart';
 
 class PendingVerificationScreen extends StatelessWidget {
   final bool isArabic;
   final bool isDarkMode;
   final VoidCallback onToggleLanguage;
   final VoidCallback onToggleTheme;
-  // Optional: kept for backward compat with registration flow
   final Map<String, dynamic> selectedCategory;
 
   const PendingVerificationScreen({
@@ -19,7 +15,7 @@ class PendingVerificationScreen extends StatelessWidget {
     required this.isDarkMode,
     required this.onToggleLanguage,
     required this.onToggleTheme,
-    this.selectedCategory = const {},
+    required this.selectedCategory,
   });
 
   Color get backgroundColor =>
@@ -30,47 +26,6 @@ class PendingVerificationScreen extends StatelessWidget {
       isDarkMode ? const Color(0xFF1C2431) : Colors.white;
   Color get chipBorderColor => isDarkMode ? Colors.white12 : Colors.black12;
   Color get topIconColor => isDarkMode ? Colors.white : Colors.black87;
-
-  void _logout(BuildContext context) async {
-    await SessionService.clearSession();
-    if (context.mounted) {
-      context.read<AppState>().logout();
-      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
-    }
-  }
-
-
-  Future<void> _continueInPreviewMode(BuildContext context) async {
-    final session = await SessionService.getSession();
-    if (!context.mounted) return;
-
-    final categoryTitleAr =
-    (selectedCategory['titleAr'] ?? selectedCategory['nameAr'] ?? 'الحرف اليدوية')
-        .toString();
-    final categoryTitleEn =
-    (selectedCategory['titleEn'] ?? selectedCategory['nameEn'] ?? 'Handcrafts')
-        .toString();
-
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => CraftsmanDashboard(
-          isArabic: isArabic,
-          isDarkMode: isDarkMode,
-          onToggleLanguage: onToggleLanguage,
-          onToggleTheme: onToggleTheme,
-          categoryTitleAr: categoryTitleAr,
-          categoryTitleEn: categoryTitleEn,
-          name: (session['name'] ?? 'Craftsman').toString(),
-          city: (session['city'] ?? '').toString(),
-          experience: '',
-          bio: '',
-          isVerified: false,
-          isPending: true,
-          craftsmanId: (session['userId'] ?? '').toString(),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,20 +45,13 @@ class PendingVerificationScreen extends StatelessWidget {
                   vertical: 20,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    // Logout button
-                    _topBarButton(
-                      icon: Icons.logout,
-                      label: isArabic ? 'خروج' : 'Logout',
-                      onTap: () => _logout(context),
-                    ),
-                    // Language & Theme toggles
                     Row(
                       children: [
                         _topBarButton(
                           icon: Icons.language,
-                          label: isArabic ? 'EN' : 'عربي',
+                          label: isArabic ? "EN" : "╪╣╪▒╪ذ┘è",
                           onTap: onToggleLanguage,
                         ),
                         const SizedBox(width: 10),
@@ -111,7 +59,7 @@ class PendingVerificationScreen extends StatelessWidget {
                           icon: isDarkMode
                               ? Icons.light_mode_outlined
                               : Icons.dark_mode_outlined,
-                          label: '',
+                          label: "",
                           onTap: onToggleTheme,
                         ),
                       ],
@@ -121,22 +69,18 @@ class PendingVerificationScreen extends StatelessWidget {
               ),
 
               Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(30, 10, 30, 30),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 30),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Animated Icon
+                      // Icon
                       Container(
                         width: 120,
                         height: 120,
                         decoration: BoxDecoration(
                           color: const Color(0xFFD4A017).withValues(alpha: 0.1),
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFD4A017).withValues(alpha: 0.3),
-                            width: 2,
-                          ),
                         ),
                         child: const Icon(
                           Icons.hourglass_bottom,
@@ -149,8 +93,8 @@ class PendingVerificationScreen extends StatelessWidget {
                       // Title
                       Text(
                         isArabic
-                            ? 'حسابك قيد المراجعة'
-                            : 'Account Pending Verification',
+                            ? "╪ص╪│╪د╪ذ┘â ┘é┘è╪» ╪د┘┘à╪▒╪د╪ش╪╣╪ر"
+                            : "Account Pending Verification",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.arefRuqaa(
                           color: primaryTextColor,
@@ -163,28 +107,28 @@ class PendingVerificationScreen extends StatelessWidget {
                       // Message
                       Text(
                         isArabic
-                            ? 'شكراً لتسجيلك معنا!\nتم استلام بيانات حسابك ونماذج أعمالك وهي الآن قيد المراجعة.\nيمكنك استكشاف الواجهات إلى حين تفعيل الحساب.'
-                            : 'Thank you for registering!\nYour account details and portfolio are now under review.\nYou can explore the screens while waiting for activation.',
+                            ? "╪┤┘â╪▒╪د┘ï ┘╪ز╪│╪ش┘è┘┘â ┘à╪╣┘╪د! ╪د┘╪ح╪»╪د╪▒╪ر ╪ز┘é┘ê┘à ╪ص╪د┘┘è╪د┘ï ╪ذ┘à╪▒╪د╪ش╪╣╪ر ┘ç┘ê┘è╪ز┘â ┘ê╪ث╪╣┘à╪د┘┘â. ╪│╪ز╪╡┘┘â ╪▒╪│╪د┘╪ر ╪╣┘╪» ╪ز┘╪╣┘è┘ ╪ص╪│╪د╪ذ┘â ╪ذ╪د┘┘â╪د┘à┘ ┘╪ز╪ز┘à┘â┘ ┘à┘ ╪د╪│╪ز┘é╪ذ╪د┘ ╪د┘╪╖┘╪ذ╪د╪ز."
+                            : "Thank you for registering! Our admins are reviewing your ID and portfolio. You will be notified once your account is fully activated.",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: secondaryTextColor,
                           fontSize: 16,
-                          height: 1.6,
+                          height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 24),
-
-                      // Time badge
+                      const SizedBox(height: 20),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
+                          horizontal: 16,
+                          vertical: 10,
                         ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFD4A017).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: const Color(0xFFD4A017).withValues(alpha: 0.3),
+                            color: const Color(
+                              0xFFD4A017,
+                            ).withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
@@ -193,13 +137,13 @@ class PendingVerificationScreen extends StatelessWidget {
                             const Icon(
                               Icons.access_time,
                               color: Color(0xFFD4A017),
-                              size: 20,
+                              size: 18,
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             Text(
                               isArabic
-                                  ? 'المراجعة تستغرق عادةً 24 - 48 ساعة'
-                                  : 'Review usually takes 24 - 48 hours',
+                                  ? "╪╣╪د╪»╪ر ┘à╪د ╪ز╪│╪ز╪║╪▒┘é ╪د┘┘à╪▒╪د╪ش╪╣╪ر 24-48 ╪│╪د╪╣╪ر"
+                                  : "Usually takes 24-48 hours",
                               style: const TextStyle(
                                 color: Color(0xFFD4A017),
                                 fontWeight: FontWeight.bold,
@@ -211,81 +155,69 @@ class PendingVerificationScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 50),
 
-                      // Info card
+                      // Button to go to Dashboard (Empty State)
                       Container(
-                        padding: const EdgeInsets.all(20),
+                        width: double.infinity,
+                        height: 55,
                         decoration: BoxDecoration(
-                          color: isDarkMode
-                              ? const Color(0xFF1C2431)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: chipBorderColor),
-                        ),
-                        child: Column(
-                          children: [
-                            _infoRow(
-                              Icons.verified_user_outlined,
-                              isArabic
-                                  ? 'بمجرد الموافقة ستتمكن من استقبال الطلبات ونشر منتجاتك'
-                                  : 'Once approved, you can receive orders and publish products',
-                            ),
-                            const SizedBox(height: 12),
-                            _infoRow(
-                              Icons.email_outlined,
-                              isArabic
-                                  ? 'سيتم إشعارك عبر البريد الإلكتروني عند الموافقة'
-                                  : 'You will be notified via email when approved',
-                            ),
-                            const SizedBox(height: 12),
-                            _infoRow(
-                              Icons.lock_outline,
-                              isArabic
-                                  ? 'حسابك محمي ولن يتمكن أحد من الوصول لبياناتك'
-                                  : 'Your account is secure and your data is protected',
+                          borderRadius: BorderRadius.circular(30),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(
+                                0xFFF7B500,
+                              ).withValues(alpha: 0.3),
+                              blurRadius: 15,
+                              spreadRadius: 1,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _continueInPreviewMode(context),
-                          icon: const Icon(Icons.visibility_outlined),
-                          label: Text(
-                            isArabic
-                                ? 'استكشاف لوحة الحرفي'
-                                : 'Explore Artisan Dashboard',
-                            style: GoogleFonts.cairo(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                        child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD4A017),
-                            foregroundColor: Colors.black,
-                            elevation: 0,
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(30),
                             ),
                           ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        isArabic
-                            ? 'يمكنك مشاهدة جميع الواجهات، لكن ستبقى الإجراءات مقفلة حتى موافقة الإدارة.'
-                            : 'You can browse all screens, but actions remain locked until admin approval.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: secondaryTextColor,
-                          fontSize: 12.5,
-                          height: 1.5,
+                          onPressed: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => CraftsmanShell(
+                                  isArabic: isArabic,
+                                  isDarkMode: isDarkMode,
+                                  onToggleLanguage: onToggleLanguage,
+                                  onToggleTheme: onToggleTheme,
+                                  craftsmanName: "┘à╪ص┘à╪» ╪د┘╪ص╪▒┘┘è", // Mock Data
+                                  craftsmanCategoryAr:
+                                      selectedCategory['titleAr'] ?? "╪ص╪▒┘┘è",
+                                  craftsmanCategoryEn:
+                                      selectedCategory['titleEn'] ??
+                                          "Craftsman",
+                                  craftsmanCity: "┘╪د╪ذ┘╪│╪î ┘┘╪│╪╖┘è┘",
+                                  craftsmanBio:
+                                      "╪«╪ذ┘è╪▒ ┘┘è ╪د┘╪ث╪╣┘à╪د┘ ╪د┘╪«╪┤╪ذ┘è╪ر ╪د┘┘â┘╪د╪│┘è┘â┘è╪ر ┘ê╪د┘┘à┘ê╪»╪▒┘.",
+                                  craftsmanExperience: "12 ╪│┘╪ر",
+                                  isVerified: false,
+                                  isPending: true,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            isArabic
+                                ? "╪د╪│╪ز┘â╪┤┘ ┘┘ê╪ص╪ر ╪د┘╪ز╪ص┘â┘à"
+                                : "Explore Dashboard",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: isDarkMode ? Colors.black : Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -296,22 +228,6 @@ class PendingVerificationScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _infoRow(IconData icon, String text) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: const Color(0xFFD4A017), size: 20),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(color: secondaryTextColor, fontSize: 13, height: 1.4),
-          ),
-        ),
-      ],
     );
   }
 

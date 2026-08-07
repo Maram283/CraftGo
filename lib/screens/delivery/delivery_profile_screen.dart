@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:craftgo/services/session_service.dart';
-import 'package:craftgo/main.dart';
+import 'package:craftgo/app_state.dart';
 
 class DeliveryProfileScreen extends StatefulWidget {
   final bool isArabic;
@@ -470,11 +471,12 @@ class _DeliveryProfileScreenState extends State<DeliveryProfileScreen> {
   }
 
   Future<void> _handleLogout(BuildContext context) async {
-    final navigator = Navigator.of(context);
     await SessionService.clearSession();
     if (!mounted) return;
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const CraftGoApp()),
+    await context.read<AppState>().logout();
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      '/onboarding',
       (route) => false,
     );
   }

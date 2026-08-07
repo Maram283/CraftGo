@@ -41,7 +41,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   Future<void> _checkAutoLogin() async {
     final appState = context.read<AppState>();
 
-    await appState.loadSession();
+    // Only call loadSession if the AppState hasn't been initialised yet
+    // (i.e. cold start). After a logout, AppState.isLoggedIn is already
+    // false in-memory, so we must NOT reload from SharedPreferences —
+    // that would revive the old session token.
+    if (!appState.isLoggedIn && !appState.isGuest) {
+      await appState.loadSession();
+    }
 
     if (!mounted) return;
 

@@ -1,3 +1,4 @@
+﻿import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart'; // adjust path as needed
@@ -7,7 +8,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>(); // ✅ use Provider
+    final appState = context.watch<AppState>(); // ظ£à use Provider
     final isAr = appState.isArabic;
     final isDark = appState.isDarkMode;
 
@@ -28,7 +29,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          isAr ? 'تقييم طلب مندوب توصيل' : 'Delivery Application',
+          isAr ? '╪ز┘é┘è┘è┘à ╪╖┘╪ذ ┘à┘╪»┘ê╪ذ ╪ز┘ê╪╡┘è┘' : 'Delivery Application',
           style: TextStyle(
               color: textColor, fontSize: 16, fontWeight: FontWeight.bold),
         ),
@@ -51,13 +52,13 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('أحمد المندوب',
+                    Text('╪ث╪ص┘à╪» ╪د┘┘à┘╪»┘ê╪ذ',
                         style: TextStyle(
                             color: textColor,
                             fontSize: 18,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    Text('السيارة: Toyota Prius 2018',
+                    Text('╪د┘╪│┘è╪د╪▒╪ر: Toyota Prius 2018',
                         style: TextStyle(
                             color: textColor.withValues(alpha: 0.6),
                             fontSize: 13)),
@@ -94,7 +95,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           Text(
                             isAr
-                                ? 'نسبة الثقة المدعومة بالـ AI'
+                                ? '┘╪│╪ذ╪ر ╪د┘╪س┘é╪ر ╪د┘┘à╪»╪╣┘ê┘à╪ر ╪ذ╪د┘┘ AI'
                                 : 'AI Trust Score',
                             style: TextStyle(
                                 color: textColor,
@@ -125,17 +126,17 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                       isAr: isAr,
                       isDark: isDark,
                       title:
-                          isAr ? 'مطابقة الوجه مع الهوية' : 'Face to ID Match',
+                          isAr ? '┘à╪╖╪د╪ذ┘é╪ر ╪د┘┘ê╪ش┘ç ┘à╪╣ ╪د┘┘ç┘ê┘è╪ر' : 'Face to ID Match',
                       isGood: true),
                   _TrustFactorRow(
                       isAr: isAr,
                       isDark: isDark,
-                      title: isAr ? 'صلاحية رخصة القيادة' : 'License Validity',
+                      title: isAr ? '╪╡┘╪د╪ص┘è╪ر ╪▒╪«╪╡╪ر ╪د┘┘é┘è╪د╪»╪ر' : 'License Validity',
                       isGood: true),
                   _TrustFactorRow(
                       isAr: isAr,
                       isDark: isDark,
-                      title: isAr ? 'السجل الأمني' : 'Security Record Check',
+                      title: isAr ? '╪د┘╪│╪ش┘ ╪د┘╪ث┘à┘┘è' : 'Security Record Check',
                       isGood: true),
                   const SizedBox(height: 16),
                   Container(
@@ -146,7 +147,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                     ),
                     child: Text(
                       isAr
-                          ? 'توصية الذكاء الاصطناعي: "المندوب موثوق جداً وتم التأكد من جميع أوراقه بنجاح. يُنصح بالموافقة."'
+                          ? '╪ز┘ê╪╡┘è╪ر ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è: "╪د┘┘à┘╪»┘ê╪ذ ┘à┘ê╪س┘ê┘é ╪ش╪»╪د┘ï ┘ê╪ز┘à ╪د┘╪ز╪ث┘â╪» ┘à┘ ╪ش┘à┘è╪╣ ╪ث┘ê╪▒╪د┘é┘ç ╪ذ┘╪ش╪د╪ص. ┘è┘┘╪╡╪ص ╪ذ╪د┘┘à┘ê╪د┘┘é╪ر."'
                           : 'AI Recommendation: "Driver is highly trustworthy. All documents verified. Approval Recommended."',
                       style: const TextStyle(
                           color: Colors.green, fontSize: 13, height: 1.5),
@@ -169,7 +170,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                     ),
-                    child: Text(isAr ? 'رفض' : 'Reject',
+                    child: Text(isAr ? '╪▒┘╪╢' : 'Reject',
                         style: const TextStyle(
                             color: Colors.redAccent,
                             fontWeight: FontWeight.bold)),
@@ -182,7 +183,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                             content: Text(isAr
-                                ? 'تم الموافقة على المندوب بنجاح!'
+                                ? '╪ز┘à ╪د┘┘à┘ê╪د┘┘é╪ر ╪╣┘┘ë ╪د┘┘à┘╪»┘ê╪ذ ╪ذ┘╪ش╪د╪ص!'
                                 : 'Driver Approved Successfully!')),
                       );
                       Navigator.pop(context);
@@ -194,7 +195,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                     ),
-                    child: Text(isAr ? 'موافقة' : 'Approve',
+                    child: Text(isAr ? '┘à┘ê╪د┘┘é╪ر' : 'Approve',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
@@ -207,7 +208,7 @@ class AdminDeliveryVerificationScreen extends StatelessWidget {
   }
 }
 
-// ── Trust Factor Row (unchanged) ──────────────────────────────────────
+// ظ¤ظ¤ Trust Factor Row (unchanged) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 class _TrustFactorRow extends StatelessWidget {
   final bool isAr;
   final bool isDark;

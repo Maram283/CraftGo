@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'api_service.dart';
 
@@ -226,4 +226,32 @@ class AiService {
     }
   }
 
+  // AI Delivery Estimation
+  static Future<Map<String, dynamic>?> estimateDeliveryInfo({
+    required String pickupAddress,
+    required String dropoffAddress,
+    required double distanceKm,
+    required double weightKg,
+    required bool isFragile,
+    required String productName,
+  }) async {
+    try {
+      final response = await ApiService.post('/ai/estimate-delivery', body: {
+        'pickupAddress': pickupAddress,
+        'dropoffAddress': dropoffAddress,
+        'distanceKm': distanceKm,
+        'weightKg': weightKg,
+        'isFragile': isFragile,
+        'productName': productName,
+      });
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['estimation'];
+      }
+    } catch (e) {
+      debugPrint('Error estimating delivery: $e');
+    }
+    return null;
+  }
 }
+

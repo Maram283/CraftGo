@@ -1,4 +1,4 @@
-// import 'package:flutter/material.dart';
+﻿// import 'package:flutter/material.dart';
 // import 'package:google_fonts/google_fonts.dart';
 
 // class ExhibitionRegistrationScreen extends StatefulWidget {
@@ -66,7 +66,7 @@
 //           onPressed: () => Navigator.pop(context),
 //         ),
 //         title: Text(
-//           t('التسجيل في المعرض', 'Register for Exhibition'),
+//           t('╪د┘╪ز╪│╪ش┘è┘ ┘┘è ╪د┘┘à╪╣╪▒╪╢', 'Register for Exhibition'),
 //           style: GoogleFonts.cairo(
 //             color: text,
 //             fontWeight: FontWeight.bold,
@@ -91,15 +91,15 @@
 //               ),
 //               const SizedBox(height: 8),
 //               Text(
-//                 t('اختر كشكك وسجل حضورك في هذا المعرض',
+//                 t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â ┘ê╪│╪ش┘ ╪ص╪╢┘ê╪▒┘â ┘┘è ┘ç╪░╪د ╪د┘┘à╪╣╪▒╪╢',
 //                     'Choose your booth and register for this exhibition'),
 //                 style: TextStyle(color: dim, fontSize: 14),
 //               ),
 //               const SizedBox(height: 24),
 
-//               // ── Booth selection ────────────────────────────────────
+//               // ظ¤ظ¤ Booth selection ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //               Text(
-//                 t('اختر كشكك', 'Choose Your Booth'),
+//                 t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â', 'Choose Your Booth'),
 //                 style: GoogleFonts.cairo(
 //                   color: text,
 //                   fontSize: 16,
@@ -166,7 +166,7 @@
 //                           ),
 //                           if (!isAvailable)
 //                             Text(
-//                               t('محجوز', 'Taken'),
+//                               t('┘à╪ص╪ش┘ê╪▓', 'Taken'),
 //                               style:
 //                                   TextStyle(color: Colors.grey, fontSize: 10),
 //                             ),
@@ -178,7 +178,7 @@
 //               ),
 //               const SizedBox(height: 24),
 
-//               // ── Terms ──────────────────────────────────────────────
+//               // ظ¤ظ¤ Terms ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //               Row(
 //                 children: [
 //                   Checkbox(
@@ -188,7 +188,7 @@
 //                   ),
 //                   Expanded(
 //                     child: Text(
-//                       t('أوافق على شروط المشاركة في المعرض',
+//                       t('╪ث┘ê╪د┘┘é ╪╣┘┘ë ╪┤╪▒┘ê╪╖ ╪د┘┘à╪┤╪د╪▒┘â╪ر ┘┘è ╪د┘┘à╪╣╪▒╪╢',
 //                           'I agree to the exhibition participation terms'),
 //                       style: TextStyle(color: text, fontSize: 13),
 //                     ),
@@ -197,7 +197,7 @@
 //               ),
 //               const SizedBox(height: 24),
 
-//               // ── Total ──────────────────────────────────────────────
+//               // ظ¤ظ¤ Total ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //               Container(
 //                 padding: const EdgeInsets.all(16),
 //                 decoration: BoxDecoration(
@@ -209,7 +209,7 @@
 //                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
 //                   children: [
 //                     Text(
-//                       t('المبلغ المطلوب', 'Total Amount'),
+//                       t('╪د┘┘à╪ذ┘╪║ ╪د┘┘à╪╖┘┘ê╪ذ', 'Total Amount'),
 //                       style: TextStyle(
 //                           color: text,
 //                           fontWeight: FontWeight.bold,
@@ -227,7 +227,7 @@
 //               ),
 //               const SizedBox(height: 32),
 
-//               // ── Register Button ─────────────────────────────────────
+//               // ظ¤ظ¤ Register Button ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //               SizedBox(
 //                 width: double.infinity,
 //                 height: 54,
@@ -242,7 +242,7 @@
 //                           ScaffoldMessenger.of(context).showSnackBar(
 //                             SnackBar(
 //                               content: Text(
-//                                 t('تم التسجيل بنجاح!',
+//                                 t('╪ز┘à ╪د┘╪ز╪│╪ش┘è┘ ╪ذ┘╪ش╪د╪ص!',
 //                                     'Registration successful!'),
 //                               ),
 //                               backgroundColor: Colors.green,
@@ -266,7 +266,7 @@
 //                           ),
 //                         )
 //                       : Text(
-//                           t('تأكيد التسجيل', 'Confirm Registration'),
+//                           t('╪ز╪ث┘â┘è╪» ╪د┘╪ز╪│╪ش┘è┘', 'Confirm Registration'),
 //                           style: TextStyle(
 //                             color: Colors.black,
 //                             fontWeight: FontWeight.bold,
@@ -286,7 +286,8 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:craftgo/services/exhibitions_service.dart';
+import 'package:intl/intl.dart';
+import '../../services/exhibitions_service.dart';
 
 class ExhibitionRegistrationScreen extends StatefulWidget {
   final bool isArabic;
@@ -390,7 +391,7 @@ class _ExhibitionRegistrationScreenState
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
-              t('التسجيل في المعرض', 'Register for Exhibition'),
+              t('╪د┘╪ز╪│╪ش┘è┘ ┘┘è ╪د┘┘à╪╣╪▒╪╢', 'Register for Exhibition'),
               style: GoogleFonts.cairo(
                 color: text,
                 fontWeight: FontWeight.bold,
@@ -400,7 +401,7 @@ class _ExhibitionRegistrationScreenState
           ),
           body: Center(
             child: Text(
-              t('لا توجد أكشاك متاحة حالياً', 'No booths available'),
+              t('┘╪د ╪ز┘ê╪ش╪» ╪ث┘â╪┤╪د┘â ┘à╪ز╪د╪ص╪ر ╪ص╪د┘┘è╪د┘ï', 'No booths available'),
               style: TextStyle(color: text),
             ),
           ),
@@ -424,7 +425,7 @@ class _ExhibitionRegistrationScreenState
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            t('التسجيل في المعرض', 'Register for Exhibition'),
+            t('╪د┘╪ز╪│╪ش┘è┘ ┘┘è ╪د┘┘à╪╣╪▒╪╢', 'Register for Exhibition'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -459,7 +460,7 @@ class _ExhibitionRegistrationScreenState
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => setState(() => _currentStep--),
-                          child: Text(t('السابق', 'Back')),
+                          child: Text(t('╪د┘╪│╪د╪ذ┘é', 'Back')),
                         ),
                       ),
                     const SizedBox(width: 12),
@@ -486,8 +487,8 @@ class _ExhibitionRegistrationScreenState
                         ),
                         child: Text(
                           _currentStep == 0
-                              ? t('التالي', 'Next')
-                              : t('تأكيد الدفع', 'Confirm Payment'),
+                              ? t('╪د┘╪ز╪د┘┘è', 'Next')
+                              : t('╪ز╪ث┘â┘è╪» ╪د┘╪»┘╪╣', 'Confirm Payment'),
                           style: TextStyle(
                             color: (_currentStep == 0 && _canProceedStep0) ||
                                     (_currentStep == 1 && _canProceedStep1)
@@ -533,13 +534,13 @@ class _ExhibitionRegistrationScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            t('اختر كشكك وسجل حضورك في هذا المعرض',
+            t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â ┘ê╪│╪ش┘ ╪ص╪╢┘ê╪▒┘â ┘┘è ┘ç╪░╪د ╪د┘┘à╪╣╪▒╪╢',
                 'Choose your booth and register for this exhibition'),
             style: TextStyle(color: dim, fontSize: 14),
           ),
           const SizedBox(height: 24),
           Text(
-            t('اختر كشكك', 'Choose Your Booth'),
+            t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â', 'Choose Your Booth'),
             style: GoogleFonts.cairo(
               color: text,
               fontSize: 16,
@@ -606,7 +607,7 @@ class _ExhibitionRegistrationScreenState
                       ),
                       if (!isAvailable)
                         Text(
-                          t('محجوز', 'Taken'),
+                          t('┘à╪ص╪ش┘ê╪▓', 'Taken'),
                           style: TextStyle(color: Colors.grey, fontSize: 10),
                         ),
                     ],
@@ -625,7 +626,7 @@ class _ExhibitionRegistrationScreenState
               ),
               Expanded(
                 child: Text(
-                  t('أوافق على شروط المشاركة في المعرض',
+                  t('╪ث┘ê╪د┘┘é ╪╣┘┘ë ╪┤╪▒┘ê╪╖ ╪د┘┘à╪┤╪د╪▒┘â╪ر ┘┘è ╪د┘┘à╪╣╪▒╪╢',
                       'I agree to the exhibition participation terms'),
                   style: TextStyle(color: text, fontSize: 13),
                 ),
@@ -644,7 +645,7 @@ class _ExhibitionRegistrationScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  t('المبلغ المطلوب', 'Total Amount'),
+                  t('╪د┘┘à╪ذ┘╪║ ╪د┘┘à╪╖┘┘ê╪ذ', 'Total Amount'),
                   style: TextStyle(
                       color: text, fontWeight: FontWeight.bold, fontSize: 16),
                 ),
@@ -664,7 +665,7 @@ class _ExhibitionRegistrationScreenState
   Widget _buildPaymentStep(Map<String, dynamic>? booth) {
     if (booth == null) {
       return Center(
-        child: Text(t('لا توجد أكشاك متاحة', 'No booths available')),
+        child: Text(t('┘╪د ╪ز┘ê╪ش╪» ╪ث┘â╪┤╪د┘â ┘à╪ز╪د╪ص╪ر', 'No booths available')),
       );
     }
     return SingleChildScrollView(
@@ -673,7 +674,7 @@ class _ExhibitionRegistrationScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('إتمام الدفع', 'Checkout'),
+            t('╪ح╪ز┘à╪د┘à ╪د┘╪»┘╪╣', 'Checkout'),
             style: GoogleFonts.cairo(
               color: text,
               fontSize: 22,
@@ -682,20 +683,20 @@ class _ExhibitionRegistrationScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            t('أدخل بيانات بطاقتك لإتمام الدفع',
+            t('╪ث╪»╪«┘ ╪ذ┘è╪د┘╪د╪ز ╪ذ╪╖╪د┘é╪ز┘â ┘╪ح╪ز┘à╪د┘à ╪د┘╪»┘╪╣',
                 'Enter your card details to complete payment'),
             style: TextStyle(color: dim, fontSize: 14),
           ),
           const SizedBox(height: 24),
           _buildTextField(
             _cardHolderController,
-            t('اسم حامل البطاقة', 'Cardholder Name'),
-            hint: t('مثال: أحمد محمد', 'e.g. Ahmad Mohammad'),
+            t('╪د╪│┘à ╪ص╪د┘à┘ ╪د┘╪ذ╪╖╪د┘é╪ر', 'Cardholder Name'),
+            hint: t('┘à╪س╪د┘: ╪ث╪ص┘à╪» ┘à╪ص┘à╪»', 'e.g. Ahmad Mohammad'),
           ),
           const SizedBox(height: 16),
           _buildTextField(
             _cardNumberController,
-            t('رقم البطاقة', 'Card Number'),
+            t('╪▒┘é┘à ╪د┘╪ذ╪╖╪د┘é╪ر', 'Card Number'),
             hint: '1234 5678 9012 3456',
             keyboardType: TextInputType.number,
           ),
@@ -705,7 +706,7 @@ class _ExhibitionRegistrationScreenState
               Expanded(
                 child: _buildTextField(
                   _expiryController,
-                  t('تاريخ الانتهاء', 'Expiry Date'),
+                  t('╪ز╪د╪▒┘è╪« ╪د┘╪د┘╪ز┘ç╪د╪ة', 'Expiry Date'),
                   hint: 'MM/YY',
                   keyboardType: TextInputType.number,
                 ),
@@ -733,7 +734,7 @@ class _ExhibitionRegistrationScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  t('المبلغ', 'Amount'),
+                  t('╪د┘┘à╪ذ┘╪║', 'Amount'),
                   style: TextStyle(color: text, fontSize: 16),
                 ),
                 Text(
@@ -746,7 +747,7 @@ class _ExhibitionRegistrationScreenState
           ),
           const SizedBox(height: 16),
           Text(
-            t('سيتم خصم المبلغ فوراً', 'Amount will be charged immediately'),
+            t('╪│┘è╪ز┘à ╪«╪╡┘à ╪د┘┘à╪ذ┘╪║ ┘┘ê╪▒╪د┘ï', 'Amount will be charged immediately'),
             style: TextStyle(
                 color: dim, fontSize: 12, fontStyle: FontStyle.italic),
           ),
@@ -766,7 +767,7 @@ class _ExhibitionRegistrationScreenState
             const Icon(Icons.check_circle, color: Colors.green, size: 80),
             const SizedBox(height: 24),
             Text(
-              t('تم التسجيل بنجاح!', 'Registration Successful!'),
+              t('╪ز┘à ╪د┘╪ز╪│╪ش┘è┘ ╪ذ┘╪ش╪د╪ص!', 'Registration Successful!'),
               style: GoogleFonts.cairo(
                 color: text,
                 fontSize: 24,
@@ -775,7 +776,7 @@ class _ExhibitionRegistrationScreenState
             ),
             const SizedBox(height: 12),
             Text(
-              t('تم تأكيد حجز كشك $boothId. يمكنك الاطلاع على التفاصيل من صفحة معارضي.',
+              t('╪ز┘à ╪ز╪ث┘â┘è╪» ╪ص╪ش╪▓ ┘â╪┤┘â $boothId. ┘è┘à┘â┘┘â ╪د┘╪د╪╖┘╪د╪╣ ╪╣┘┘ë ╪د┘╪ز┘╪د╪╡┘è┘ ┘à┘ ╪╡┘╪ص╪ر ┘à╪╣╪د╪▒╪╢┘è.',
                   'Booth $boothId confirmed. Check your exhibitions for details.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: dim, fontSize: 14),
@@ -789,7 +790,7 @@ class _ExhibitionRegistrationScreenState
                     const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
               ),
               child: Text(
-                t('العودة إلى المعارض', 'Back to Exhibitions'),
+                t('╪د┘╪╣┘ê╪»╪ر ╪ح┘┘ë ╪د┘┘à╪╣╪د╪▒╪╢', 'Back to Exhibitions'),
                 style:
                     TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
               ),
@@ -861,11 +862,10 @@ class _ExhibitionRegistrationScreenState
     if (result != null) {
       setState(() => _currentStep = 2);
     } else {
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content:
-              Text(t('فشل الدفع، حاول مجدداً', 'Payment failed, try again')),
+              Text(t('┘╪┤┘ ╪د┘╪»┘╪╣╪î ╪ص╪د┘ê┘ ┘à╪ش╪»╪»╪د┘ï', 'Payment failed, try again')),
           backgroundColor: Colors.red,
         ),
       );

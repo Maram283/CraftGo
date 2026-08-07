@@ -296,7 +296,7 @@ class _MainShellState extends State<MainShell> {
 
               if (!mounted) return;
 
-              context.read<AppState>().logout();
+              await context.read<AppState>().logout();
 
               Navigator.of(context).pushNamedAndRemoveUntil(
                 '/onboarding',

@@ -1,4 +1,4 @@
-// // lib/screens/artisan/craftsman_exhibition_detail_screen.dart
+﻿// // lib/screens/artisan/craftsman_exhibition_detail_screen.dart
 // import 'package:flutter/material.dart';
 // import 'package:google_fonts/google_fonts.dart';
 // import '../../services/ai_service.dart';
@@ -29,11 +29,11 @@
 //   late AnimationController _progressController;
 //   late Animation<double> _progressAnimation;
 
-//   // ── Language & Theme getters ──────────────────────────────────────
+//   // ظ¤ظ¤ Language & Theme getters ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //   bool get isArabic => widget.isArabic;
 //   bool get isDarkMode => widget.isDarkMode;
 
-//   // ── Theme ──────────────────────────────────────────────────────────
+//   // ظ¤ظ¤ Theme ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //   Color get bg =>
 //       isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
 //   Color get surface => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
@@ -46,7 +46,7 @@
 
 //   String t(String ar, String en) => isArabic ? ar : en;
 
-//   // ── State ──────────────────────────────────────────────────────────
+//   // ظ¤ظ¤ State ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //   bool _isRegistered = false;
 //   bool _isStandby = false;
 //   bool _isInvited = false;
@@ -101,27 +101,27 @@
 //     }
 
 //     _participants = [
-//       {'name': 'أحمد الحداد', 'craft': 'نجارة', 'status': 'confirmed'},
-//       {'name': 'سارة الزهراني', 'craft': 'مجوهرات', 'status': 'confirmed'},
-//       {'name': 'محمد العمري', 'craft': 'فخار', 'status': 'confirmed'},
-//       {'name': 'ريم الخالدي', 'craft': 'نسيج', 'status': 'standby'},
-//       {'name': 'نور الدين السعيد', 'craft': 'رسم', 'status': 'confirmed'},
+//       {'name': '╪ث╪ص┘à╪» ╪د┘╪ص╪»╪د╪»', 'craft': '┘╪ش╪د╪▒╪ر', 'status': 'confirmed'},
+//       {'name': '╪│╪د╪▒╪ر ╪د┘╪▓┘ç╪▒╪د┘┘è', 'craft': '┘à╪ش┘ê┘ç╪▒╪د╪ز', 'status': 'confirmed'},
+//       {'name': '┘à╪ص┘à╪» ╪د┘╪╣┘à╪▒┘è', 'craft': '┘╪«╪د╪▒', 'status': 'confirmed'},
+//       {'name': '╪▒┘è┘à ╪د┘╪«╪د┘╪»┘è', 'craft': '┘╪│┘è╪ش', 'status': 'standby'},
+//       {'name': '┘┘ê╪▒ ╪د┘╪»┘è┘ ╪د┘╪│╪╣┘è╪»', 'craft': '╪▒╪│┘à', 'status': 'confirmed'},
 //     ];
 //   }
 
-//   // ── Helpers (unchanged) ──────────────────────────────────────────
+//   // ظ¤ظ¤ Helpers (unchanged) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 //   String getStatusLabel(String status) {
 //     switch (status) {
 //       case 'confirmed':
-//         return t('مؤكد', 'Confirmed');
+//         return t('┘à╪ج┘â╪»', 'Confirmed');
 //       case 'standby':
-//         return t('احتياط', 'Standby');
+//         return t('╪د╪ص╪ز┘è╪د╪╖', 'Standby');
 //       case 'invited':
-//         return t('مدعو', 'Invited');
+//         return t('┘à╪»╪╣┘ê', 'Invited');
 //       case 'pending':
-//         return t('قيد المراجعة', 'Pending');
+//         return t('┘é┘è╪» ╪د┘┘à╪▒╪د╪ش╪╣╪ر', 'Pending');
 //       default:
-//         return t('غير مسجل', 'Not Registered');
+//         return t('╪║┘è╪▒ ┘à╪│╪ش┘', 'Not Registered');
 //     }
 //   }
 
@@ -177,7 +177,7 @@
 //                   const Icon(Icons.warning_rounded, color: Colors.redAccent),
 //                   const SizedBox(width: 8),
 //                   Text(
-//                     t('الاعتذار عن الحضور', 'Report Absence'),
+//                     t('╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪د┘╪ص╪╢┘ê╪▒', 'Report Absence'),
 //                     style: GoogleFonts.cairo(
 //                       color: text,
 //                       fontWeight: FontWeight.bold,
@@ -194,14 +194,14 @@
 //                   children: [
 //                     Text(
 //                       t(
-//                         'تنبيه: الإبلاغ عن الغياب في وقت متأخر قد يؤثر سلباً على تقييم الالتزام الخاص بك. سيتم إرسال إشعار لإدارة المعرض لإيجاد بديل من قائمة الاحتياط باستخدام الذكاء الاصطناعي.',
+//                         '╪ز┘╪ذ┘è┘ç: ╪د┘╪ح╪ذ┘╪د╪║ ╪╣┘ ╪د┘╪║┘è╪د╪ذ ┘┘è ┘ê┘é╪ز ┘à╪ز╪ث╪«╪▒ ┘é╪» ┘è╪ج╪س╪▒ ╪│┘╪ذ╪د┘ï ╪╣┘┘ë ╪ز┘é┘è┘è┘à ╪د┘╪د┘╪ز╪▓╪د┘à ╪د┘╪«╪د╪╡ ╪ذ┘â. ╪│┘è╪ز┘à ╪ح╪▒╪│╪د┘ ╪ح╪┤╪╣╪د╪▒ ┘╪ح╪»╪د╪▒╪ر ╪د┘┘à╪╣╪▒╪╢ ┘╪ح┘è╪ش╪د╪» ╪ذ╪»┘è┘ ┘à┘ ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪د╪│╪ز╪«╪»╪د┘à ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è.',
 //                         'Warning: Reporting absence late may negatively impact your commitment score. A notification will be sent to exhibition management to find a standby replacement using AI.',
 //                       ),
 //                       style: TextStyle(color: dim, fontSize: 13, height: 1.5),
 //                     ),
 //                     const SizedBox(height: 24),
 //                     Text(
-//                       t('سبب الغياب', 'Reason for Absence'),
+//                       t('╪│╪ذ╪ذ ╪د┘╪║┘è╪د╪ذ', 'Reason for Absence'),
 //                       style: TextStyle(
 //                           color: text,
 //                           fontWeight: FontWeight.bold,
@@ -224,25 +224,25 @@
 //                           items: [
 //                             DropdownMenuItem(
 //                               value: 'sick',
-//                               child: Text(t('عارض صحي مفاجئ', 'Sudden illness'),
+//                               child: Text(t('╪╣╪د╪▒╪╢ ╪╡╪ص┘è ┘à┘╪د╪ش╪خ', 'Sudden illness'),
 //                                   style: TextStyle(color: text)),
 //                             ),
 //                             DropdownMenuItem(
 //                               value: 'emergency',
 //                               child: Text(
-//                                   t('حالة طارئة عائلية', 'Family emergency'),
+//                                   t('╪ص╪د┘╪ر ╪╖╪د╪▒╪خ╪ر ╪╣╪د╪خ┘┘è╪ر', 'Family emergency'),
 //                                   style: TextStyle(color: text)),
 //                             ),
 //                             DropdownMenuItem(
 //                               value: 'transport',
 //                               child: Text(
-//                                   t('مشكلة في المواصلات',
+//                                   t('┘à╪┤┘â┘╪ر ┘┘è ╪د┘┘à┘ê╪د╪╡┘╪د╪ز',
 //                                       'Transportation issue'),
 //                                   style: TextStyle(color: text)),
 //                             ),
 //                             DropdownMenuItem(
 //                               value: 'other',
-//                               child: Text(t('أسباب أخرى', 'Other reasons'),
+//                               child: Text(t('╪ث╪│╪ذ╪د╪ذ ╪ث╪«╪▒┘ë', 'Other reasons'),
 //                                   style: TextStyle(color: text)),
 //                             ),
 //                           ],
@@ -262,28 +262,28 @@
 //                             setState(() => isGeneratingMessage = true);
 //                             final reasonMap = {
 //                               'sick':
-//                                   isArabic ? 'ظرف صحي طارئ' : 'sudden illness',
+//                                   isArabic ? '╪╕╪▒┘ ╪╡╪ص┘è ╪╖╪د╪▒╪خ' : 'sudden illness',
 //                               'emergency': isArabic
-//                                   ? 'حالة طارئة عائلية'
+//                                   ? '╪ص╪د┘╪ر ╪╖╪د╪▒╪خ╪ر ╪╣╪د╪خ┘┘è╪ر'
 //                                   : 'family emergency',
 //                               'transport': isArabic
-//                                   ? 'مشكلة في المواصلات'
+//                                   ? '┘à╪┤┘â┘╪ر ┘┘è ╪د┘┘à┘ê╪د╪╡┘╪د╪ز'
 //                                   : 'transportation issue',
 //                               'other': isArabic
-//                                   ? 'ظروف قاهرة'
+//                                   ? '╪╕╪▒┘ê┘ ┘é╪د┘ç╪▒╪ر'
 //                                   : 'unforeseen circumstances',
 //                             };
 //                             final reasonText =
 //                                 reasonMap[selectedReason] ?? selectedReason;
 //                             final aiMessage = await AiService.generateApology(
-//                               craftsmanName: isArabic ? 'الحرفي' : 'Craftsman',
+//                               craftsmanName: isArabic ? '╪د┘╪ص╪▒┘┘è' : 'Craftsman',
 //                               exhibitionName: exName,
 //                               reason: reasonText,
 //                             );
 //                             setState(() {
 //                               generatedMessage = aiMessage ??
 //                                   (isArabic
-//                                       ? 'السادة إدارة معرض $exName\n\nأتقدم لكم بخالص الاعتذار عن عدم تمكني من الحضور بسبب $reasonText. أرجو قبول اعتذاري.\n\nمع التحيات.'
+//                                       ? '╪د┘╪│╪د╪»╪ر ╪ح╪»╪د╪▒╪ر ┘à╪╣╪▒╪╢ $exName\n\n╪ث╪ز┘é╪»┘à ┘┘â┘à ╪ذ╪«╪د┘╪╡ ╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪╣╪»┘à ╪ز┘à┘â┘┘è ┘à┘ ╪د┘╪ص╪╢┘ê╪▒ ╪ذ╪│╪ذ╪ذ $reasonText. ╪ث╪▒╪ش┘ê ┘é╪ذ┘ê┘ ╪د╪╣╪ز╪░╪د╪▒┘è.\n\n┘à╪╣ ╪د┘╪ز╪ص┘è╪د╪ز.'
 //                                       : 'Dear $exName Management,\n\nPlease accept my sincere apologies for being unable to attend due to $reasonText.\n\nBest regards.');
 //                               isGeneratingMessage = false;
 //                             });
@@ -291,7 +291,7 @@
 //                           icon: const Icon(Icons.auto_awesome,
 //                               color: Colors.white, size: 18),
 //                           label: Text(
-//                             t('توليد رسالة بالذكاء الاصطناعي',
+//                             t('╪ز┘ê┘┘è╪» ╪▒╪│╪د┘╪ر ╪ذ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è',
 //                                 'Generate AI Apology'),
 //                             style:
 //                                 GoogleFonts.cairo(fontWeight: FontWeight.bold),
@@ -314,7 +314,7 @@
 //                                 color: Colors.purpleAccent),
 //                             const SizedBox(height: 12),
 //                             Text(
-//                               t('جاري صياغة رسالة احترافية...',
+//                               t('╪ش╪د╪▒┘è ╪╡┘è╪د╪║╪ر ╪▒╪│╪د┘╪ر ╪د╪ص╪ز╪▒╪د┘┘è╪ر...',
 //                                   'Drafting professional message...'),
 //                               style: TextStyle(
 //                                   color: Colors.purpleAccent, fontSize: 12),
@@ -341,7 +341,7 @@
 //                                     color: Colors.purpleAccent, size: 16),
 //                                 const SizedBox(width: 8),
 //                                 Text(
-//                                   t('رسالة الذكاء الاصطناعي المقترحة',
+//                                   t('╪▒╪│╪د┘╪ر ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è ╪د┘┘à┘é╪ز╪▒╪ص╪ر',
 //                                       'AI Suggested Message'),
 //                                   style: TextStyle(
 //                                     color: Colors.purpleAccent,
@@ -367,7 +367,7 @@
 //                 TextButton(
 //                   onPressed: () => Navigator.pop(context),
 //                   child:
-//                       Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
+//                       Text(t('╪ح┘╪║╪د╪ة', 'Cancel'), style: TextStyle(color: dim)),
 //                 ),
 //                 ElevatedButton(
 //                   onPressed: generatedMessage.isEmpty
@@ -386,7 +386,7 @@
 //                                 borderRadius: BorderRadius.circular(14),
 //                               ),
 //                               content: Text(
-//                                 t('تم إرسال التقرير لإدارة المعرض بنجاح',
+//                                 t('╪ز┘à ╪ح╪▒╪│╪د┘ ╪د┘╪ز┘é╪▒┘è╪▒ ┘╪ح╪»╪د╪▒╪ر ╪د┘┘à╪╣╪▒╪╢ ╪ذ┘╪ش╪د╪ص',
 //                                     'Report sent to exhibition management successfully'),
 //                                 style: GoogleFonts.cairo(color: Colors.white),
 //                               ),
@@ -401,7 +401,7 @@
 //                         borderRadius: BorderRadius.circular(12)),
 //                   ),
 //                   child: Text(
-//                     t('تأكيد الغياب', 'Confirm Absence'),
+//                     t('╪ز╪ث┘â┘è╪» ╪د┘╪║┘è╪د╪ذ', 'Confirm Absence'),
 //                     style: TextStyle(
 //                         color: Colors.white, fontWeight: FontWeight.bold),
 //                   ),
@@ -424,7 +424,7 @@
 //       });
 //       ScaffoldMessenger.of(context).showSnackBar(
 //         SnackBar(
-//           content: Text(t('تم قبول الدعوة', 'Invite accepted')),
+//           content: Text(t('╪ز┘à ┘é╪ذ┘ê┘ ╪د┘╪»╪╣┘ê╪ر', 'Invite accepted')),
 //           backgroundColor: Colors.green,
 //         ),
 //       );
@@ -435,7 +435,7 @@
 //       });
 //       ScaffoldMessenger.of(context).showSnackBar(
 //         SnackBar(
-//           content: Text(t('تم رفض الدعوة', 'Invite declined')),
+//           content: Text(t('╪ز┘à ╪▒┘╪╢ ╪د┘╪»╪╣┘ê╪ر', 'Invite declined')),
 //           backgroundColor: Colors.red,
 //         ),
 //       );
@@ -445,7 +445,7 @@
 //   void _contactOwner() {
 //     ScaffoldMessenger.of(context).showSnackBar(
 //       SnackBar(
-//         content: Text(t('سيتم فتح محادثة مع منظم المعرض',
+//         content: Text(t('╪│┘è╪ز┘à ┘╪ز╪ص ┘à╪ص╪د╪»╪س╪ر ┘à╪╣ ┘à┘╪╕┘à ╪د┘┘à╪╣╪▒╪╢',
 //             'Opening chat with exhibition organizer')),
 //         backgroundColor: accent,
 //       ),
@@ -459,7 +459,7 @@
 //         backgroundColor: surface,
 //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
 //         title: Text(
-//           t('تذكرة الدخول', 'Entry Ticket'),
+//           t('╪ز╪░┘â╪▒╪ر ╪د┘╪»╪«┘ê┘', 'Entry Ticket'),
 //           style: TextStyle(color: text, fontWeight: FontWeight.bold),
 //         ),
 //         content: Column(
@@ -489,7 +489,7 @@
 //                   ),
 //                   const SizedBox(height: 8),
 //                   Text(
-//                     t('كشك: $_assignedBoothId', 'Booth: $_assignedBoothId'),
+//                     t('┘â╪┤┘â: $_assignedBoothId', 'Booth: $_assignedBoothId'),
 //                     style:
 //                         TextStyle(color: accent, fontWeight: FontWeight.bold),
 //                   ),
@@ -501,7 +501,7 @@
 //         actions: [
 //           TextButton(
 //             onPressed: () => Navigator.pop(ctx),
-//             child: Text(t('إغلاق', 'Close'), style: TextStyle(color: dim)),
+//             child: Text(t('╪ح╪║┘╪د┘é', 'Close'), style: TextStyle(color: dim)),
 //           ),
 //         ],
 //       ),
@@ -519,7 +519,7 @@
 //         ex['gradient'] as List<Color>? ?? [Colors.blue, Colors.green];
 //     final description = ex['description'] ??
 //         t(
-//           'معرض حرفي يجمع نخبة من الحرفيين المبدعين.',
+//           '┘à╪╣╪▒╪╢ ╪ص╪▒┘┘è ┘è╪ش┘à╪╣ ┘╪«╪ذ╪ر ┘à┘ ╪د┘╪ص╪▒┘┘è┘è┘ ╪د┘┘à╪ذ╪»╪╣┘è┘.',
 //           'A craft exhibition gathering the finest creative artisans.',
 //         );
 
@@ -578,7 +578,7 @@
 //                       Text(
 //                         _registrationStatus != null
 //                             ? getStatusLabel(_registrationStatus!)
-//                             : t('غير مسجل', 'Not Registered'),
+//                             : t('╪║┘è╪▒ ┘à╪│╪ش┘', 'Not Registered'),
 //                         style: TextStyle(
 //                           color: getStatusColor(_registrationStatus ?? 'none'),
 //                           fontWeight: FontWeight.bold,
@@ -676,7 +676,7 @@
 //                                 Icon(Icons.storefront_outlined, color: accent),
 //                                 const SizedBox(width: 8),
 //                                 Text(
-//                                   t('كشكي', 'My Booth'),
+//                                   t('┘â╪┤┘â┘è', 'My Booth'),
 //                                   style: GoogleFonts.cairo(
 //                                     color: text,
 //                                     fontWeight: FontWeight.bold,
@@ -693,7 +693,7 @@
 //                                   crossAxisAlignment: CrossAxisAlignment.start,
 //                                   children: [
 //                                     Text(
-//                                       t('رقم الكشك', 'Booth Number'),
+//                                       t('╪▒┘é┘à ╪د┘┘â╪┤┘â', 'Booth Number'),
 //                                       style:
 //                                           TextStyle(color: dim, fontSize: 12),
 //                                     ),
@@ -712,7 +712,7 @@
 //                                   crossAxisAlignment: CrossAxisAlignment.end,
 //                                   children: [
 //                                     Text(
-//                                       t('السعر', 'Price'),
+//                                       t('╪د┘╪│╪╣╪▒', 'Price'),
 //                                       style:
 //                                           TextStyle(color: dim, fontSize: 12),
 //                                     ),
@@ -743,8 +743,8 @@
 //                                 const SizedBox(width: 8),
 //                                 Text(
 //                                   _hasPaid
-//                                       ? t('تم الدفع', 'Paid')
-//                                       : t('لم يتم الدفع بعد', 'Not yet paid'),
+//                                       ? t('╪ز┘à ╪د┘╪»┘╪╣', 'Paid')
+//                                       : t('┘┘à ┘è╪ز┘à ╪د┘╪»┘╪╣ ╪ذ╪╣╪»', 'Not yet paid'),
 //                                   style: TextStyle(
 //                                     color:
 //                                         _hasPaid ? Colors.green : Colors.orange,
@@ -761,7 +761,7 @@
 //                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
 //                       children: [
 //                         Text(
-//                           t('الحرفيون المشاركون', 'Participating Artisans'),
+//                           t('╪د┘╪ص╪▒┘┘è┘ê┘ ╪د┘┘à╪┤╪د╪▒┘â┘ê┘', 'Participating Artisans'),
 //                           style: GoogleFonts.cairo(
 //                             color: text,
 //                             fontSize: 16,
@@ -861,7 +861,7 @@
 //                               crossAxisAlignment: CrossAxisAlignment.start,
 //                               children: [
 //                                 Text(
-//                                   t('ثقة المعرض (AI)',
+//                                   t('╪س┘é╪ر ╪د┘┘à╪╣╪▒╪╢ (AI)',
 //                                       'Exhibition Trust Score'),
 //                                   style: TextStyle(
 //                                     color: text,
@@ -876,7 +876,7 @@
 //                                         color: Colors.greenAccent, size: 16),
 //                                     const SizedBox(width: 6),
 //                                     Text(
-//                                       t('الموقع محقق', 'Location Verified'),
+//                                       t('╪د┘┘à┘ê┘é╪╣ ┘à╪ص┘é┘é', 'Location Verified'),
 //                                       style:
 //                                           TextStyle(color: dim, fontSize: 12),
 //                                     ),
@@ -889,7 +889,7 @@
 //                                         color: Colors.greenAccent, size: 16),
 //                                     const SizedBox(width: 6),
 //                                     Text(
-//                                       t('تواريخ منطقية', 'Dates Valid'),
+//                                       t('╪ز┘ê╪د╪▒┘è╪« ┘à┘╪╖┘é┘è╪ر', 'Dates Valid'),
 //                                       style:
 //                                           TextStyle(color: dim, fontSize: 12),
 //                                     ),
@@ -902,7 +902,7 @@
 //                                         color: Colors.amber, size: 16),
 //                                     const SizedBox(width: 6),
 //                                     Text(
-//                                       t('منظم جديد', 'New Organizer'),
+//                                       t('┘à┘╪╕┘à ╪ش╪»┘è╪»', 'New Organizer'),
 //                                       style:
 //                                           TextStyle(color: dim, fontSize: 12),
 //                                     ),
@@ -932,7 +932,7 @@
 //     );
 //   }
 
-//   // ── Sub-widgets ────────────────────────────────────────────────────
+//   // ظ¤ظ¤ Sub-widgets ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 
 //   Widget _buildStatusCard() {
 //     String status = _registrationStatus ?? 'none';
@@ -943,27 +943,27 @@
 //     String subtitle = '';
 //     if (status == 'confirmed') {
 //       subtitle = t(
-//         'تم تأكيد مشاركتك في المعرض. كشكك محجوز.',
+//         '╪ز┘à ╪ز╪ث┘â┘è╪» ┘à╪┤╪د╪▒┘â╪ز┘â ┘┘è ╪د┘┘à╪╣╪▒╪╢. ┘â╪┤┘â┘â ┘à╪ص╪ش┘ê╪▓.',
 //         'Your participation is confirmed. Your booth is reserved.',
 //       );
 //     } else if (status == 'standby') {
 //       subtitle = t(
-//         'أنت في قائمة الاحتياط برقم #$_standbyRank',
+//         '╪ث┘╪ز ┘┘è ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪▒┘é┘à #$_standbyRank',
 //         'You are on standby list at rank #$_standbyRank',
 //       );
 //     } else if (status == 'invited') {
 //       subtitle = t(
-//         'تلقيت دعوة للمشاركة. يرجى قبول أو رفض الدعوة.',
+//         '╪ز┘┘é┘è╪ز ╪»╪╣┘ê╪ر ┘┘┘à╪┤╪د╪▒┘â╪ر. ┘è╪▒╪ش┘ë ┘é╪ذ┘ê┘ ╪ث┘ê ╪▒┘╪╢ ╪د┘╪»╪╣┘ê╪ر.',
 //         'You have received an invitation. Please accept or decline.',
 //       );
 //     } else if (status == 'pending') {
 //       subtitle = t(
-//         'تم استلام طلبك، بانتظار موافقة المنظم.',
+//         '╪ز┘à ╪د╪│╪ز┘╪د┘à ╪╖┘╪ذ┘â╪î ╪ذ╪د┘╪ز╪╕╪د╪▒ ┘à┘ê╪د┘┘é╪ر ╪د┘┘à┘╪╕┘à.',
 //         'Your request is pending organizer approval.',
 //       );
 //     } else {
 //       subtitle = t(
-//         'لم تسجل في هذا المعرض بعد.',
+//         '┘┘à ╪ز╪│╪ش┘ ┘┘è ┘ç╪░╪د ╪د┘┘à╪╣╪▒╪╢ ╪ذ╪╣╪».',
 //         'You are not registered for this exhibition.',
 //       );
 //     }
@@ -1021,7 +1021,7 @@
 //                 onPressed: () => _handleInviteResponse(false),
 //                 icon: Icon(Icons.close, color: Colors.red),
 //                 label: Text(
-//                   t('رفض', 'Decline'),
+//                   t('╪▒┘╪╢', 'Decline'),
 //                   style:
 //                       TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
 //                 ),
@@ -1041,7 +1041,7 @@
 //                 onPressed: () => _handleInviteResponse(true),
 //                 icon: const Icon(Icons.check, color: Colors.black),
 //                 label: Text(
-//                   t('قبول الدعوة', 'Accept Invite'),
+//                   t('┘é╪ذ┘ê┘ ╪د┘╪»╪╣┘ê╪ر', 'Accept Invite'),
 //                   style: TextStyle(
 //                       color: Colors.black, fontWeight: FontWeight.bold),
 //                 ),
@@ -1061,7 +1061,7 @@
 //           onPressed: _contactOwner,
 //           icon: Icon(Icons.chat_outlined, color: accent),
 //           label: Text(
-//             t('تواصل مع المنظم', 'Contact Organizer'),
+//             t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
 //             style: TextStyle(color: accent),
 //           ),
 //           style: OutlinedButton.styleFrom(
@@ -1086,7 +1086,7 @@
 //                 onPressed: _showAbsenceDialog,
 //                 icon: Icon(Icons.event_busy, color: Colors.redAccent),
 //                 label: Text(
-//                   t('الاعتذار عن الحضور', 'Report Absence'),
+//                   t('╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪د┘╪ص╪╢┘ê╪▒', 'Report Absence'),
 //                   style: TextStyle(
 //                       color: Colors.redAccent, fontWeight: FontWeight.bold),
 //                 ),
@@ -1105,7 +1105,7 @@
 //                 onPressed: _showTicketDialog,
 //                 icon: Icon(Icons.qr_code, color: Colors.black),
 //                 label: Text(
-//                   t('تذكرة الدخول', 'Entry Ticket'),
+//                   t('╪ز╪░┘â╪▒╪ر ╪د┘╪»╪«┘ê┘', 'Entry Ticket'),
 //                   style: TextStyle(
 //                       color: Colors.black, fontWeight: FontWeight.bold),
 //                 ),
@@ -1125,7 +1125,7 @@
 //           onPressed: _contactOwner,
 //           icon: Icon(Icons.chat_outlined, color: accent),
 //           label: Text(
-//             t('تواصل مع المنظم', 'Contact Organizer'),
+//             t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
 //             style: TextStyle(color: accent),
 //           ),
 //           style: OutlinedButton.styleFrom(
@@ -1157,7 +1157,7 @@
 //               Expanded(
 //                 child: Text(
 //                   t(
-//                     'أنت في قائمة الاحتياط برقم $_standbyRank. إذا أخل أحد الحرفيين المؤكدين بالتزامه، سيتم ترقيتك تلقائياً وفقاً لتصنيف الذكاء الاصطناعي.',
+//                     '╪ث┘╪ز ┘┘è ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪▒┘é┘à $_standbyRank. ╪ح╪░╪د ╪ث╪«┘ ╪ث╪ص╪» ╪د┘╪ص╪▒┘┘è┘è┘ ╪د┘┘à╪ج┘â╪»┘è┘ ╪ذ╪د┘╪ز╪▓╪د┘à┘ç╪î ╪│┘è╪ز┘à ╪ز╪▒┘é┘è╪ز┘â ╪ز┘┘é╪د╪خ┘è╪د┘ï ┘ê┘┘é╪د┘ï ┘╪ز╪╡┘┘è┘ ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è.',
 //                     'You are on the standby list at rank $_standbyRank. If a confirmed artisan cancels, you will be promoted automatically based on AI ranking.',
 //                   ),
 //                   style: TextStyle(color: dim, fontSize: 13),
@@ -1171,7 +1171,7 @@
 //           onPressed: _contactOwner,
 //           icon: Icon(Icons.chat_outlined, color: accent),
 //           label: Text(
-//             t('تواصل مع المنظم', 'Contact Organizer'),
+//             t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
 //             style: TextStyle(color: accent),
 //           ),
 //           style: OutlinedButton.styleFrom(
@@ -1214,7 +1214,7 @@
 //             },
 //             icon: Icon(Icons.event_available, color: Colors.black),
 //             label: Text(
-//               t('تسجيل الآن', 'Register Now'),
+//               t('╪ز╪│╪ش┘è┘ ╪د┘╪ت┘', 'Register Now'),
 //               style:
 //                   TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
 //             ),
@@ -1231,7 +1231,7 @@
 //           onPressed: _contactOwner,
 //           icon: Icon(Icons.chat_outlined, color: accent),
 //           label: Text(
-//             t('تواصل مع المنظم', 'Contact Organizer'),
+//             t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
 //             style: TextStyle(color: accent),
 //           ),
 //           style: OutlinedButton.styleFrom(
@@ -1251,7 +1251,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart'; // Add this dependency: flutter pub add qr_flutter
 import '../../services/ai_service.dart';
-import 'package:craftgo/services/exhibitions_service.dart';
+import '../../services/exhibitions_service.dart';
 import '../exhibitions/exhibition_registration_screen.dart';
 
 class CraftsmanExhibitionDetailScreen extends StatefulWidget {
@@ -1281,7 +1281,7 @@ class _CraftsmanExhibitionDetailScreenState
   late AnimationController _progressController;
   late Animation<double> _progressAnimation;
 
-  // ── State from registration ──────────────────────────────────────
+  // ظ¤ظ¤ State from registration ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   String?
       _registrationStatus; // 'confirmed', 'standby', 'pending', 'invited', 'none'
   String? _assignedBoothId;
@@ -1292,7 +1292,7 @@ class _CraftsmanExhibitionDetailScreenState
 
   List<Map<String, dynamic>> _participants = [];
 
-  // ── Theme ──────────────────────────────────────────────────────────
+  // ظ¤ظ¤ Theme ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   bool get isArabic => widget.isArabic;
   bool get isDarkMode => widget.isDarkMode;
 
@@ -1338,33 +1338,33 @@ class _CraftsmanExhibitionDetailScreenState
       _reportedAbsence = reg['reportedAbsence'] ?? false;
       _standbyRank = reg['standbyRank'];
     } else {
-      // No registration – check if invited from exhibition data
+      // No registration ظô check if invited from exhibition data
       _registrationStatus = ex['invited'] == true ? 'invited' : 'none';
     }
 
     // Mock participants (can be static or from exhibition)
     _participants = [
-      {'name': 'أحمد الحداد', 'craft': 'نجارة', 'status': 'confirmed'},
-      {'name': 'سارة الزهراني', 'craft': 'مجوهرات', 'status': 'confirmed'},
-      {'name': 'محمد العمري', 'craft': 'فخار', 'status': 'confirmed'},
-      {'name': 'ريم الخالدي', 'craft': 'نسيج', 'status': 'standby'},
-      {'name': 'نور الدين السعيد', 'craft': 'رسم', 'status': 'confirmed'},
+      {'name': '╪ث╪ص┘à╪» ╪د┘╪ص╪»╪د╪»', 'craft': '┘╪ش╪د╪▒╪ر', 'status': 'confirmed'},
+      {'name': '╪│╪د╪▒╪ر ╪د┘╪▓┘ç╪▒╪د┘┘è', 'craft': '┘à╪ش┘ê┘ç╪▒╪د╪ز', 'status': 'confirmed'},
+      {'name': '┘à╪ص┘à╪» ╪د┘╪╣┘à╪▒┘è', 'craft': '┘╪«╪د╪▒', 'status': 'confirmed'},
+      {'name': '╪▒┘è┘à ╪د┘╪«╪د┘╪»┘è', 'craft': '┘╪│┘è╪ش', 'status': 'standby'},
+      {'name': '┘┘ê╪▒ ╪د┘╪»┘è┘ ╪د┘╪│╪╣┘è╪»', 'craft': '╪▒╪│┘à', 'status': 'confirmed'},
     ];
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────
+  // ظ¤ظ¤ Helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   String getStatusLabel(String status) {
     switch (status) {
       case 'confirmed':
-        return t('مؤكد', 'Confirmed');
+        return t('┘à╪ج┘â╪»', 'Confirmed');
       case 'standby':
-        return t('احتياط', 'Standby');
+        return t('╪د╪ص╪ز┘è╪د╪╖', 'Standby');
       case 'invited':
-        return t('مدعو', 'Invited');
+        return t('┘à╪»╪╣┘ê', 'Invited');
       case 'pending':
-        return t('قيد المراجعة', 'Pending');
+        return t('┘é┘è╪» ╪د┘┘à╪▒╪د╪ش╪╣╪ر', 'Pending');
       default:
-        return t('غير مسجل', 'Not Registered');
+        return t('╪║┘è╪▒ ┘à╪│╪ش┘', 'Not Registered');
     }
   }
 
@@ -1398,7 +1398,7 @@ class _CraftsmanExhibitionDetailScreenState
     }
   }
 
-  // ── Absence Report ──────────────────────────────────────────────────
+  // ظ¤ظ¤ Absence Report ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   void _showAbsenceDialog() {
     String selectedReason = 'sick';
     bool isGeneratingMessage = false;
@@ -1421,7 +1421,7 @@ class _CraftsmanExhibitionDetailScreenState
                   const Icon(Icons.warning_rounded, color: Colors.redAccent),
                   const SizedBox(width: 8),
                   Text(
-                    t('الاعتذار عن الحضور', 'Report Absence'),
+                    t('╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪د┘╪ص╪╢┘ê╪▒', 'Report Absence'),
                     style: GoogleFonts.cairo(
                       color: text,
                       fontWeight: FontWeight.bold,
@@ -1438,14 +1438,14 @@ class _CraftsmanExhibitionDetailScreenState
                   children: [
                     Text(
                       t(
-                        'تنبيه: الإبلاغ عن الغياب في وقت متأخر قد يؤثر سلباً على تقييم الالتزام الخاص بك. سيتم إرسال إشعار لإدارة المعرض لإيجاد بديل من قائمة الاحتياط باستخدام الذكاء الاصطناعي.',
+                        '╪ز┘╪ذ┘è┘ç: ╪د┘╪ح╪ذ┘╪د╪║ ╪╣┘ ╪د┘╪║┘è╪د╪ذ ┘┘è ┘ê┘é╪ز ┘à╪ز╪ث╪«╪▒ ┘é╪» ┘è╪ج╪س╪▒ ╪│┘╪ذ╪د┘ï ╪╣┘┘ë ╪ز┘é┘è┘è┘à ╪د┘╪د┘╪ز╪▓╪د┘à ╪د┘╪«╪د╪╡ ╪ذ┘â. ╪│┘è╪ز┘à ╪ح╪▒╪│╪د┘ ╪ح╪┤╪╣╪د╪▒ ┘╪ح╪»╪د╪▒╪ر ╪د┘┘à╪╣╪▒╪╢ ┘╪ح┘è╪ش╪د╪» ╪ذ╪»┘è┘ ┘à┘ ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪د╪│╪ز╪«╪»╪د┘à ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è.',
                         'Warning: Reporting absence late may negatively impact your commitment score. A notification will be sent to exhibition management to find a standby replacement using AI.',
                       ),
                       style: TextStyle(color: dim, fontSize: 13, height: 1.5),
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      t('سبب الغياب', 'Reason for Absence'),
+                      t('╪│╪ذ╪ذ ╪د┘╪║┘è╪د╪ذ', 'Reason for Absence'),
                       style: TextStyle(
                           color: text,
                           fontWeight: FontWeight.bold,
@@ -1468,25 +1468,25 @@ class _CraftsmanExhibitionDetailScreenState
                           items: [
                             DropdownMenuItem(
                               value: 'sick',
-                              child: Text(t('عارض صحي مفاجئ', 'Sudden illness'),
+                              child: Text(t('╪╣╪د╪▒╪╢ ╪╡╪ص┘è ┘à┘╪د╪ش╪خ', 'Sudden illness'),
                                   style: TextStyle(color: text)),
                             ),
                             DropdownMenuItem(
                               value: 'emergency',
                               child: Text(
-                                  t('حالة طارئة عائلية', 'Family emergency'),
+                                  t('╪ص╪د┘╪ر ╪╖╪د╪▒╪خ╪ر ╪╣╪د╪خ┘┘è╪ر', 'Family emergency'),
                                   style: TextStyle(color: text)),
                             ),
                             DropdownMenuItem(
                               value: 'transport',
                               child: Text(
-                                  t('مشكلة في المواصلات',
+                                  t('┘à╪┤┘â┘╪ر ┘┘è ╪د┘┘à┘ê╪د╪╡┘╪د╪ز',
                                       'Transportation issue'),
                                   style: TextStyle(color: text)),
                             ),
                             DropdownMenuItem(
                               value: 'other',
-                              child: Text(t('أسباب أخرى', 'Other reasons'),
+                              child: Text(t('╪ث╪│╪ذ╪د╪ذ ╪ث╪«╪▒┘ë', 'Other reasons'),
                                   style: TextStyle(color: text)),
                             ),
                           ],
@@ -1506,28 +1506,28 @@ class _CraftsmanExhibitionDetailScreenState
                             setState(() => isGeneratingMessage = true);
                             final reasonMap = {
                               'sick':
-                                  isArabic ? 'ظرف صحي طارئ' : 'sudden illness',
+                                  isArabic ? '╪╕╪▒┘ ╪╡╪ص┘è ╪╖╪د╪▒╪خ' : 'sudden illness',
                               'emergency': isArabic
-                                  ? 'حالة طارئة عائلية'
+                                  ? '╪ص╪د┘╪ر ╪╖╪د╪▒╪خ╪ر ╪╣╪د╪خ┘┘è╪ر'
                                   : 'family emergency',
                               'transport': isArabic
-                                  ? 'مشكلة في المواصلات'
+                                  ? '┘à╪┤┘â┘╪ر ┘┘è ╪د┘┘à┘ê╪د╪╡┘╪د╪ز'
                                   : 'transportation issue',
                               'other': isArabic
-                                  ? 'ظروف قاهرة'
+                                  ? '╪╕╪▒┘ê┘ ┘é╪د┘ç╪▒╪ر'
                                   : 'unforeseen circumstances',
                             };
                             final reasonText =
                                 reasonMap[selectedReason] ?? selectedReason;
                             final aiMessage = await AiService.generateApology(
-                              craftsmanName: isArabic ? 'الحرفي' : 'Craftsman',
+                              craftsmanName: isArabic ? '╪د┘╪ص╪▒┘┘è' : 'Craftsman',
                               exhibitionName: exName,
                               reason: reasonText,
                             );
                             setState(() {
                               generatedMessage = aiMessage ??
                                   (isArabic
-                                      ? 'السادة إدارة معرض $exName\n\nأتقدم لكم بخالص الاعتذار عن عدم تمكني من الحضور بسبب $reasonText. أرجو قبول اعتذاري.\n\nمع التحيات.'
+                                      ? '╪د┘╪│╪د╪»╪ر ╪ح╪»╪د╪▒╪ر ┘à╪╣╪▒╪╢ $exName\n\n╪ث╪ز┘é╪»┘à ┘┘â┘à ╪ذ╪«╪د┘╪╡ ╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪╣╪»┘à ╪ز┘à┘â┘┘è ┘à┘ ╪د┘╪ص╪╢┘ê╪▒ ╪ذ╪│╪ذ╪ذ $reasonText. ╪ث╪▒╪ش┘ê ┘é╪ذ┘ê┘ ╪د╪╣╪ز╪░╪د╪▒┘è.\n\n┘à╪╣ ╪د┘╪ز╪ص┘è╪د╪ز.'
                                       : 'Dear $exName Management,\n\nPlease accept my sincere apologies for being unable to attend due to $reasonText.\n\nBest regards.');
                               isGeneratingMessage = false;
                             });
@@ -1535,7 +1535,7 @@ class _CraftsmanExhibitionDetailScreenState
                           icon: const Icon(Icons.auto_awesome,
                               color: Colors.white, size: 18),
                           label: Text(
-                            t('توليد رسالة بالذكاء الاصطناعي',
+                            t('╪ز┘ê┘┘è╪» ╪▒╪│╪د┘╪ر ╪ذ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è',
                                 'Generate AI Apology'),
                             style:
                                 GoogleFonts.cairo(fontWeight: FontWeight.bold),
@@ -1558,7 +1558,7 @@ class _CraftsmanExhibitionDetailScreenState
                                 color: Colors.purpleAccent),
                             const SizedBox(height: 12),
                             Text(
-                              t('جاري صياغة رسالة احترافية...',
+                              t('╪ش╪د╪▒┘è ╪╡┘è╪د╪║╪ر ╪▒╪│╪د┘╪ر ╪د╪ص╪ز╪▒╪د┘┘è╪ر...',
                                   'Drafting professional message...'),
                               style: TextStyle(
                                   color: Colors.purpleAccent, fontSize: 12),
@@ -1585,7 +1585,7 @@ class _CraftsmanExhibitionDetailScreenState
                                     color: Colors.purpleAccent, size: 16),
                                 const SizedBox(width: 8),
                                 Text(
-                                  t('رسالة الذكاء الاصطناعي المقترحة',
+                                  t('╪▒╪│╪د┘╪ر ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è ╪د┘┘à┘é╪ز╪▒╪ص╪ر',
                                       'AI Suggested Message'),
                                   style: TextStyle(
                                     color: Colors.purpleAccent,
@@ -1611,7 +1611,7 @@ class _CraftsmanExhibitionDetailScreenState
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child:
-                      Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
+                      Text(t('╪ح┘╪║╪د╪ة', 'Cancel'), style: TextStyle(color: dim)),
                 ),
                 ElevatedButton(
                   onPressed: generatedMessage.isEmpty
@@ -1625,14 +1625,12 @@ class _CraftsmanExhibitionDetailScreenState
                             reason: selectedReason,
                             apologyText: generatedMessage,
                           );
-                          if (!context.mounted) return;
                           Navigator.pop(context);
                           if (success) {
                             setState(() {
                               _reportedAbsence = true;
                               _registrationStatus = 'none';
                             });
-                            if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: Colors.green.shade700,
@@ -1641,17 +1639,16 @@ class _CraftsmanExhibitionDetailScreenState
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 content: Text(
-                                  t('تم إرسال التقرير لإدارة المعرض بنجاح',
+                                  t('╪ز┘à ╪ح╪▒╪│╪د┘ ╪د┘╪ز┘é╪▒┘è╪▒ ┘╪ح╪»╪د╪▒╪ر ╪د┘┘à╪╣╪▒╪╢ ╪ذ┘╪ش╪د╪ص',
                                       'Report sent to exhibition management successfully'),
                                   style: GoogleFonts.cairo(color: Colors.white),
                                 ),
                               ),
                             );
                           } else {
-                            if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(t('فشل إرسال التقرير',
+                                content: Text(t('┘╪┤┘ ╪ح╪▒╪│╪د┘ ╪د┘╪ز┘é╪▒┘è╪▒',
                                     'Failed to send report')),
                                 backgroundColor: Colors.red,
                               ),
@@ -1666,7 +1663,7 @@ class _CraftsmanExhibitionDetailScreenState
                         borderRadius: BorderRadius.circular(12)),
                   ),
                   child: Text(
-                    t('تأكيد الغياب', 'Confirm Absence'),
+                    t('╪ز╪ث┘â┘è╪» ╪د┘╪║┘è╪د╪ذ', 'Confirm Absence'),
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.bold),
                   ),
@@ -1679,7 +1676,7 @@ class _CraftsmanExhibitionDetailScreenState
     );
   }
 
-  // ── Invite Response ──────────────────────────────────────────────────
+  // ظ¤ظ¤ Invite Response ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   void _handleInviteResponse(bool accept) {
     if (accept) {
       setState(() {
@@ -1687,7 +1684,7 @@ class _CraftsmanExhibitionDetailScreenState
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(t('تم قبول الدعوة', 'Invite accepted')),
+          content: Text(t('╪ز┘à ┘é╪ذ┘ê┘ ╪د┘╪»╪╣┘ê╪ر', 'Invite accepted')),
           backgroundColor: Colors.green,
         ),
       );
@@ -1697,25 +1694,25 @@ class _CraftsmanExhibitionDetailScreenState
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(t('تم رفض الدعوة', 'Invite declined')),
+          content: Text(t('╪ز┘à ╪▒┘╪╢ ╪د┘╪»╪╣┘ê╪ر', 'Invite declined')),
           backgroundColor: Colors.red,
         ),
       );
     }
   }
 
-  // ── Contact Organizer ──────────────────────────────────────────────
+  // ظ¤ظ¤ Contact Organizer ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   void _contactOwner() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(t('سيتم فتح محادثة مع منظم المعرض',
+        content: Text(t('╪│┘è╪ز┘à ┘╪ز╪ص ┘à╪ص╪د╪»╪س╪ر ┘à╪╣ ┘à┘╪╕┘à ╪د┘┘à╪╣╪▒╪╢',
             'Opening chat with exhibition organizer')),
         backgroundColor: accent,
       ),
     );
   }
 
-  // ── Ticket with QR Code ────────────────────────────────────────────
+  // ظ¤ظ¤ Ticket with QR Code ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   void _showTicketDialog() {
     // Build QR data from registration and exhibition
     final reg = widget.registration;
@@ -1735,7 +1732,7 @@ class _CraftsmanExhibitionDetailScreenState
         backgroundColor: surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
-          t('تذكرة الدخول', 'Entry Ticket'),
+          t('╪ز╪░┘â╪▒╪ر ╪د┘╪»╪«┘ê┘', 'Entry Ticket'),
           style: TextStyle(color: text, fontWeight: FontWeight.bold),
         ),
         content: Column(
@@ -1777,7 +1774,7 @@ class _CraftsmanExhibitionDetailScreenState
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    t('كشك: $_assignedBoothId', 'Booth: $_assignedBoothId'),
+                    t('┘â╪┤┘â: $_assignedBoothId', 'Booth: $_assignedBoothId'),
                     style:
                         TextStyle(color: accent, fontWeight: FontWeight.bold),
                   ),
@@ -1794,14 +1791,14 @@ class _CraftsmanExhibitionDetailScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(t('إغلاق', 'Close'), style: TextStyle(color: dim)),
+            child: Text(t('╪ح╪║┘╪د┘é', 'Close'), style: TextStyle(color: dim)),
           ),
         ],
       ),
     );
   }
 
-  // ── Build ──────────────────────────────────────────────────────────
+  // ظ¤ظ¤ Build ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   @override
   Widget build(BuildContext context) {
     final ex = widget.exhibition;
@@ -1813,7 +1810,7 @@ class _CraftsmanExhibitionDetailScreenState
         ex['gradient'] as List<Color>? ?? [Colors.blue, Colors.green];
     final description = ex['description'] ??
         t(
-          'معرض حرفي يجمع نخبة من الحرفيين المبدعين.',
+          '┘à╪╣╪▒╪╢ ╪ص╪▒┘┘è ┘è╪ش┘à╪╣ ┘╪«╪ذ╪ر ┘à┘ ╪د┘╪ص╪▒┘┘è┘è┘ ╪د┘┘à╪ذ╪»╪╣┘è┘.',
           'A craft exhibition gathering the finest creative artisans.',
         );
 
@@ -1872,7 +1869,7 @@ class _CraftsmanExhibitionDetailScreenState
                       Text(
                         _registrationStatus != null
                             ? getStatusLabel(_registrationStatus!)
-                            : t('غير مسجل', 'Not Registered'),
+                            : t('╪║┘è╪▒ ┘à╪│╪ش┘', 'Not Registered'),
                         style: TextStyle(
                           color: getStatusColor(_registrationStatus ?? 'none'),
                           fontWeight: FontWeight.bold,
@@ -1950,7 +1947,7 @@ class _CraftsmanExhibitionDetailScreenState
                     ),
                     const SizedBox(height: 20),
 
-                    // ── Booth Information ──────────────────────────────
+                    // ظ¤ظ¤ Booth Information ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
                     if (_assignedBoothId != null)
                       Container(
                         padding: const EdgeInsets.all(16),
@@ -1972,7 +1969,7 @@ class _CraftsmanExhibitionDetailScreenState
                                 Icon(Icons.storefront_outlined, color: accent),
                                 const SizedBox(width: 8),
                                 Text(
-                                  t('كشكي', 'My Booth'),
+                                  t('┘â╪┤┘â┘è', 'My Booth'),
                                   style: GoogleFonts.cairo(
                                     color: text,
                                     fontWeight: FontWeight.bold,
@@ -1989,7 +1986,7 @@ class _CraftsmanExhibitionDetailScreenState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      t('رقم الكشك', 'Booth Number'),
+                                      t('╪▒┘é┘à ╪د┘┘â╪┤┘â', 'Booth Number'),
                                       style:
                                           TextStyle(color: dim, fontSize: 12),
                                     ),
@@ -2008,7 +2005,7 @@ class _CraftsmanExhibitionDetailScreenState
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      t('السعر', 'Price'),
+                                      t('╪د┘╪│╪╣╪▒', 'Price'),
                                       style:
                                           TextStyle(color: dim, fontSize: 12),
                                     ),
@@ -2039,8 +2036,8 @@ class _CraftsmanExhibitionDetailScreenState
                                 const SizedBox(width: 8),
                                 Text(
                                   _hasPaid
-                                      ? t('تم الدفع', 'Paid')
-                                      : t('لم يتم الدفع بعد', 'Not yet paid'),
+                                      ? t('╪ز┘à ╪د┘╪»┘╪╣', 'Paid')
+                                      : t('┘┘à ┘è╪ز┘à ╪د┘╪»┘╪╣ ╪ذ╪╣╪»', 'Not yet paid'),
                                   style: TextStyle(
                                     color:
                                         _hasPaid ? Colors.green : Colors.orange,
@@ -2054,12 +2051,12 @@ class _CraftsmanExhibitionDetailScreenState
                       ),
                     const SizedBox(height: 20),
 
-                    // ── Participants ──────────────────────────────────
+                    // ظ¤ظ¤ Participants ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          t('الحرفيون المشاركون', 'Participating Artisans'),
+                          t('╪د┘╪ص╪▒┘┘è┘ê┘ ╪د┘┘à╪┤╪د╪▒┘â┘ê┘', 'Participating Artisans'),
                           style: GoogleFonts.cairo(
                             color: text,
                             fontSize: 16,
@@ -2107,7 +2104,7 @@ class _CraftsmanExhibitionDetailScreenState
                     ),
                     const SizedBox(height: 20),
 
-                    // ── AI Trust Score ────────────────────────────────
+                    // ظ¤ظ¤ AI Trust Score ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -2160,7 +2157,7 @@ class _CraftsmanExhibitionDetailScreenState
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  t('ثقة المعرض (AI)',
+                                  t('╪س┘é╪ر ╪د┘┘à╪╣╪▒╪╢ (AI)',
                                       'Exhibition Trust Score'),
                                   style: TextStyle(
                                     color: text,
@@ -2175,7 +2172,7 @@ class _CraftsmanExhibitionDetailScreenState
                                         color: Colors.greenAccent, size: 16),
                                     const SizedBox(width: 6),
                                     Text(
-                                      t('الموقع محقق', 'Location Verified'),
+                                      t('╪د┘┘à┘ê┘é╪╣ ┘à╪ص┘é┘é', 'Location Verified'),
                                       style:
                                           TextStyle(color: dim, fontSize: 12),
                                     ),
@@ -2188,7 +2185,7 @@ class _CraftsmanExhibitionDetailScreenState
                                         color: Colors.greenAccent, size: 16),
                                     const SizedBox(width: 6),
                                     Text(
-                                      t('تواريخ منطقية', 'Dates Valid'),
+                                      t('╪ز┘ê╪د╪▒┘è╪« ┘à┘╪╖┘é┘è╪ر', 'Dates Valid'),
                                       style:
                                           TextStyle(color: dim, fontSize: 12),
                                     ),
@@ -2201,7 +2198,7 @@ class _CraftsmanExhibitionDetailScreenState
                                         color: Colors.amber, size: 16),
                                     const SizedBox(width: 6),
                                     Text(
-                                      t('منظم جديد', 'New Organizer'),
+                                      t('┘à┘╪╕┘à ╪ش╪»┘è╪»', 'New Organizer'),
                                       style:
                                           TextStyle(color: dim, fontSize: 12),
                                     ),
@@ -2215,7 +2212,7 @@ class _CraftsmanExhibitionDetailScreenState
                     ),
                     const SizedBox(height: 20),
 
-                    // ── Actions ──────────────────────────────────────
+                    // ظ¤ظ¤ Actions ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
                     if (_registrationStatus == 'invited') _buildInviteActions(),
                     if (_registrationStatus == 'confirmed' && !_reportedAbsence)
                       _buildConfirmedActions(),
@@ -2234,7 +2231,7 @@ class _CraftsmanExhibitionDetailScreenState
     );
   }
 
-  // ── Sub-widgets ────────────────────────────────────────────────────
+  // ظ¤ظ¤ Sub-widgets ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
 
   Widget _buildStatusCard() {
     String status = _registrationStatus ?? 'none';
@@ -2245,27 +2242,27 @@ class _CraftsmanExhibitionDetailScreenState
     String subtitle = '';
     if (status == 'confirmed') {
       subtitle = t(
-        'تم تأكيد مشاركتك في المعرض. كشكك محجوز.',
+        '╪ز┘à ╪ز╪ث┘â┘è╪» ┘à╪┤╪د╪▒┘â╪ز┘â ┘┘è ╪د┘┘à╪╣╪▒╪╢. ┘â╪┤┘â┘â ┘à╪ص╪ش┘ê╪▓.',
         'Your participation is confirmed. Your booth is reserved.',
       );
     } else if (status == 'standby') {
       subtitle = t(
-        'أنت في قائمة الاحتياط برقم #$_standbyRank',
+        '╪ث┘╪ز ┘┘è ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪▒┘é┘à #$_standbyRank',
         'You are on standby list at rank #$_standbyRank',
       );
     } else if (status == 'invited') {
       subtitle = t(
-        'تلقيت دعوة للمشاركة. يرجى قبول أو رفض الدعوة.',
+        '╪ز┘┘é┘è╪ز ╪»╪╣┘ê╪ر ┘┘┘à╪┤╪د╪▒┘â╪ر. ┘è╪▒╪ش┘ë ┘é╪ذ┘ê┘ ╪ث┘ê ╪▒┘╪╢ ╪د┘╪»╪╣┘ê╪ر.',
         'You have received an invitation. Please accept or decline.',
       );
     } else if (status == 'pending') {
       subtitle = t(
-        'تم استلام طلبك، بانتظار موافقة المنظم.',
+        '╪ز┘à ╪د╪│╪ز┘╪د┘à ╪╖┘╪ذ┘â╪î ╪ذ╪د┘╪ز╪╕╪د╪▒ ┘à┘ê╪د┘┘é╪ر ╪د┘┘à┘╪╕┘à.',
         'Your request is pending organizer approval.',
       );
     } else {
       subtitle = t(
-        'لم تسجل في هذا المعرض بعد.',
+        '┘┘à ╪ز╪│╪ش┘ ┘┘è ┘ç╪░╪د ╪د┘┘à╪╣╪▒╪╢ ╪ذ╪╣╪».',
         'You are not registered for this exhibition.',
       );
     }
@@ -2323,7 +2320,7 @@ class _CraftsmanExhibitionDetailScreenState
                 onPressed: () => _handleInviteResponse(false),
                 icon: Icon(Icons.close, color: Colors.red),
                 label: Text(
-                  t('رفض', 'Decline'),
+                  t('╪▒┘╪╢', 'Decline'),
                   style:
                       TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
                 ),
@@ -2343,7 +2340,7 @@ class _CraftsmanExhibitionDetailScreenState
                 onPressed: () => _handleInviteResponse(true),
                 icon: const Icon(Icons.check, color: Colors.black),
                 label: Text(
-                  t('قبول الدعوة', 'Accept Invite'),
+                  t('┘é╪ذ┘ê┘ ╪د┘╪»╪╣┘ê╪ر', 'Accept Invite'),
                   style: TextStyle(
                       color: Colors.black, fontWeight: FontWeight.bold),
                 ),
@@ -2363,7 +2360,7 @@ class _CraftsmanExhibitionDetailScreenState
           onPressed: _contactOwner,
           icon: Icon(Icons.chat_outlined, color: accent),
           label: Text(
-            t('تواصل مع المنظم', 'Contact Organizer'),
+            t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
             style: TextStyle(color: accent),
           ),
           style: OutlinedButton.styleFrom(
@@ -2388,7 +2385,7 @@ class _CraftsmanExhibitionDetailScreenState
                 onPressed: _showAbsenceDialog,
                 icon: Icon(Icons.event_busy, color: Colors.redAccent),
                 label: Text(
-                  t('الاعتذار عن الحضور', 'Report Absence'),
+                  t('╪د┘╪د╪╣╪ز╪░╪د╪▒ ╪╣┘ ╪د┘╪ص╪╢┘ê╪▒', 'Report Absence'),
                   style: TextStyle(
                       color: Colors.redAccent, fontWeight: FontWeight.bold),
                 ),
@@ -2407,7 +2404,7 @@ class _CraftsmanExhibitionDetailScreenState
                 onPressed: _showTicketDialog,
                 icon: Icon(Icons.qr_code, color: Colors.black),
                 label: Text(
-                  t('تذكرة الدخول', 'Entry Ticket'),
+                  t('╪ز╪░┘â╪▒╪ر ╪د┘╪»╪«┘ê┘', 'Entry Ticket'),
                   style: TextStyle(
                       color: Colors.black, fontWeight: FontWeight.bold),
                 ),
@@ -2427,7 +2424,7 @@ class _CraftsmanExhibitionDetailScreenState
           onPressed: _contactOwner,
           icon: Icon(Icons.chat_outlined, color: accent),
           label: Text(
-            t('تواصل مع المنظم', 'Contact Organizer'),
+            t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
             style: TextStyle(color: accent),
           ),
           style: OutlinedButton.styleFrom(
@@ -2459,7 +2456,7 @@ class _CraftsmanExhibitionDetailScreenState
               Expanded(
                 child: Text(
                   t(
-                    'أنت في قائمة الاحتياط برقم $_standbyRank. إذا أخل أحد الحرفيين المؤكدين بالتزامه، سيتم ترقيتك تلقائياً وفقاً لتصنيف الذكاء الاصطناعي.',
+                    '╪ث┘╪ز ┘┘è ┘é╪د╪خ┘à╪ر ╪د┘╪د╪ص╪ز┘è╪د╪╖ ╪ذ╪▒┘é┘à $_standbyRank. ╪ح╪░╪د ╪ث╪«┘ ╪ث╪ص╪» ╪د┘╪ص╪▒┘┘è┘è┘ ╪د┘┘à╪ج┘â╪»┘è┘ ╪ذ╪د┘╪ز╪▓╪د┘à┘ç╪î ╪│┘è╪ز┘à ╪ز╪▒┘é┘è╪ز┘â ╪ز┘┘é╪د╪خ┘è╪د┘ï ┘ê┘┘é╪د┘ï ┘╪ز╪╡┘┘è┘ ╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è.',
                     'You are on the standby list at rank $_standbyRank. If a confirmed artisan cancels, you will be promoted automatically based on AI ranking.',
                   ),
                   style: TextStyle(color: dim, fontSize: 13),
@@ -2473,7 +2470,7 @@ class _CraftsmanExhibitionDetailScreenState
           onPressed: _contactOwner,
           icon: Icon(Icons.chat_outlined, color: accent),
           label: Text(
-            t('تواصل مع المنظم', 'Contact Organizer'),
+            t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
             style: TextStyle(color: accent),
           ),
           style: OutlinedButton.styleFrom(
@@ -2516,7 +2513,7 @@ class _CraftsmanExhibitionDetailScreenState
             },
             icon: Icon(Icons.event_available, color: Colors.black),
             label: Text(
-              t('تسجيل الآن', 'Register Now'),
+              t('╪ز╪│╪ش┘è┘ ╪د┘╪ت┘', 'Register Now'),
               style:
                   TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
             ),
@@ -2533,7 +2530,7 @@ class _CraftsmanExhibitionDetailScreenState
           onPressed: _contactOwner,
           icon: Icon(Icons.chat_outlined, color: accent),
           label: Text(
-            t('تواصل مع المنظم', 'Contact Organizer'),
+            t('╪ز┘ê╪د╪╡┘ ┘à╪╣ ╪د┘┘à┘╪╕┘à', 'Contact Organizer'),
             style: TextStyle(color: accent),
           ),
           style: OutlinedButton.styleFrom(

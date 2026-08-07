@@ -113,7 +113,8 @@ class SessionService {
     await prefs.remove(_keyToken);
     await prefs.remove(_keyRoles);
     await prefs.remove(_keyIsVerified);
-    await prefs.remove(_keyHasSeenApproval);
+    // Note: _keyHasSeenApproval is intentionally NOT removed here,
+    // so the approval welcome dialog only shows once ever.
   }
 
   // ── Settings ──────────────────────────────────────────────────────────────
@@ -131,15 +132,21 @@ class SessionService {
     };
   }
 
-  // ── Approval Notification ──────────────────────────────────────────────────
-  static Future<bool> hasSeenApprovalDialog() async {
+  // ── Approval Notification ──────────────────────────────────────────────
+  static Future<bool> hasSeenApprovalDialog({String userId = ''}) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyHasSeenApproval) ?? false;
+    final key = userId.isNotEmpty
+        ? '${_keyHasSeenApproval}_$userId'
+        : _keyHasSeenApproval;
+    return prefs.getBool(key) ?? false;
   }
 
-  static Future<void> setHasSeenApprovalDialog() async {
+  static Future<void> setHasSeenApprovalDialog({String userId = ''}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyHasSeenApproval, true);
+    final key = userId.isNotEmpty
+        ? '${_keyHasSeenApproval}_$userId'
+        : _keyHasSeenApproval;
+    await prefs.setBool(key, true);
   }
 }
 // import 'dart:convert';

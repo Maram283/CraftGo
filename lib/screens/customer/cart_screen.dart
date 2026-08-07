@@ -36,6 +36,41 @@ class CartItem {
   });
 }
 
+class RecommendedProduct {
+  final String id;
+  final String titleAr;
+  final String titleEn;
+  final String craftsmanName;
+  final double price;
+  final String? imageUrl;
+  final String category;
+  final String reason;
+
+  RecommendedProduct({
+    required this.id,
+    required this.titleAr,
+    required this.titleEn,
+    required this.craftsmanName,
+    required this.price,
+    required this.imageUrl,
+    required this.category,
+    required this.reason,
+  });
+
+  factory RecommendedProduct.fromJson(Map<String, dynamic> json) {
+    return RecommendedProduct(
+      id: json['id']?.toString() ?? '',
+      titleAr: (json['titleAr'] ?? json['title'] ?? '').toString(),
+      titleEn: (json['titleEn'] ?? json['title'] ?? '').toString(),
+      craftsmanName: (json['craftsmanName'] ?? json['Craftsman']?['name'] ?? json['artisan'] ?? '').toString(),
+      price: (json['price'] as num?)?.toDouble() ?? double.tryParse(json['price']?.toString() ?? '') ?? 0.0,
+      imageUrl: json['imageUrl']?.toString(),
+      category: (json['category'] ?? '').toString(),
+      reason: (json['reason'] ?? json['recommendationReason'] ?? '').toString(),
+    );
+  }
+}
+
 class CartScreen extends StatefulWidget {
   final bool isArabic;
   final bool isDarkMode;
@@ -59,6 +94,11 @@ class _CartScreenState extends State<CartScreen> {
   bool _hasError = false;
   bool _isUpdating = false;
 
+  List<RecommendedProduct> _recommendations = [];
+  bool _isRecommendationsLoading = false;
+  bool _recommendationsAreBestSellers = false;
+  String? _recommendationsError;
+
   @override
   void initState() {
     super.initState();
@@ -74,14 +114,19 @@ class _CartScreenState extends State<CartScreen> {
       _isLoading = true;
       _hasError = false;
     });
+
     try {
       final response = await ApiService.get('/interactions');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final interactions = data is List ? data : (data['interactions'] ?? data['data'] ?? []) as List;
-        
-        final cartInteractions = interactions.where((i) => i['type'] == 'cart' || i['interactionType'] == 'cart').toList();
-        
+        final interactions = data is List
+            ? data
+            : (data['interactions'] ?? data['data'] ?? []) as List;
+
+        final cartInteractions = interactions
+            .where((i) => i['type'] == 'cart' || i['interactionType'] == 'cart')
+            .toList();
+
         _items = cartInteractions.map((item) {
           final p = item['Product'] ?? item;
           final craftsman = p['Craftsman'] ?? {};
@@ -93,20 +138,86 @@ class _CartScreenState extends State<CartScreen> {
             craftsmanAr: craftsman['name'] ?? p['artisan'] ?? '',
             craftsmanEn: craftsman['name'] ?? p['artisan'] ?? '',
             craftsmanId: p['craftsmanId'] ?? craftsman['id'] ?? '',
-            price: (p['price'] as num?)?.toDouble() ?? 0.0,
+            price: (p['price'] as num?)?.toDouble() ?? double.tryParse(p['price']?.toString() ?? '') ?? 0.0,
             imagePath: p['imageUrl'] as String?,
             quantity: item['quantity'] as int? ?? 1,
           );
         }).toList();
+
+        await _fetchRecommendations();
       } else {
-        setState(() => _hasError = true);
+        if (mounted) setState(() => _hasError = true);
       }
     } catch (e) {
       debugPrint('Error fetching cart: $e');
-      setState(() => _hasError = true);
+      if (mounted) setState(() => _hasError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _fetchRecommendations() async {
+    if (!mounted) return;
+    setState(() {
+      _isRecommendationsLoading = true;
+      _recommendationsError = null;
+    });
+
+    try {
+      final response = await ApiService.post(
+        '/ai/cart-recommendations',
+        body: {
+          'cartProductIds': _items.map((item) => item.id).toList(),
+          'language': widget.isArabic ? 'ar' : 'en',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final rawRecommendations = data is Map<String, dynamic> ? data['recommendations'] : null;
+        final parsed = rawRecommendations is List
+            ? rawRecommendations
+            .whereType<Map>()
+            .map((item) => RecommendedProduct.fromJson(Map<String, dynamic>.from(item)))
+            .where((item) => item.id.isNotEmpty)
+            .toList()
+            : <RecommendedProduct>[];
+
+        if (mounted) {
+          setState(() {
+            _recommendations = parsed.where((rec) => !_items.any((cartItem) => cartItem.id == rec.id)).toList();
+            _recommendationsAreBestSellers = data is Map<String, dynamic> &&
+                (data['mode'] == 'best_sellers' || data['type'] == 'best_sellers');
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _recommendations = [];
+            _recommendationsError = 'Recommendations unavailable (${response.statusCode})';
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching recommendations: $e');
+      if (mounted) {
+        setState(() {
+          _recommendations = [];
+          _recommendationsError = 'Recommendations unavailable';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isRecommendationsLoading = false);
+    }
+  }
+
+  String _imageUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '';
+    final value = raw.trim();
+    if (value.startsWith('http://') || value.startsWith('https://')) return value;
+    final apiRoot = ApiService.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+    if (value.startsWith('/')) return '$apiRoot$value';
+    return '$apiRoot/$value';
   }
 
   // Theme colors
@@ -163,7 +274,10 @@ class _CartScreenState extends State<CartScreen> {
     try {
       final response = await ApiService.delete('/interactions/${item.interactionId}');
       if (response.statusCode == 200) {
-        if (mounted) setState(() => _items.remove(item));
+        if (mounted) {
+          setState(() => _items.remove(item));
+          await _fetchRecommendations();
+        }
       } else {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل الحذف', 'Delete failed'))));
       }
@@ -201,6 +315,7 @@ class _CartScreenState extends State<CartScreen> {
                     setState(() => _isUpdating = false);
                     if (success) {
                       setState(() => _items.clear());
+                      await _fetchRecommendations();
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل إفراغ السلة', 'Failed to clear cart'))));
                     }
@@ -213,11 +328,11 @@ class _CartScreenState extends State<CartScreen> {
               ),
           ],
         ),
-        body: _isLoading 
+        body: _isLoading
             ? Center(child: CircularProgressIndicator(color: accent))
             : _hasError
-                ? _buildErrorState()
-                : (_items.isEmpty ? _buildEmptyState() : _buildCartList()),
+            ? _buildErrorState()
+            : (_items.isEmpty ? _buildEmptyState() : _buildCartList()),
         bottomNavigationBar: (_isLoading || _hasError || _items.isEmpty) ? null : _buildBottomSummary(),
       ),
     );
@@ -254,10 +369,12 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      physics: const BouncingScrollPhysics(),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const SizedBox(height: 40),
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
@@ -274,9 +391,10 @@ class _CartScreenState extends State<CartScreen> {
           const SizedBox(height: 8),
           Text(
             t('تصفح منتجات حرفيينا وأضف ما يعجبك', 'Browse our craftsmen products and add some items'),
+            textAlign: TextAlign.center,
             style: GoogleFonts.cairo(color: dim, fontSize: 14),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
@@ -289,10 +407,13 @@ class _CartScreenState extends State<CartScreen> {
               style: GoogleFonts.cairo(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ),
+          const SizedBox(height: 28),
+          _buildRecommendationsSection(showBestSellerTitle: true),
         ],
       ),
     );
   }
+
 
   Widget _buildCartList() {
     return ListView.builder(
@@ -328,10 +449,10 @@ class _CartScreenState extends State<CartScreen> {
                 clipBehavior: Clip.hardEdge,
                 child: item.imagePath != null && item.imagePath!.isNotEmpty
                     ? Image.network(
-                        item.imagePath!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Icon(Icons.broken_image, color: accent, size: 32),
-                      )
+                  item.imagePath!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Icon(Icons.broken_image, color: accent, size: 32),
+                )
                     : Icon(Icons.shopping_bag_outlined, color: accent, size: 32),
               ),
               const SizedBox(width: 16),
@@ -436,23 +557,23 @@ class _CartScreenState extends State<CartScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (isRecommended) ...
-                        [
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFD4A017).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.4)),
-                              ),
-                              child: Text(
-                                t('مدفوعاتك محمية حتى تتم الخدمة', 'Your payment protected until service is done'),
-                                style: GoogleFonts.cairo(color: const Color(0xFFD4A017), fontSize: 11, fontWeight: FontWeight.w600),
-                              ),
+                      [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFD4A017).withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.4)),
+                            ),
+                            child: Text(
+                              t('مدفوعاتك محمية حتى تتم الخدمة', 'Your payment protected until service is done'),
+                              style: GoogleFonts.cairo(color: const Color(0xFFD4A017), fontSize: 11, fontWeight: FontWeight.w600),
                             ),
                           ),
-                        ],
+                        ),
+                      ],
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(m['icon'] as IconData, color: isSel ? accent : dim),
@@ -484,7 +605,7 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<void> _showSuccessOrder() async {
     if (_items.isEmpty) return;
-    
+
     setState(() => _isCheckingOut = true);
 
     try {
@@ -495,7 +616,7 @@ class _CartScreenState extends State<CartScreen> {
       }).toList();
 
       final responseData = await CustomerService.checkout(orderItems, _deliveryAddress, _paymentMethod);
-      
+
       if (responseData != null && responseData['success'] == true) {
         final List<Map<String, dynamic>> orders = List<Map<String, dynamic>>.from(responseData['orders'] ?? []);
 
@@ -619,49 +740,9 @@ class _CartScreenState extends State<CartScreen> {
             ),
             const SizedBox(height: 16),
 
-            // AI Smart Bundling Section
-            Container(
-              margin: const EdgeInsets.only(bottom: 20),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.purpleAccent.withValues(alpha: 0.08),
-                    const Color(0xFFD4A017).withValues(alpha: 0.05),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.purpleAccent.withValues(alpha: 0.3)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.auto_awesome, color: Colors.purpleAccent, size: 16),
-                      const SizedBox(width: 6),
-                      Text(
-                        t('🤖 الذكاء الاصطناعي يقترح لإكمال طلبك', '🤖 AI suggests to complete your order'),
-                        style: GoogleFonts.cairo(color: Colors.purpleAccent, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 130,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      children: [
-                        _buildAiBundleCard(Icons.watch_outlined, t('خاتم فضي', 'Silver Ring'), '35 JD', t('يكمل إطلالتك ✨', 'Completes your look ✨')),
-                        _buildAiBundleCard(Icons.checkroom_outlined, t('وشاح صوف', 'Wool Scarf'), '22 JD', t('منتج مشابه 🔥', 'Similar item 🔥')),
-                        _buildAiBundleCard(Icons.local_cafe_outlined, t('طقم شاي', 'Tea Set'), '48 JD', t('الأكثر شراءً معه', 'Bought together')),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // Real AI recommendations from backend
+            _buildRecommendationsSection(),
+            const SizedBox(height: 4),
 
             // Promo Code
             Row(
@@ -741,11 +822,11 @@ class _CartScreenState extends State<CartScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   elevation: 0,
                 ),
-                child: _isCheckingOut 
-                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
-                  : Text(
-                      t('إتمام الشراء', 'Checkout'),
-                      style: GoogleFonts.cairo(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
+                child: _isCheckingOut
+                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                    : Text(
+                  t('إتمام الشراء', 'Checkout'),
+                  style: GoogleFonts.cairo(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -755,99 +836,225 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _buildAiBundleCard(IconData icon, String name, String price, String reason) {
-    final bool isDarkMode = widget.isDarkMode;
-    final surfaceColor = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-    final borderColor = isDarkMode ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08);
-    final textColor = isDarkMode ? Colors.white : Colors.black87;
-    bool added = false;
+  Widget _buildRecommendationsSection({bool showBestSellerTitle = false}) {
+    final title = showBestSellerTitle || _recommendationsAreBestSellers
+        ? t('🔥 الأكثر مبيعًا', '🔥 Best Sellers')
+        : t('🤖 الذكاء الاصطناعي يقترح لإكمال طلبك', '🤖 AI suggests to complete your order');
 
-    return StatefulBuilder(
-      builder: (context, setCardState) {
-        return GestureDetector(
-          onTap: () {
-            if (!added) {
-              setCardState(() => added = true);
-              // Add a new item to the cart list
-              setState(() {
-                _items.add(CartItem(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  interactionId: '-1',
-                  titleAr: name,
-                  titleEn: name,
-                  craftsmanAr: widget.isArabic ? 'مقترح من AI' : 'AI Suggested',
-                  craftsmanEn: 'AI Suggested',
-                  craftsmanId: '-1',
-                  price: double.tryParse(price.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0,
-                  imagePath: '',
-                  quantity: 1,
-                ));
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    widget.isArabic ? '✅ تمت إضافة "$name" إلى سلتك!' : '✅ "$name" added to your cart!',
-                    style: GoogleFonts.cairo(),
-                  ),
-                  backgroundColor: const Color(0xFFD4A017),
-                  duration: const Duration(seconds: 2),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              );
-            }
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            width: 120,
-            margin: const EdgeInsets.only(left: 10),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: added ? const Color(0xFFD4A017).withValues(alpha: 0.15) : surfaceColor,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: added ? const Color(0xFFD4A017) : borderColor,
-                width: added ? 1.5 : 1,
+    if (_isRecommendationsLoading) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.purpleAccent.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.purpleAccent)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                t('جاري تجهيز اقتراحات مناسبة...', 'Finding suitable recommendations...'),
+                style: GoogleFonts.cairo(color: dim, fontSize: 12),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      width: 32, height: 32,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD4A017).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(icon, color: const Color(0xFFD4A017), size: 18),
-                    ),
-                    Container(
-                      width: 22, height: 22,
-                      decoration: BoxDecoration(
-                        color: added ? Colors.green : const Color(0xFFD4A017),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        added ? Icons.check : Icons.add,
-                        color: Colors.white,
-                        size: 14,
-                      ),
-                    ),
-                  ],
+          ],
+        ),
+      );
+    }
+
+    if (_recommendations.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.auto_awesome_outlined, color: Colors.purpleAccent.withValues(alpha: 0.7)),
+            const SizedBox(height: 8),
+            Text(
+              _recommendationsError != null
+                  ? t('اقتراحات الذكاء الاصطناعي غير متاحة حالياً', 'AI recommendations are unavailable right now')
+                  : t('لا توجد اقتراحات متاحة حالياً', 'No recommendations available yet'),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.cairo(color: dim, fontSize: 12),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [
+          Colors.purpleAccent.withValues(alpha: 0.08),
+          const Color(0xFFD4A017).withValues(alpha: 0.05),
+        ]),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.purpleAccent.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                showBestSellerTitle || _recommendationsAreBestSellers
+                    ? Icons.local_fire_department_outlined
+                    : Icons.auto_awesome,
+                color: showBestSellerTitle || _recommendationsAreBestSellers
+                    ? const Color(0xFFD4A017)
+                    : Colors.purpleAccent,
+                size: 17,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.cairo(
+                    color: showBestSellerTitle || _recommendationsAreBestSellers
+                        ? const Color(0xFFD4A017)
+                        : Colors.purpleAccent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Text(name, style: GoogleFonts.cairo(color: textColor, fontSize: 11, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(price, style: GoogleFonts.cairo(color: const Color(0xFFD4A017), fontSize: 11, fontWeight: FontWeight.bold)),
-                Text(reason, style: GoogleFonts.cairo(color: Colors.purpleAccent, fontSize: 9), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 156,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _recommendations.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) => _buildRecommendationCard(_recommendations[index]),
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
+
+  Widget _buildRecommendationCard(RecommendedProduct product) {
+    final localizedName = widget.isArabic ? product.titleAr : product.titleEn;
+    final displayName = localizedName.trim().isEmpty
+        ? (product.titleEn.trim().isNotEmpty ? product.titleEn : product.titleAr)
+        : localizedName;
+    final image = _imageUrl(product.imageUrl);
+
+    return Container(
+      width: 132,
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 66,
+              width: double.infinity,
+              color: bg,
+              child: image.isNotEmpty
+                  ? Image.network(
+                image,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(Icons.broken_image_outlined, color: dim),
+              )
+                  : Icon(Icons.shopping_bag_outlined, color: accent),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.cairo(color: text, fontSize: 11, fontWeight: FontWeight.bold),
+          ),
+          Text(
+            '${product.price.toStringAsFixed(product.price % 1 == 0 ? 0 : 2)} JD',
+            style: GoogleFonts.cairo(color: const Color(0xFFD4A017), fontSize: 10.5, fontWeight: FontWeight.bold),
+          ),
+          if (!_recommendationsAreBestSellers && product.reason.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              product.reason,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.cairo(color: dim, fontSize: 9),
+            ),
+          ],
+          const Spacer(),
+          InkWell(
+            onTap: () => _addRecommendedProduct(product),
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD4A017),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.add, color: Colors.black, size: 18),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addRecommendedProduct(RecommendedProduct product) async {
+    if (_isUpdating || product.id.isEmpty) return;
+    setState(() => _isUpdating = true);
+
+    try {
+      final success = await CustomerService.addToCart(product.id);
+      if (!mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.isArabic
+                  ? '✅ تمت إضافة "${product.titleAr}" إلى السلة'
+                  : '✅ "${product.titleEn}" added to your cart',
+              style: GoogleFonts.cairo(),
+            ),
+            backgroundColor: const Color(0xFF4CAF50),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        await _fetchCart();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('تعذر إضافة المنتج إلى السلة', 'Could not add product to cart'))),
+        );
+      }
+    } catch (e) {
+      debugPrint('Add recommended product error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('حدث خطأ أثناء إضافة المنتج', 'Error adding product to cart'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
+    }
+  }
+
 }

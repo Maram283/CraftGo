@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -110,7 +110,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                       children: [
                         _topBarButton(
                           icon: Icons.language,
-                          label: isArabic ? "EN" : "عربي",
+                          label: isArabic ? "EN" : "ط¹ط±ط¨ظٹ",
                           onTap: toggleLanguage,
                         ),
                         const SizedBox(width: 10),
@@ -145,7 +145,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               const SizedBox(height: 20),
-                              // Header Icon — Hero shared element from category card
+                              // Header Icon â€” Hero shared element from category card
                               Hero(
                                 tag: widget.heroTag,
                                 child: Container(
@@ -176,7 +176,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
 
                               // Title
                               Text(
-                                isArabic ? "تسجيل الدخول" : "Login",
+                                isArabic ? "طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„" : "Login",
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.arefRuqaa(
                                   color: primaryTextColor,
@@ -197,7 +197,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                 ),
                                 child: Text(
                                   isArabic
-                                    ? 'للانضمام كحرفي في مجال ${widget.selectedCategory['titleAr'] ?? ''}'
+                                    ? 'ظ„ظ„ط§ظ†ط¶ظ…ط§ظ… ظƒط­ط±ظپظٹ ظپظٹ ظ…ط¬ط§ظ„ ${widget.selectedCategory['titleAr'] ?? ''}'
                                     : 'To join as a craftsman in ${widget.selectedCategory['titleEn'] ?? ''}',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -213,14 +213,14 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                               // Fields
                               _buildTextField(
                                 label: isArabic
-                                    ? "البريد الإلكتروني أو رقم الهاتف"
+                                    ? "ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ ط£ظˆ ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ"
                                     : "Email or Phone",
                                 icon: Icons.person_outline,
                                 controller: _emailController,
                               ),
                               const SizedBox(height: 20),
                               _buildTextField(
-                                label: isArabic ? "كلمة المرور" : "Password",
+                                label: isArabic ? "ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±" : "Password",
                                 icon: Icons.lock_outline,
                                 isPassword: true,
                                 controller: _passwordController,
@@ -236,7 +236,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                   onPressed: () {},
                                   child: Text(
                                     isArabic
-                                        ? "نسيت كلمة المرور؟"
+                                        ? "ظ†ط³ظٹطھ ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±طں"
                                         : "Forgot Password?",
                                     style: const TextStyle(
                                       color: Color(0xFFD4A017),
@@ -303,10 +303,10 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                             if (!mounted) return;
 
                                             final roles = List<String>.from(result['roles'] ?? ['customer']);
-                                            // 🔍 DEBUG: طباعة الـ roles الراجعة من الباك-إند
-                                            debugPrint('🔍 [CraftsmanLogin] result keys: ${result.keys.toList()}');
-                                            debugPrint('🔍 [CraftsmanLogin] roles from backend: $roles');
-                                            debugPrint('🔍 [CraftsmanLogin] raw result[roles]: ${result['roles']}');
+                                            // ًں”چ DEBUG: ط·ط¨ط§ط¹ط© ط§ظ„ظ€ roles ط§ظ„ط±ط§ط¬ط¹ط© ظ…ظ† ط§ظ„ط¨ط§ظƒ-ط¥ظ†ط¯
+                                            debugPrint('ًں”چ [CraftsmanLogin] result keys: ${result.keys.toList()}');
+                                            debugPrint('ًں”چ [CraftsmanLogin] roles from backend: $roles');
+                                            debugPrint('ًں”چ [CraftsmanLogin] raw result[roles]: ${result['roles']}');
                                             final isVerified = result['isVerified'] == true;
                                             appState.setAuth(
                                               userId: result['id']?.toString() ?? '',
@@ -316,7 +316,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                               isVerified: isVerified,
                                             );
 
-                                            // ── هذه شاشة حرفيين — نُفعّل دائماً role artisan ──
+                                            // â”€â”€ ظ‡ط°ظ‡ ط´ط§ط´ط© ط­ط±ظپظٹظٹظ† â€” ظ†ظڈظپط¹ظ‘ظ„ ط¯ط§ط¦ظ…ط§ظ‹ role artisan â”€â”€
                                             if (roles.contains('artisan')) {
                                               appState.setActiveRole('artisan');
                                               nav.pushAndRemoveUntil(
@@ -326,11 +326,11 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                                 (route) => false,
                                               );
                                             } else {
-                                              // الحساب غير مسجل كحرفي
+                                              // ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ
                                               messenger.showSnackBar(
                                                 SnackBar(
                                                   content: Text(isArabic
-                                                      ? 'هذا الحساب غير مسجل كحرفي. يرجى إنشاء حساب حرفي جديد.'
+                                                      ? 'ظ‡ط°ط§ ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ. ظٹط±ط¬ظ‰ ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط­ط±ظپظٹ ط¬ط¯ظٹط¯.'
                                                       : 'This account is not registered as an artisan.'),
                                                   backgroundColor: Colors.red,
                                                 ),
@@ -340,7 +340,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                             messenger.showSnackBar(
                                               SnackBar(
                                                 content: Text(isArabic
-                                                    ? 'فشلت العملية، تأكد من البيانات'
+                                                    ? 'ظپط´ظ„طھ ط§ظ„ط¹ظ…ظ„ظٹط©طŒ طھط£ظƒط¯ ظ…ظ† ط§ظ„ط¨ظٹط§ظ†ط§طھ'
                                                     : 'Failed. Check your credentials.'),
                                                 backgroundColor: Colors.red,
                                               ),
@@ -357,7 +357,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                           ),
                                         )
                                       : Text(
-                                          isArabic ? "دخول" : "Login",
+                                          isArabic ? "ط¯ط®ظˆظ„" : "Login",
                                           style: TextStyle(
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
@@ -370,12 +370,12 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                               ),
                               const SizedBox(height: 24),
 
-                              // ── Register link ──────────────────────
+                              // â”€â”€ Register link â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    isArabic ? 'ليس لديك حساب؟ ' : 'No account? ',
+                                    isArabic ? 'ظ„ظٹط³ ظ„ط¯ظٹظƒ ط­ط³ط§ط¨طں ' : 'No account? ',
                                     style: TextStyle(
                                       color: secondaryTextColor,
                                       fontSize: 14,
@@ -397,7 +397,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                       );
                                     },
                                     child: Text(
-                                      isArabic ? 'إنشاء حساب جديد' : 'Create New Account',
+                                      isArabic ? 'ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط¬ط¯ظٹط¯' : 'Create New Account',
                                       style: const TextStyle(
                                         color: Color(0xFFD4A017),
                                         fontSize: 14,
@@ -491,3 +491,4 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
     );
   }
 }
+

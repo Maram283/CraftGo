@@ -437,18 +437,18 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
         itemCount: _productOrders.length,
         itemBuilder: (context, index) {
           final order = _productOrders[index];
-          final product = order['Product'] ?? {};
-          final customer = order['Customer'] ?? {};
+          // New API shape: { id, status, totalAmount, shippingAddress, customerName, items:[{productName, imageUrl, quantity, unitPrice}] }
+          final firstItem = (order['items'] as List?)?.isNotEmpty == true
+              ? (order['items'] as List).first as Map<String, dynamic>
+              : <String, dynamic>{};
           final orderId = order['id'].toString();
           final status = order['status'] ?? 'pending';
-          final totalPrice = order['totalPrice'] ?? 0;
-          final deliveryAddress = order['deliveryAddress'] ?? '';
+          final totalPrice = order['totalAmount'] ?? firstItem['unitPrice'] ?? 0;
+          final deliveryAddress = order['shippingAddress'] ?? '';
 
-          final productName = widget.isArabic
-              ? (product['titleAr'] ?? product['titleEn'] ?? '')
-              : (product['titleEn'] ?? product['titleAr'] ?? '');
-
-          final customerName = customer['name'] ?? '';
+          final productName = firstItem['productName'] ?? '—';
+          final productImage = firstItem['imageUrl'] ?? '';
+          final customerName = order['customerName'] ?? '';
 
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -462,35 +462,69 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        productName,
-                        style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusColor(status).withValues(alpha: 0.15),
+                    // Product image
+                    if (productImage.isNotEmpty)
+                      ClipRRect(
                         borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          productImage,
+                          width: 60, height: 60,
+                          fit: BoxFit.cover,
+                          errorBuilder: (c, e, s) => Container(
+                            width: 60, height: 60,
+                            decoration: BoxDecoration(color: gold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                            child: Icon(Icons.inventory_2_outlined, color: gold),
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 60, height: 60,
+                        decoration: BoxDecoration(color: gold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                        child: Icon(Icons.inventory_2_outlined, color: gold),
                       ),
-                      child: Text(
-                        statusText(status),
-                        style: TextStyle(color: statusColor(status), fontSize: 11, fontWeight: FontWeight.bold),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  productName,
+                                  style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 15),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: statusColor(status).withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  statusText(status),
+                                  style: TextStyle(color: statusColor(status), fontSize: 11, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${t('الزبون: ', 'Customer: ')}$customerName',
+                            style: TextStyle(color: dim, fontSize: 13),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${t('الزبون: ', 'Customer: ')}$customerName',
-                  style: TextStyle(color: dim, fontSize: 13),
-                ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Text(
                   '${t('العنوان: ', 'Address: ')}$deliveryAddress',
                   style: TextStyle(color: dim, fontSize: 12),

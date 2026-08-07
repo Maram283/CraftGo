@@ -133,10 +133,11 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   }
 
   Future<void> _checkApprovalNotification() async {
-    final hasSeen = await SessionService.hasSeenApprovalDialog();
+    final hasSeen = await SessionService.hasSeenApprovalDialog(userId: _craftsmanId);
     if (!hasSeen && mounted) {
-      _showApprovalSuccessDialog();
-      await SessionService.setHasSeenApprovalDialog();
+      // Save FIRST before showing — prevents showing again if widget rebuilds
+      await SessionService.setHasSeenApprovalDialog(userId: _craftsmanId);
+      if (mounted) _showApprovalSuccessDialog();
     }
   }
 

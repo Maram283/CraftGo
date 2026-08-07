@@ -50,7 +50,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
     try {
       final ordersRes = await ApiService.get('/orders/customer');
       if (ordersRes.statusCode == 200) {
-        _standardOrders = jsonDecode(ordersRes.body);
+        final body = jsonDecode(ordersRes.body);
+        // New API returns { success: true, orders: [...] }
+        if (body is Map && body['orders'] != null) {
+          _standardOrders = List<dynamic>.from(body['orders']);
+        } else if (body is List) {
+          _standardOrders = body;
+        } else {
+          _standardOrders = [];
+        }
       } else {
         setState(() => _hasError = true);
       }
@@ -488,17 +496,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       };
     } else {
       orderMap = item as Map<String, dynamic>;
-      
-      final p = orderMap['Product'] ?? {};
-      final nameAr = p['titleAr'] ?? p['nameAr'] ?? p['title'] ?? '—';
-      final nameEn = p['titleEn'] ?? p['nameEn'] ?? nameAr;
-      final price = (orderMap['totalAmount'] as num?)?.toDouble() ?? (p['price'] as num?)?.toDouble() ?? 0.0;
-      final artisan = orderMap['Craftsman']?['name'] ?? p['Craftsman']?['name'] ?? orderMap['artisan'] ?? '';
+      // New API shape: { id, status, totalAmount, items: [{productName, imageUrl, craftsmanName, quantity, unitPrice}] }
+      final firstItem = (orderMap['items'] as List?)?.isNotEmpty == true
+          ? (orderMap['items'] as List).first as Map<String, dynamic>
+          : <String, dynamic>{};
 
-      orderMap['nameAr'] = nameAr;
-      orderMap['nameEn'] = nameEn;
-      orderMap['price'] = price;
-      orderMap['artisan'] = artisan;
+      orderMap['nameAr'] = firstItem['productName'] ?? '—';
+      orderMap['nameEn'] = firstItem['productName'] ?? '—';
+      orderMap['price'] = (orderMap['totalAmount'] as num?)?.toDouble() ?? 0.0;
+      orderMap['artisan'] = firstItem['craftsmanName'] ?? '';
       orderMap['type'] = 'ready_made';
     }
 
@@ -605,7 +611,11 @@ class _RequestCard extends StatelessWidget {
   String get _imageUrl {
     if (item is CustomOrderRequest) return '';
     if (item is HireRequest) return '';
-    return item['Product']?['imageUrl'] ?? '';
+    // New API: items[0].imageUrl
+    final firstItem = (item['items'] as List?)?.isNotEmpty == true
+        ? (item['items'] as List).first as Map<String, dynamic>
+        : <String, dynamic>{};
+    return firstItem['imageUrl'] ?? item['Product']?['imageUrl'] ?? '';
   }
 
   String get _date {

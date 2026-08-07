@@ -132,11 +132,20 @@ class ProductsService {
     }
   }
 
-  // Get craftsman orders (standard product orders)
+  // Get craftsman orders (standard product orders) — uses /orders/artisan with token auth
   static Future<List<dynamic>> getCraftsmanOrders(String craftsmanId) async {
     try {
-      final response = await ApiService.get('/orders/craftsman/$craftsmanId');
-      if (response.statusCode == 200) return jsonDecode(response.body);
+      // /orders/artisan uses the JWT token to identify the artisan automatically
+      final response = await ApiService.get('/orders/artisan');
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        if (body is Map && body['orders'] != null) {
+          return List<dynamic>.from(body['orders']);
+        } else if (body is List) {
+          return body;
+        }
+        return [];
+      }
       return [];
     } catch (e) {
       return [];

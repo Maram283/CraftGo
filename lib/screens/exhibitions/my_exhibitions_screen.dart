@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
@@ -14,31 +14,31 @@ class MyExhibitionsScreen extends StatefulWidget {
 }
 
 class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
-  // ── Now a mutable list that lives in the state ────────────────────
+  // â”€â”€ Now a mutable list that lives in the state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   List<Map<String, dynamic>> _exhibitions = [];
 
   int _selectedTabIndex = 0;
   String _searchQuery = '';
   final bool _isGeneratingAI = false;
 
-  // ── Initial example data ───────────────────────────────────────────
+  // â”€â”€ Initial example data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   void initState() {
     super.initState();
     _exhibitions = [
       {
         'id': '1',
-        'name': 'أسبوع الحرف اليدوية بعمّان',
+        'name': 'ط£ط³ط¨ظˆط¹ ط§ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط© ط¨ط¹ظ…ظ‘ط§ظ†',
         'nameEn': 'Amman Handmade Week',
         'status': 'Active',
         'type': 'Public',
-        'location': 'عمّان',
+        'location': 'ط¹ظ…ظ‘ط§ظ†',
         'locationEn': 'Amman',
         'startDate': '2026-07-01',
         'endDate': '2026-07-15',
         'interested': 150,
         'gradient': [const Color(0xFF1976D2), const Color(0xFF009688)],
-        'description': 'معرض أسبوعي للحرف اليدوية',
+        'description': 'ظ…ط¹ط±ط¶ ط£ط³ط¨ظˆط¹ظٹ ظ„ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط©',
         'dates': [], // not needed for display
         'crafts': ['Woodworking', 'Pottery'],
         'boothRows': 2,
@@ -48,8 +48,8 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
         'hasPermit': true,
         'hasBusinessLicense': false,
         'maxCapacity': 20,
-        'country': 'الأردن',
-        'city': 'عمّان',
+        'country': 'ط§ظ„ط£ط±ط¯ظ†',
+        'city': 'ط¹ظ…ظ‘ط§ظ†',
         'street': '',
         'building': '',
         'extraDetails': '',
@@ -68,80 +68,80 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
       },
       {
         'id': '2',
-        'name': 'سوق رمضان الحرفي',
+        'name': 'ط³ظˆظ‚ ط±ظ…ط¶ط§ظ† ط§ظ„ط­ط±ظپظٹ',
         'nameEn': 'Ramadan Craft Market',
         'status': 'Past',
         'type': 'Public',
-        'location': 'إربد',
+        'location': 'ط¥ط±ط¨ط¯',
         'locationEn': 'Irbid',
         'startDate': '2026-03-20',
         'endDate': '2026-03-30',
         'interested': 320,
         'gradient': [const Color(0xFFE64A19), const Color(0xFFD32F2F)],
-        'description': 'سوق رمضان للحرف اليدوية',
+        'description': 'ط³ظˆظ‚ ط±ظ…ط¶ط§ظ† ظ„ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط©',
       },
       {
         'id': '3',
-        'name': 'معرض الفنون الشعبية',
+        'name': 'ظ…ط¹ط±ط¶ ط§ظ„ظپظ†ظˆظ† ط§ظ„ط´ط¹ط¨ظٹط©',
         'nameEn': 'Folk Arts Fair',
         'status': 'Upcoming',
         'type': 'Private',
-        'location': 'الزرقاء',
+        'location': 'ط§ظ„ط²ط±ظ‚ط§ط،',
         'locationEn': 'Zarqa',
         'startDate': '2026-08-10',
         'endDate': '2026-08-20',
         'interested': 85,
         'gradient': [const Color(0xFF7B1FA2), const Color(0xFF3F51B5)],
-        'description': 'معرض الفنون الشعبية التقليدية',
+        'description': 'ظ…ط¹ط±ط¶ ط§ظ„ظپظ†ظˆظ† ط§ظ„ط´ط¹ط¨ظٹط© ط§ظ„طھظ‚ظ„ظٹط¯ظٹط©',
       },
       {
         'id': '4',
-        'name': 'يرموك للحرف التراثية',
+        'name': 'ظٹط±ظ…ظˆظƒ ظ„ظ„ط­ط±ظپ ط§ظ„طھط±ط§ط«ظٹط©',
         'nameEn': 'Yarmouk Heritage Crafts',
         'status': 'Upcoming',
         'type': 'Public',
-        'location': 'إربد',
+        'location': 'ط¥ط±ط¨ط¯',
         'locationEn': 'Irbid',
         'startDate': '2026-09-01',
         'endDate': '2026-09-07',
         'interested': 40,
         'gradient': [const Color(0xFF388E3C), const Color(0xFF00796B)],
-        'description': 'معرض تراثي في جامعة اليرموك',
+        'description': 'ظ…ط¹ط±ط¶ طھط±ط§ط«ظٹ ظپظٹ ط¬ط§ظ…ط¹ط© ط§ظ„ظٹط±ظ…ظˆظƒ',
       },
       {
         'id': '5',
-        'name': 'بازار الشتاء',
+        'name': 'ط¨ط§ط²ط§ط± ط§ظ„ط´طھط§ط،',
         'nameEn': 'Winter Bazaar',
         'status': 'Past',
         'type': 'Private',
-        'location': 'عمّان',
+        'location': 'ط¹ظ…ظ‘ط§ظ†',
         'locationEn': 'Amman',
         'startDate': '2025-12-15',
         'endDate': '2025-12-20',
         'interested': 210,
         'gradient': [const Color(0xFF455A64), const Color(0xFF1976D2)],
-        'description': 'بازار شتوي للحرف اليدوية',
+        'description': 'ط¨ط§ط²ط§ط± ط´طھظˆظٹ ظ„ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط©',
       },
       {
         'id': '6',
-        'name': 'أسواق الأردن الحرفية',
+        'name': 'ط£ط³ظˆط§ظ‚ ط§ظ„ط£ط±ط¯ظ† ط§ظ„ط­ط±ظپظٹط©',
         'nameEn': 'Jordan Craft Markets',
         'status': 'Active',
         'type': 'Public',
-        'location': 'عمان',
+        'location': 'ط¹ظ…ط§ظ†',
         'locationEn': 'Amman',
         'startDate': '2026-07-05',
         'endDate': '2026-07-25',
         'interested': 450,
         'gradient': [const Color(0xFFFBC02D), const Color(0xFFF57C00)],
-        'description': 'سوق حرفي شامل في عمان',
+        'description': 'ط³ظˆظ‚ ط­ط±ظپظٹ ط´ط§ظ…ظ„ ظپظٹ ط¹ظ…ط§ظ†',
       },
     ];
   }
 
   String t(String ar, String en, AppState state) => state.isArabic ? ar : en;
 
-  // ── Navigation to Add/Edit Exhibition ──────────────────────────────
+  // â”€â”€ Navigation to Add/Edit Exhibition â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _navigateToAddExhibition([Map<String, dynamic>? existing]) async {
     final result = await Navigator.push(
       context,
@@ -182,18 +182,18 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
         textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
           backgroundColor: surface,
-          title: Text(t('تأكيد الحذف', 'Confirm Delete'),
+          title: Text(t('طھط£ظƒظٹط¯ ط§ظ„ط­ط°ظپ', 'Confirm Delete'),
               style: GoogleFonts.cairo(color: text)),
           content: Text(
             isArabic
-                ? 'هل أنت متأكد من حذف "$name"؟'
+                ? 'ظ‡ظ„ ط£ظ†طھ ظ…طھط£ظƒط¯ ظ…ظ† ط­ط°ظپ "$name"طں'
                 : 'Are you sure you want to delete "$name"?',
             style: TextStyle(color: dim),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(t('إلغاء', 'Cancel'),
+              child: Text(t('ط¥ظ„ط؛ط§ط،', 'Cancel'),
                   style: const TextStyle(color: Colors.grey)),
             ),
             TextButton(
@@ -201,7 +201,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                 setState(() => _exhibitions.remove(ex));
                 Navigator.pop(ctx);
               },
-              child: Text(t('حذف', 'Delete'),
+              child: Text(t('ط­ط°ظپ', 'Delete'),
                   style: const TextStyle(color: Colors.red)),
             ),
           ],
@@ -210,7 +210,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 
-  // ── Build ────────────────────────────────────────────────────────────
+  // â”€â”€ Build â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -231,7 +231,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
           backgroundColor: bg,
           elevation: 0,
           title: Text(
-            t('معارضي', 'My Exhibitions', appState),
+            t('ظ…ط¹ط§ط±ط¶ظٹ', 'My Exhibitions', appState),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -244,7 +244,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                 onPressed: () => _navigateToAddExhibition(),
                 icon: const Icon(Icons.add, color: Colors.black),
                 label: Text(
-                  t('إضافة معرض', 'Add Exhibition', appState),
+                  t('ط¥ط¶ط§ظپط© ظ…ط¹ط±ط¶', 'Add Exhibition', appState),
                   style: GoogleFonts.cairo(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -268,7 +268,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                 onChanged: (value) => setState(() => _searchQuery = value),
                 style: TextStyle(color: text),
                 decoration: InputDecoration(
-                  hintText: t('ابحث عن معرض...', 'Search exhibitions...', appState),
+                  hintText: t('ط§ط¨ط­ط« ط¹ظ† ظ…ط¹ط±ط¶...', 'Search exhibitions...', appState),
                   hintStyle: TextStyle(color: dim),
                   prefixIcon: Icon(Icons.search, color: dim),
                   filled: true,
@@ -286,10 +286,10 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _buildTab(0, t('الكل', 'All', appState), appState),
-                  _buildTab(1, t('نشط', 'Active', appState), appState),
-                  _buildTab(2, t('قادم', 'Upcoming', appState), appState),
-                  _buildTab(3, t('منتهي', 'Past', appState), appState),
+                  _buildTab(0, t('ط§ظ„ظƒظ„', 'All', appState), appState),
+                  _buildTab(1, t('ظ†ط´ط·', 'Active', appState), appState),
+                  _buildTab(2, t('ظ‚ط§ط¯ظ…', 'Upcoming', appState), appState),
+                  _buildTab(3, t('ظ…ظ†طھظ‡ظٹ', 'Past', appState), appState),
                 ],
               ),
             ),
@@ -306,13 +306,13 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                         size: 60, color: dim.withValues(alpha: 0.4)),
                     const SizedBox(height: 16),
                     Text(
-                      t('لا توجد معارض', 'No exhibitions yet', appState),
+                      t('ظ„ط§ طھظˆط¬ط¯ ظ…ط¹ط§ط±ط¶', 'No exhibitions yet', appState),
                       style: GoogleFonts.cairo(
                           color: text, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      t('اضغط زر + لإضافة معرض جديد',
+                      t('ط§ط¶ط؛ط· ط²ط± + ظ„ط¥ط¶ط§ظپط© ظ…ط¹ط±ط¶ ط¬ط¯ظٹط¯',
                           'Tap + to add your first exhibition', appState),
                       style: GoogleFonts.cairo(color: dim, fontSize: 14),
                     ),
@@ -341,7 +341,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 
-  // ── Filter logic ────────────────────────────────────────────────────
+  // â”€â”€ Filter logic â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   List<Map<String, dynamic>> _filteredExhibitions(AppState appState) {
     final isArabic = appState.isArabic;
     return _exhibitions.where((ex) {
@@ -358,7 +358,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     }).toList();
   }
 
-  // ── Tab builder ──────────────────────────────────────────────────────
+  // â”€â”€ Tab builder â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Widget _buildTab(int index, String label, AppState appState) {
     final isSelected = _selectedTabIndex == index;
     final isDarkMode = appState.isDarkMode;
@@ -390,7 +390,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 
-  // ── Exhibition Card ─────────────────────────────────────────────────
+  // â”€â”€ Exhibition Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Widget _buildExhibitionCard(Map<String, dynamic> ex, AppState appState) {
     final isArabic = appState.isArabic;
     final isDarkMode = appState.isDarkMode;
@@ -410,12 +410,12 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     String statusText = status;
     if (status == 'Active') {
       statusColor = Colors.green;
-      statusText = t('نشط', 'Active', appState);
+      statusText = t('ظ†ط´ط·', 'Active', appState);
     } else if (status == 'Upcoming') {
       statusColor = Colors.amber;
-      statusText = t('قادم', 'Upcoming', appState);
+      statusText = t('ظ‚ط§ط¯ظ…', 'Upcoming', appState);
     } else if (status == 'Past') {
-      statusText = t('منتهي', 'Past', appState);
+      statusText = t('ظ…ظ†طھظ‡ظٹ', 'Past', appState);
     }
 
     return GestureDetector(
@@ -481,8 +481,8 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                       ),
                       child: Text(
                         type == 'Public'
-                            ? t('عام', 'Public', appState)
-                            : t('خاص', 'Private', appState),
+                            ? t('ط¹ط§ظ…', 'Public', appState)
+                            : t('ط®ط§طµ', 'Private', appState),
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -555,7 +555,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                       ),
                       Row(
                         children: [
-                          // ── EDIT BUTTON ────────────────────────────────
+                          // â”€â”€ EDIT BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                           IconButton(
                             icon: Icon(Icons.edit, size: 16, color: accent),
                             onPressed: () => _navigateToAddExhibition(ex),
@@ -563,10 +563,10 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                             constraints: const BoxConstraints(),
                           ),
                           const SizedBox(width: 8),
-                          // ── CAPACITY BUTTON ────────────────────────────
+                          // â”€â”€ CAPACITY BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                           IconButton(
                             icon: Icon(Icons.people_alt, size: 16, color: accent),
-                            tooltip: isArabic ? 'إدارة السعة والاحتياط' : 'Capacity & Standby',
+                            tooltip: isArabic ? 'ط¥ط¯ط§ط±ط© ط§ظ„ط³ط¹ط© ظˆط§ظ„ط§ط­طھظٹط§ط·' : 'Capacity & Standby',
                             onPressed: () {
                               final exName = isArabic ? ex['name'] as String : ex['nameEn'] as String;
                               Navigator.push(
@@ -583,7 +583,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                             constraints: const BoxConstraints(),
                           ),
                           const SizedBox(width: 8),
-                          // ── DELETE BUTTON ──────────────────────────────
+                          // â”€â”€ DELETE BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                           IconButton(
                             icon: Icon(Icons.delete, size: 16, color: Colors.red),
                             onPressed: () => _confirmDelete(ex),
@@ -603,3 +603,4 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 }
+
