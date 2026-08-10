@@ -145,6 +145,10 @@ const Exhibition = sequelize.define('Exhibition', {
     type: DataTypes.STRING,
     allowNull: true
   },
+  permitDocumentUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
   hasPermit: {
     type: DataTypes.BOOLEAN,
     defaultValue: false
@@ -174,9 +178,21 @@ const Exhibition = sequelize.define('Exhibition', {
     allowNull: true
   },
 
+  verified: {
+    type: DataTypes.BOOLEAN,
+    allowNull: true
+  },
+
+  featured: {
+    type: DataTypes.BOOLEAN,
+    allowNull: true
+  },
+
+
+
   // ── Status & capacity ────────────────────────────────────────────
   status: {
-    type: DataTypes.ENUM('upcoming', 'active', 'past'),
+    type: DataTypes.ENUM('upcoming', 'active', 'past', 'pending', 'rejected', 'suspended'),
     defaultValue: 'upcoming'
   },
   capacity: {

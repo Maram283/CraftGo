@@ -2,6 +2,9 @@ const Exhibition = require('../models/Exhibition');
 const User = require('../models/User');
 const ExhibitionCraftsman = require('../models/ExhibitionCraftsman');
 const ExhibitionDayAttendance = require('../models/ExhibitionDayAttendance');
+const {
+  Op
+} = require('sequelize');
 // ── POST /api/exhibitions ──
 exports.createExhibition = async (req, res) => {
   try {
@@ -28,12 +31,15 @@ exports.createExhibition = async (req, res) => {
       manualLocation,
       startDate,
       endDate,
+      verified,
+      featured,
       selectedDates,
       crafts,
       boothRows,
       boothColumns,
       boothPrice,
       venueType,
+      permitDocumentUrl,
       hasPermit,
       hasBusinessLicense,
       permitNumber,
@@ -78,6 +84,7 @@ exports.createExhibition = async (req, res) => {
       boothColumns,
       boothPrice,
       venueType,
+      permitDocumentUrl: permitDocumentUrl || null,
       hasPermit,
       hasBusinessLicense,
       permitNumber,
@@ -85,6 +92,8 @@ exports.createExhibition = async (req, res) => {
       issuerPhone,
       issueDate,
       expiryDate,
+      verified: req.body.verified !== undefined ? req.body.verified : false,
+      featured: req.body.featured !== undefined ? req.body.featured : false,
       capacity,
       categoryCapacities: categoryCapacities || {},
       status: status || 'upcoming',
@@ -123,6 +132,183 @@ exports.getAllExhibitions = async (req, res) => {
     console.error(error);
     res.status(500).json({
       error: 'Server error fetching exhibitions'
+    });
+  }
+};
+// GET /api/admin/exhibitions
+exports.getAdminExhibitions = async (req, res) => {
+  try {
+    const exhibitions = await Exhibition.findAll({
+      include: [{
+          model: User,
+          as: 'Owner',
+          attributes: ['id', 'name', 'email', 'city'],
+        },
+        {
+          model: ExhibitionCraftsman,
+          as: 'ExhibitionCraftsmen',
+        },
+      ],
+      order: [
+        ['createdAt', 'DESC']
+      ],
+    });
+    res.json(exhibitions);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Failed to fetch admin exhibitions'
+    });
+  }
+};
+
+// GET /api/admin/exhibitions/analytics
+exports.getAdminAnalytics = async (req, res) => {
+  try {
+    const total = await Exhibition.count();
+    const pending = await Exhibition.count({
+      where: {
+        [Op.or]: [{
+          verified: false
+        }, {
+          status: 'pending'
+        }]
+      }
+    });
+    const active = await Exhibition.count({
+      where: {
+        status: 'active'
+      }
+    });
+
+    const totalCapacityResult = await Exhibition.sum('capacity');
+    const totalCapacity = totalCapacityResult || 0;
+    const totalArtisans = await ExhibitionCraftsman.count({
+      where: {
+        status: 'confirmed'
+      }
+    });
+
+    const occupancy = totalCapacity > 0 ? totalArtisans / totalCapacity : 0;
+
+    res.json({
+      total,
+      pending,
+      active,
+      occupancy,
+      totalCapacity,
+      totalArtisans,
+      categoryCount: {},
+      cityCount: {},
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Failed to fetch analytics'
+    });
+  }
+};
+
+// PUT /api/admin/exhibitions/:id/approve
+exports.approveExhibition = async (req, res) => {
+  try {
+    const exhibition = await Exhibition.findByPk(req.params.id);
+    if (!exhibition) return res.status(404).json({
+      error: 'Exhibition not found'
+    });
+
+    await exhibition.update({
+      verified: true,
+      status: 'active'
+    });
+    res.json({
+      message: 'Exhibition approved',
+      exhibition
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Failed to approve exhibition'
+    });
+  }
+};
+
+// PUT /api/admin/exhibitions/:id/reject
+exports.rejectExhibition = async (req, res) => {
+  try {
+    const {
+      reason
+    } = req.body;
+    const exhibition = await Exhibition.findByPk(req.params.id);
+    if (!exhibition) return res.status(404).json({
+      error: 'Exhibition not found'
+    });
+
+    await exhibition.update({
+      verified: false,
+      status: 'rejected',
+      rejectionReason: reason
+    });
+    res.json({
+      message: 'Exhibition rejected',
+      exhibition
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Failed to reject exhibition'
+    });
+  }
+};
+
+// PUT /api/admin/exhibitions/:id/status
+exports.adminOverrideStatus = async (req, res) => {
+  try {
+    const {
+      status
+    } = req.body;
+    const exhibition = await Exhibition.findByPk(req.params.id);
+    if (!exhibition) return res.status(404).json({
+      error: 'Exhibition not found'
+    });
+
+    await exhibition.update({
+      status
+    });
+    res.json({
+      message: 'Status updated',
+      exhibition
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Failed to update status'
+    });
+  }
+};
+
+// PUT /api/admin/exhibitions/:id/featured
+exports.toggleFeatured = async (req, res) => {
+  try {
+    const {
+      featured
+    } = req.body;
+    const exhibition = await Exhibition.findByPk(req.params.id);
+    if (!exhibition) return res.status(404).json({
+      error: 'Exhibition not found'
+    });
+
+    await exhibition.update({
+      featured
+    });
+    res.json({
+      message: 'Featured status updated',
+      exhibition
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Failed to update featured status'
     });
   }
 };
@@ -504,7 +690,7 @@ exports.updateExhibition = async (req, res) => {
       'startDate', 'endDate', 'selectedDates',
       'crafts',
       'boothRows', 'boothColumns', 'boothPrice',
-      'venueType', 'hasPermit', 'hasBusinessLicense',
+      'venueType', 'permitDocumentUrl', 'hasPermit', 'hasBusinessLicense',
       'permitNumber', 'issuerName', 'issuerPhone', 'issueDate', 'expiryDate',
       'capacity', 'categoryCapacities', 'status', 'boothLayout', 'gradient', 'imageUrl',
     ];
@@ -812,731 +998,362 @@ exports.promoteStandby = async (req, res) => {
     });
   }
 };
-// const Exhibition = require('../models/Exhibition');
-// const User = require('../models/User');
-// const ExhibitionCraftsman = require('../models/ExhibitionCraftsman');
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // POST /api/exhibitions
-// // Create a new exhibition (exhibition owners only)
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.createExhibition = async (req, res) => {
-//   try {
-//     const {
-//       ownerId,
-//       name,
-//       nameEn,
-//       description,
-//       descriptionEn,
-//       location,
-//       locationEn,
-//       eventType,
-//       eventTheme,
-//       targetAudience,
-//       priceRange,
-//       isPublic,
-//       country,
-//       countryEn,
-//       city,
-//       cityEn,
-//       street,
-//       streetEn,
-//       building,
-//       buildingEn,
-//       extraDetails,
-//       extraDetailsEn,
-//       latitude,
-//       longitude,
-//       manualLocation,
-//       startDate,
-//       endDate,
-//       selectedDates,
-//       crafts,
-//       boothRows,
-//       boothColumns,
-//       boothPrice,
-//       venueType,
-//       hasPermit,
-//       hasBusinessLicense,
-//       permitNumber,
-//       issuerName,
-//       issuerPhone,
-//       issueDate,
-//       expiryDate,
-//       capacity,
-//       categoryCapacities,
-//       status,
-//       boothLayout,
-//       gradient,
-//       imageUrl,
-//     } = req.body;
+// ─────────────────────────────────────────────────────────────────────────────
+// ADMIN ENDPOINTS – Added for Admin Exhibition Screen
+// ─────────────────────────────────────────────────────────────────────────────
 
-//     const exhibition = await Exhibition.create({
-//       ownerId,
-//       name,
-//       nameEn,
-//       description,
-//       descriptionEn,
-//       location,
-//       locationEn,
-//       eventType,
-//       eventTheme,
-//       targetAudience,
-//       priceRange,
-//       isPublic,
-//       country,
-//       city,
-//       street,
-//       building,
-//       extraDetails,
-//       latitude,
-//       longitude,
-//       manualLocation,
-//       startDate,
-//       endDate,
-//       selectedDates,
-//       crafts,
-//       boothRows,
-//       boothColumns,
-//       boothPrice,
-//       venueType,
-//       hasPermit,
-//       hasBusinessLicense,
-//       permitNumber,
-//       issuerName,
-//       issuerPhone,
-//       issueDate,
-//       expiryDate,
-//       capacity,
-//       categoryCapacities: categoryCapacities || {},
-//       status: status || 'upcoming',
-//       boothLayout: boothLayout || [],
-//       gradient: gradient || ['#1976D2', '#009688'],
-//       imageUrl: imageUrl || null,
-//     });
+/**
+ * GET /api/admin/exhibitions
+ * Fetch all exhibitions with optional filters (admin only)
+ * Query: status, city, search, featured, pending
+ */
+exports.getAdminExhibitions = async (req, res) => {
+  try {
+    const {
+      status,
+      city,
+      search,
+      featured,
+      pending
+    } = req.query;
+    const where = {};
 
-//     res.status(201).json({
-//       message: 'Exhibition created successfully',
-//       exhibition
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Server error creating exhibition'
-//     });
-//   }
-// };
-// // ─────────────────────────────────────────────────────────────────────────────
-// // GET /api/exhibitions
-// // List all exhibitions (public, no auth needed)
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.getAllExhibitions = async (req, res) => {
-//   try {
-//     const exhibitions = await Exhibition.findAll({
-//       include: [{
-//         model: User,
-//         as: 'Owner',
-//         attributes: ['id', 'name', 'email', 'city'],
-//       }],
-//       order: [
-//         ['startDate', 'ASC']
-//       ],
-//     });
-//     res.json(exhibitions);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Server error fetching exhibitions'
-//     });
-//   }
-// };
+    // Status filter (case-insensitive)
+    if (status && status !== 'All' && status !== 'الكل') {
+      where.status = status.toLowerCase();
+    }
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // GET /api/exhibitions/:exhibitionId
-// // Get single exhibition details including all registered craftsmen
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.getExhibitionById = async (req, res) => {
-//   try {
-//     const exhibition = await Exhibition.findByPk(req.params.exhibitionId, {
-//       include: [{
-//           model: User,
-//           as: 'Owner',
-//           attributes: ['id', 'name', 'email', 'city']
-//         },
-//         {
-//           model: ExhibitionCraftsman,
-//           as: 'ExhibitionCraftsmen',
-//           include: [{
-//             model: User,
-//             as: 'Craftsman',
-//             attributes: ['id', 'name', 'city']
-//           }],
-//         },
-//       ],
-//     });
+    // City filter
+    if (city && city !== 'All' && city !== 'الكل') {
+      where.location = {
+        [Op.like]: `%${city}%`
+      };
+    }
 
-//     if (!exhibition) return res.status(404).json({
-//       error: 'Exhibition not found'
-//     });
-//     res.json(exhibition);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to fetch exhibition details'
-//     });
-//   }
-// };
+    // Featured filter
+    if (featured === 'true') {
+      where.featured = true;
+    } else if (featured === 'false') {
+      where.featured = false;
+    }
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // GET /api/exhibitions/craftsman/:craftsmanId
-// // Get all exhibition registrations for a specific craftsman
-// // Returns registration details + the joined Exhibition info
-// // Used by the craftsman's "My Exhibitions" screen
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.getCraftsmanRegistrations = async (req, res) => {
-//   try {
-//     const {
-//       craftsmanId
-//     } = req.params;
+    // Pending approvals (exhibitions not yet verified)
+    if (pending === 'true') {
+      where.verified = false;
+    }
 
-//     const registrations = await ExhibitionCraftsman.findAll({
-//       where: {
-//         craftsmanId
-//       },
-//       include: [{
-//         model: Exhibition,
-//         as: 'Exhibition',
-//         include: [{
-//           model: User,
-//           as: 'Owner',
-//           attributes: ['id', 'name', 'email'],
-//         }],
-//       }],
-//       order: [
-//         ['createdAt', 'DESC']
-//       ],
-//     });
+    // Search by name or location
+    if (search && search.trim() !== '') {
+      const searchTerm = `%${search.trim()}%`;
+      where[Op.or] = [{
+          name: {
+            [Op.like]: searchTerm
+          }
+        },
+        {
+          nameEn: {
+            [Op.like]: searchTerm
+          }
+        },
+        {
+          location: {
+            [Op.like]: searchTerm
+          }
+        },
+        {
+          locationEn: {
+            [Op.like]: searchTerm
+          }
+        },
+      ];
+    }
 
-//     res.json(registrations);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to fetch craftsman registrations'
-//     });
-//   }
-// };
+    const exhibitions = await Exhibition.findAll({
+      where,
+      include: [{
+          model: User,
+          as: 'Owner',
+          attributes: ['id', 'name', 'email', 'city', 'profileImage'],
+        },
+        {
+          model: ExhibitionCraftsman,
+          as: 'ExhibitionCraftsmen',
+          include: [{
+            model: User,
+            as: 'Craftsman',
+            attributes: ['id', 'name', 'city'],
+          }, ],
+        },
+      ],
+      order: [
+        ['createdAt', 'DESC']
+      ],
+    });
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // GET /api/exhibitions/owner/:ownerId
-// // Get all exhibitions created by a specific owner
-// // Used by the exhibition owner's dashboard
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.getOwnerExhibitions = async (req, res) => {
-//   try {
-//     const {
-//       ownerId
-//     } = req.params;
+    res.json(exhibitions);
+  } catch (error) {
+    console.error('getAdminExhibitions error:', error);
+    res.status(500).json({
+      error: 'Failed to fetch admin exhibitions'
+    });
+  }
+};
 
-//     const exhibitions = await Exhibition.findAll({
-//       where: {
-//         ownerId
-//       },
-//       include: [{
-//           model: User,
-//           as: 'Owner',
-//           attributes: ['id', 'name', 'email']
-//         },
-//         {
-//           model: ExhibitionCraftsman,
-//           as: 'ExhibitionCraftsmen',
-//           include: [{
-//             model: User,
-//             as: 'Craftsman',
-//             attributes: ['id', 'name', 'city']
-//           }],
-//         },
-//       ],
-//       order: [
-//         ['startDate', 'ASC']
-//       ],
-//     });
+/**
+ * PATCH /api/admin/exhibitions/:id/feature
+ * Toggle featured status of an exhibition
+ * Body: { featured: boolean }
+ */
+exports.toggleFeatured = async (req, res) => {
+  try {
+    const {
+      id
+    } = req.params;
+    const {
+      featured
+    } = req.body;
 
-//     res.json(exhibitions);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to fetch owner exhibitions'
-//     });
-//   }
-// };
+    const exhibition = await Exhibition.findByPk(id);
+    if (!exhibition) {
+      return res.status(404).json({
+        error: 'Exhibition not found'
+      });
+    }
 
+    await exhibition.update({
+      featured: featured ?? false
+    });
+    res.json({
+      message: 'Featured status updated',
+      featured: exhibition.featured,
+      exhibition,
+    });
+  } catch (error) {
+    console.error('toggleFeatured error:', error);
+    res.status(500).json({
+      error: 'Failed to update featured status'
+    });
+  }
+};
 
+/**
+ * PATCH /api/admin/exhibitions/:id/status
+ * Admin override status (suspend/reactivate)
+ * Body: { status: 'active' | 'suspended' | 'upcoming' | 'past' }
+ */
+exports.adminOverrideStatus = async (req, res) => {
+  try {
+    const {
+      id
+    } = req.params;
+    const {
+      status
+    } = req.body;
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // POST /api/exhibitions/:exhibitionId/register
-// // Register a craftsman to an exhibition
-// // Saves booth selection + payment info
-// // Automatically assigns standby if capacity is reached
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.registerForExhibition = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId
-//     } = req.params;
-//     const {
-//       craftsmanId,
-//       craftCategory,
-//       boothId,
-//       boothPrice,
-//       hasPaid,
-//       paymentReference,
-//     } = req.body;
+    const allowed = ['active', 'suspended', 'upcoming', 'past'];
+    if (!allowed.includes(status)) {
+      return res.status(400).json({
+        error: 'Invalid status value'
+      });
+    }
 
-//     const exhibition = await Exhibition.findByPk(exhibitionId);
-//     if (!exhibition) {
-//       return res.status(404).json({
-//         error: 'Exhibition not found'
-//       });
-//     }
+    const exhibition = await Exhibition.findByPk(id);
+    if (!exhibition) {
+      return res.status(404).json({
+        error: 'Exhibition not found'
+      });
+    }
 
-//     // Check if already registered
-//     const existing = await ExhibitionCraftsman.findOne({
-//       where: {
-//         exhibitionId,
-//         craftsmanId
-//       },
-//     });
-//     if (existing) {
-//       return res.status(400).json({
-//         error: 'Already registered for this exhibition'
-//       });
-//     }
+    await exhibition.update({
+      status
+    });
+    res.json({
+      message: `Exhibition status updated to ${status}`,
+      status: exhibition.status,
+      exhibition,
+    });
+  } catch (error) {
+    console.error('adminOverrideStatus error:', error);
+    res.status(500).json({
+      error: 'Failed to update status'
+    });
+  }
+};
 
-//     // ── Determine status: standby or confirmed ──────────────────
-//     let status = 'confirmed';
-//     let standbyRank = null;
+/**
+ * POST /api/admin/exhibitions/:id/approve
+ * Approve a pending exhibition → sets status = 'active', verified = true
+ */
+exports.approveExhibition = async (req, res) => {
+  try {
+    const {
+      id
+    } = req.params;
 
-//     const confirmedCount = await ExhibitionCraftsman.count({
-//       where: {
-//         exhibitionId,
-//         status: 'confirmed'
-//       },
-//     });
+    const exhibition = await Exhibition.findByPk(id);
+    if (!exhibition) {
+      return res.status(404).json({
+        error: 'Exhibition not found'
+      });
+    }
 
-//     if (confirmedCount >= exhibition.capacity) {
-//       status = 'standby';
-//     }
+    await exhibition.update({
+      status: 'active',
+      verified: true,
+    });
 
-//     // Check per-category capacity if provided
-//     if (
-//       status === 'confirmed' &&
-//       craftCategory &&
-//       exhibition.categoryCapacities &&
-//       exhibition.categoryCapacities[craftCategory] !== undefined
-//     ) {
-//       const maxCategoryCapacity = exhibition.categoryCapacities[craftCategory];
-//       const categoryConfirmedCount = await ExhibitionCraftsman.count({
-//         where: {
-//           exhibitionId,
-//           status: 'confirmed',
-//           craftCategory
-//         },
-//       });
-//       if (categoryConfirmedCount >= maxCategoryCapacity) {
-//         status = 'standby';
-//       }
-//     }
+    // Optionally: send notification to owner (placeholder)
+    // await notifyOwner(exhibition.ownerId, 'approved');
 
-//     if (status === 'standby') {
-//       const standbyCount = await ExhibitionCraftsman.count({
-//         where: {
-//           exhibitionId,
-//           status: 'standby'
-//         },
-//       });
-//       standbyRank = standbyCount + 1;
+    res.json({
+      message: 'Exhibition approved successfully',
+      exhibition,
+    });
+  } catch (error) {
+    console.error('approveExhibition error:', error);
+    res.status(500).json({
+      error: 'Failed to approve exhibition'
+    });
+  }
+};
 
-//       // Mark exhibition as full if overall capacity hit
-//       if (!exhibition.isFull && confirmedCount >= exhibition.capacity) {
-//         await exhibition.update({
-//           isFull: true
-//         });
-//       }
-//     }
+/**
+ * POST /api/admin/exhibitions/:id/reject
+ * Reject a pending exhibition with reason
+ * Body: { reason: string }
+ */
+exports.rejectExhibition = async (req, res) => {
+  try {
+    const {
+      id
+    } = req.params;
+    const {
+      reason
+    } = req.body;
 
-//     const registration = await ExhibitionCraftsman.create({
-//       exhibitionId,
-//       craftsmanId,
-//       craftCategory,
-//       boothId: status === 'confirmed' ? boothId : null, // Only assign booth if confirmed
-//       boothPrice: boothPrice || null,
-//       hasPaid: hasPaid || false,
-//       paymentReference: paymentReference || null,
-//       status,
-//       standbyRank,
-//     });
+    const exhibition = await Exhibition.findByPk(id);
+    if (!exhibition) {
+      return res.status(404).json({
+        error: 'Exhibition not found'
+      });
+    }
 
-//     res.status(201).json({
-//       message: status === 'confirmed' ?
-//         'Registered successfully. Booth reserved.' : `Added to standby list at rank #${standbyRank}`,
-//       registration,
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Server error during registration'
-//     });
-//   }
-// };
+    // Store rejection reason (add column if needed, or just update status)
+    await exhibition.update({
+      status: 'rejected',
+      verified: false,
+      // Optionally save rejection reason in a new field if you add it
+      // rejectionReason: reason || 'No reason provided',
+    });
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // PATCH /api/exhibitions/:exhibitionId/registrations/:registrationId/status
-// // Exhibition owner accepts or rejects a craftsman registration
-// // On 'confirmed': assigns the booth if not already assigned
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.updateRegistrationStatus = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId,
-//       registrationId
-//     } = req.params;
-//     const {
-//       status,
-//       boothId
-//     } = req.body; // status: 'confirmed' or 'rejected'
+    // Optionally: send notification to owner (placeholder)
+    // await notifyOwner(exhibition.ownerId, 'rejected', reason);
 
-//     const exhibition = await Exhibition.findByPk(exhibitionId);
-//     if (!exhibition) return res.status(404).json({
-//       error: 'Exhibition not found'
-//     });
+    res.json({
+      message: 'Exhibition rejected',
+      reason: reason || 'No reason provided',
+      exhibition,
+    });
+  } catch (error) {
+    console.error('rejectExhibition error:', error);
+    res.status(500).json({
+      error: 'Failed to reject exhibition'
+    });
+  }
+};
 
-//     // Only exhibition owner or admin can update
-//     if (req.user.role !== 'admin' && exhibition.ownerId !== req.user.id) {
-//       return res.status(403).json({
-//         error: 'Forbidden: not your exhibition'
-//       });
-//     }
+/**
+ * GET /api/admin/exhibitions/analytics
+ * Platform-wide analytics for exhibitions
+ */
+exports.getAdminAnalytics = async (req, res) => {
+  try {
+    const total = await Exhibition.count();
+    const active = await Exhibition.count({
+      where: {
+        status: 'active'
+      }
+    });
+    const upcoming = await Exhibition.count({
+      where: {
+        status: 'upcoming'
+      }
+    });
+    const past = await Exhibition.count({
+      where: {
+        status: 'past'
+      }
+    });
+    const pending = await Exhibition.count({
+      where: {
+        verified: false
+      }
+    });
+    const featured = await Exhibition.count({
+      where: {
+        featured: true
+      }
+    });
 
-//     const registration = await ExhibitionCraftsman.findOne({
-//       where: {
-//         id: registrationId,
-//         exhibitionId
-//       },
-//     });
-//     if (!registration) return res.status(404).json({
-//       error: 'Registration not found'
-//     });
+    // Total capacity and artisans
+    const capacityResult = await Exhibition.sum('capacity');
+    const totalCapacity = capacityResult || 0;
+    const totalArtisans = await ExhibitionCraftsman.count();
 
-//     registration.status = status;
-//     if (status === 'confirmed' && boothId) {
-//       registration.boothId = boothId;
-//     }
-//     await registration.save();
+    // Category distribution
+    const allExhibitions = await Exhibition.findAll({
+      attributes: ['crafts'],
+      where: {
+        crafts: {
+          [Op.ne]: null
+        }
+      },
+    });
+    const categoryCount = {};
+    for (const ex of allExhibitions) {
+      if (ex.crafts && Array.isArray(ex.crafts)) {
+        for (const c of ex.crafts) {
+          categoryCount[c] = (categoryCount[c] || 0) + 1;
+        }
+      }
+    }
 
-//     res.json({
-//       message: `Registration status updated to ${status}`,
-//       registration,
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to update registration status'
-//     });
-//   }
-// };
+    // City distribution
+    const cityCount = {};
+    const cityExhibitions = await Exhibition.findAll({
+      attributes: ['city'],
+      where: {
+        city: {
+          [Op.ne]: null
+        }
+      },
+    });
+    for (const ex of cityExhibitions) {
+      if (ex.city) {
+        cityCount[ex.city] = (cityCount[ex.city] || 0) + 1;
+      }
+    }
 
-// // ─────────────────────────────────────────────────────────────────────────────
-// // POST /api/exhibitions/:exhibitionId/registrations/:registrationId/absence
-// // Craftsman reports they cannot attend
-// // → Sets their status to 'cancelled' + marks reportedAbsence = true
-// // → Automatically finds the next standby craftsman (lowest standbyRank)
-// //   and promotes them to 'confirmed', assigning the freed booth
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.reportAbsence = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId,
-//       registrationId
-//     } = req.params;
-//     const {
-//       reason,
-//       apologyText
-//     } = req.body;
+    const occupancy = totalCapacity > 0 ? (totalArtisans / totalCapacity) : 0;
 
-//     const registration = await ExhibitionCraftsman.findOne({
-//       where: {
-//         id: registrationId,
-//         exhibitionId
-//       },
-//     });
-//     if (!registration) return res.status(404).json({
-//       error: 'Registration not found'
-//     });
-
-//     if (registration.status !== 'confirmed') {
-//       return res.status(400).json({
-//         error: 'Only confirmed registrations can report absence'
-//       });
-//     }
-
-//     const freedBoothId = registration.boothId;
-
-//     // Cancel the current registration
-//     await registration.update({
-//       status: 'cancelled',
-//       reportedAbsence: true,
-//       absenceReason: reason || 'unspecified',
-//       absenceApology: apologyText || null,
-//       boothId: null,
-//     });
-
-//     // ── Auto-promote the next standby craftsman ──────────────────
-//     let promoted = null;
-//     const nextStandby = await ExhibitionCraftsman.findOne({
-//       where: {
-//         exhibitionId,
-//         status: 'standby',
-//         ...(registration.craftCategory ? {
-//           craftCategory: registration.craftCategory
-//         } : {}),
-//       },
-//       order: [
-//         ['standbyRank', 'ASC']
-//       ],
-//     });
-
-//     if (nextStandby) {
-//       await nextStandby.update({
-//         status: 'confirmed',
-//         boothId: freedBoothId,
-//         standbyRank: null,
-//       });
-
-//       // Update isFull on the exhibition since we now have a slot taken again
-//       const confirmedCount = await ExhibitionCraftsman.count({
-//         where: {
-//           exhibitionId,
-//           status: 'confirmed'
-//         },
-//       });
-//       const exhibition = await Exhibition.findByPk(exhibitionId);
-//       if (exhibition) {
-//         await exhibition.update({
-//           isFull: confirmedCount >= exhibition.capacity
-//         });
-//       }
-
-//       promoted = {
-//         craftsmanId: nextStandby.craftsmanId,
-//         boothId: freedBoothId,
-//         message: 'Standby craftsman automatically promoted to confirmed',
-//       };
-//     } else {
-//       // No standby — free up the exhibition slot
-//       const exhibition = await Exhibition.findByPk(exhibitionId);
-//       if (exhibition && exhibition.isFull) {
-//         await exhibition.update({
-//           isFull: false
-//         });
-//       }
-//     }
-
-//     res.json({
-//       message: 'Absence reported successfully',
-//       cancelledRegistration: registration,
-//       promoted,
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to report absence'
-//     });
-//   }
-// };
-
-// // ─────────────────────────────────────────────────────────────────────────────
-// // PUT /api/exhibitions/:exhibitionId
-// // Update exhibition details (owner or admin)
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.updateExhibition = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId
-//     } = req.params;
-//     const exhibition = await Exhibition.findByPk(exhibitionId);
-//     if (!exhibition) return res.status(404).json({
-//       error: 'Exhibition not found'
-//     });
-
-//     if (req.user.role !== 'admin' && exhibition.ownerId !== req.user.id) {
-//       return res.status(403).json({
-//         error: 'Forbidden: not your exhibition'
-//       });
-//     }
-
-//     const fields = [
-//       'name', 'nameEn', 'description', 'descriptionEn', 'location', 'locationEn',
-//       'eventType', 'eventTheme', 'targetAudience', 'priceRange', 'isPublic',
-//       'country', 'city', 'street', 'building', 'extraDetails',
-//       'latitude', 'longitude', 'manualLocation',
-//       'startDate', 'endDate', 'selectedDates',
-//       'crafts',
-//       'boothRows', 'boothColumns', 'boothPrice',
-//       'venueType', 'hasPermit', 'hasBusinessLicense',
-//       'permitNumber', 'issuerName', 'issuerPhone', 'issueDate', 'expiryDate',
-//       'capacity', 'categoryCapacities', 'status', 'boothLayout', 'gradient', 'imageUrl',
-//     ];
-
-//     const updateData = {};
-//     for (const key of fields) {
-//       if (req.body[key] !== undefined) {
-//         updateData[key] = req.body[key];
-//       }
-//     }
-
-//     await exhibition.update(updateData);
-
-//     res.json({
-//       message: 'Exhibition updated successfully',
-//       exhibition
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to update exhibition'
-//     });
-//   }
-// };
-// // ─────────────────────────────────────────────────────────────────────────────
-// // DELETE /api/exhibitions/:exhibitionId
-// // Delete exhibition (owner or admin)
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.deleteExhibition = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId
-//     } = req.params;
-//     const exhibition = await Exhibition.findByPk(exhibitionId);
-
-//     if (!exhibition) return res.status(404).json({
-//       error: 'Exhibition not found'
-//     });
-
-//     if (req.user.role !== 'admin' && exhibition.ownerId !== req.user.id) {
-//       return res.status(403).json({
-//         error: 'Forbidden: not your exhibition'
-//       });
-//     }
-
-//     await ExhibitionCraftsman.destroy({
-//       where: {
-//         exhibitionId
-//       }
-//     });
-//     await exhibition.destroy();
-
-//     res.json({
-//       message: 'Exhibition deleted successfully'
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to delete exhibition'
-//     });
-//   }
-// };
-
-// // ─────────────────────────────────────────────────────────────────────────────
-// // PUT /api/exhibitions/:exhibitionId/capacity
-// // Update overall or category capacities for an exhibition
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.updateCapacity = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId
-//     } = req.params;
-//     const {
-//       capacity,
-//       categoryCapacities
-//     } = req.body;
-
-//     const exhibition = await Exhibition.findByPk(exhibitionId);
-//     if (!exhibition) return res.status(404).json({
-//       error: 'Exhibition not found'
-//     });
-
-//     if (req.user.role !== 'admin' && exhibition.ownerId !== req.user.id) {
-//       return res.status(403).json({
-//         error: 'Forbidden: not your exhibition'
-//       });
-//     }
-
-//     const updatedCapacity = capacity !== undefined ? capacity : exhibition.capacity;
-//     const updatedCategoryCapacities = categoryCapacities !== undefined ? categoryCapacities : exhibition.categoryCapacities;
-
-//     const confirmedCount = await ExhibitionCraftsman.count({
-//       where: {
-//         exhibitionId,
-//         status: 'confirmed'
-//       },
-//     });
-
-//     const isFull = confirmedCount >= updatedCapacity;
-
-//     await exhibition.update({
-//       capacity: updatedCapacity,
-//       categoryCapacities: updatedCategoryCapacities,
-//       isFull,
-//     });
-
-//     res.json({
-//       message: 'Exhibition capacities updated',
-//       exhibition
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to update capacity'
-//     });
-//   }
-// };
-
-// // ─────────────────────────────────────────────────────────────────────────────
-// // PUT /api/exhibitions/:exhibitionId/booth-layout
-// // Update booth layout configuration
-// // ─────────────────────────────────────────────────────────────────────────────
-// exports.updateBoothLayout = async (req, res) => {
-//   try {
-//     const {
-//       exhibitionId
-//     } = req.params;
-//     const {
-//       boothLayout
-//     } = req.body;
-
-//     const exhibition = await Exhibition.findByPk(exhibitionId);
-//     if (!exhibition) return res.status(404).json({
-//       error: 'Exhibition not found'
-//     });
-
-//     if (req.user.role !== 'admin' && exhibition.ownerId !== req.user.id) {
-//       return res.status(403).json({
-//         error: 'Forbidden: not your exhibition'
-//       });
-//     }
-
-//     await exhibition.update({
-//       boothLayout: boothLayout || []
-//     });
-
-//     res.json({
-//       message: 'Booth layout updated',
-//       boothLayout: exhibition.boothLayout
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({
-//       error: 'Failed to update booth layout'
-//     });
-//   }
-// };
+    res.json({
+      total,
+      active,
+      upcoming,
+      past,
+      pending,
+      featured,
+      totalCapacity,
+      totalArtisans,
+      occupancy: parseFloat(occupancy.toFixed(2)),
+      categoryCount,
+      cityCount,
+    });
+  } catch (error) {
+    console.error('getAdminAnalytics error:', error);
+    res.status(500).json({
+      error: 'Failed to fetch analytics'
+    });
+  }
+};

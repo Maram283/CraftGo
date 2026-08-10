@@ -4,6 +4,9 @@ const exhibitionController = require('../controllers/exhibitionController');
 const {
   verifyToken
 } = require('../middlewares/authMiddleware');
+const {
+  requireRole
+} = require('../middlewares/authMiddleware');
 
 // ── Public ──────────────────────────────────────────────────────────────────
 
@@ -123,5 +126,71 @@ router.post('/:exhibitionId/attendance', verifyToken, exhibitionController.updat
  * Body: { standbyCraftsmanId, boothId, date }
  */
 router.post('/:exhibitionId/attendance/promote', verifyToken, exhibitionController.promoteStandby);
+
+/**
+ * GET /api/admin/exhibitions
+ * Admin: get all exhibitions with filters
+ */
+router.get(
+  '/admin/exhibitions',
+  verifyToken,
+  requireRole('admin'),
+  exhibitionController.getAdminExhibitions
+);
+
+/**
+ * GET /api/admin/exhibitions/analytics
+ * Admin: get platform analytics
+ */
+router.get(
+  '/admin/exhibitions/analytics',
+  verifyToken,
+  requireRole('admin'),
+  exhibitionController.getAdminAnalytics
+);
+
+/**
+ * PATCH /api/admin/exhibitions/:id/feature
+ * Admin: toggle featured status
+ */
+router.patch(
+  '/admin/exhibitions/:id/feature',
+  verifyToken,
+  requireRole('admin'),
+  exhibitionController.toggleFeatured
+);
+
+/**
+ * PATCH /api/admin/exhibitions/:id/status
+ * Admin: override exhibition status (suspend/reactivate)
+ */
+router.patch(
+  '/admin/exhibitions/:id/status',
+  verifyToken,
+  requireRole('admin'),
+  exhibitionController.adminOverrideStatus
+);
+
+/**
+ * POST /api/admin/exhibitions/:id/approve
+ * Admin: approve a pending exhibition
+ */
+router.post(
+  '/admin/exhibitions/:id/approve',
+  verifyToken,
+  requireRole('admin'),
+  exhibitionController.approveExhibition
+);
+
+/**
+ * POST /api/admin/exhibitions/:id/reject
+ * Admin: reject a pending exhibition with reason
+ */
+router.post(
+  '/admin/exhibitions/:id/reject',
+  verifyToken,
+  requireRole('admin'),
+  exhibitionController.rejectExhibition
+);
 
 module.exports = router;

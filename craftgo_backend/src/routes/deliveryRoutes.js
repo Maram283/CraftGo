@@ -8,6 +8,7 @@ const {
 // ── Dashboard & Status ───────────────────────────────────────────────────────
 router.get('/dashboard/:driverId', verifyToken, deliveryController.getDashboard);
 router.patch('/status/:driverId', verifyToken, deliveryController.toggleAvailability);
+router.post('/sos', verifyToken, deliveryController.triggerSOS);
 
 // ── Delivery Orders ─────────────────────────────────────────────────────────
 router.get('/orders/available', verifyToken, deliveryController.getAvailableOrders);

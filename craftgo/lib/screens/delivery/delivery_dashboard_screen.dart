@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../app_state.dart';
 import '../../services/delivery_service.dart';
-import 'delivery_orders_screen.dart';
 import 'delivery_vehicle_screen.dart';
 import 'delivery_order_detail_screen.dart';
 
@@ -34,7 +33,9 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
 
   // Dashboard data
   bool _isOnline = true;
+  bool _isSuspended = false;
   double _rating = 4.9;
+  double get rating => _rating;
   Map<String, dynamic> _stats = {};
   Map<String, dynamic> _vehicle = {};
   bool _hasActiveOrder = false;
@@ -82,6 +83,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
       if (dashboard != null) {
         setState(() {
           _isOnline = dashboard['isOnline'] ?? true;
+          _isSuspended = dashboard['isSuspended'] ?? false;
           _rating = (dashboard['rating'] as num?)?.toDouble() ?? 4.9;
           _stats = dashboard['stats'] ?? {};
           _vehicle = dashboard['vehicle'] ?? {};
@@ -147,6 +149,59 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
     return t('مساء الخير', 'Good Evening');
   }
 
+  void _triggerDriverSOSDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: surface,
+        title: Row(
+          children: [
+            const Icon(Icons.crisis_alert, color: Colors.red),
+            const SizedBox(width: 8),
+            Text(
+              t('نداء استغاثة طارئ SOS', 'Emergency SOS Alert'),
+              style: GoogleFonts.cairo(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ],
+        ),
+        content: Text(
+          t(
+            'هل أنت متأكد من إرسال نداء استغاثة طارئ للإدارة بخصوص موقعك الحالي؟',
+            'Are you sure you want to send an emergency SOS alert to admin with your current location?',
+          ),
+          style: GoogleFonts.cairo(color: text, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('إلغاء', 'Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final appState = context.read<AppState>();
+              final driverId = appState.userId ?? '1';
+              await DeliveryService.triggerSOS(
+                driverId: driverId,
+                location: 'شارع النزهة، رام الله (موقع المندوب)',
+                notes: 'نداء طارئ محول مباشرة من التطبيق',
+              );
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(t('تم إرسال نداء الاستغاثة بنجاح للإدارة', 'SOS alert sent successfully to admin')),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: Text(t('إرسال الاستغاثة', 'Send SOS'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -182,6 +237,19 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
               TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 18),
         ),
         actions: [
+          IconButton(
+            icon: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: const BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.crisis_alert, color: Colors.white, size: 16),
+            ),
+            tooltip: t('طوارئ SOS', 'Emergency SOS'),
+            onPressed: () => _triggerDriverSOSDialog(context),
+          ),
+          const SizedBox(width: 4),
           _TopBarButton(
             icon: Icons.language,
             label: isAr ? "EN" : "عربي",
@@ -234,6 +302,46 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (_isSuspended) ...[
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.block, color: Colors.red, size: 24),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t('تم إيقاف حسابك مؤقتاً', 'Account Suspended'),
+                                        style: GoogleFonts.cairo(
+                                          color: Colors.red,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        t(
+                                          'يرجى التواصل مع إدارة العمليات لمراجعة وتفعيل الحساب.',
+                                          'Please contact operations admin to review and reactivate your account.',
+                                        ),
+                                        style: GoogleFonts.cairo(color: text, fontSize: 11),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
                         // ── Greeting ──────────────────────────────────────
                         _buildGreeting(userName),
                         const SizedBox(height: 20),

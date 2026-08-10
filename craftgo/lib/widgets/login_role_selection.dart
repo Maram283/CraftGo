@@ -183,15 +183,10 @@ class RoleSelectionScreen extends StatelessWidget {
                             );
                             break;
                           case 'admin':
-                            shell = AdminShell(
-                              isArabic: isArabic,
-                              isDarkMode: isDarkMode,
-                              onToggleLanguage: appState.toggleLanguage,
-                              onToggleTheme: appState.toggleTheme,
-                            );
+                            shell = AdminShell();
                             break;
                           case 'delivery':
-                            shell = const DeliveryShell(); // ✅ NEW
+                            shell = const DeliveryShell();
                             break;
                           default:
                             shell = MainShell(

@@ -45,12 +45,16 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
 
   String t(String ar, String en) => isArabic ? ar : en;
 
-  Color get bg => isDarkMode ? const Color(0xFF0A0F1E) : const Color(0xFFF0F4FF);
+  Color get bg =>
+      isDarkMode ? const Color(0xFF0A0F1E) : const Color(0xFFF0F4FF);
   Color get surface => isDarkMode ? const Color(0xFF131929) : Colors.white;
-  Color get surface2 => isDarkMode ? const Color(0xFF1C2640) : const Color(0xFFF8F9FF);
+  Color get surface2 =>
+      isDarkMode ? const Color(0xFF1C2640) : const Color(0xFFF8F9FF);
   Color get primaryText => isDarkMode ? Colors.white : Colors.black87;
   Color get secondaryText => isDarkMode ? Colors.white60 : Colors.black45;
-  Color get borderColor => isDarkMode ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08);
+  Color get borderColor => isDarkMode
+      ? Colors.white.withValues(alpha: 0.1)
+      : Colors.black.withValues(alpha: 0.08);
   static const Color adminAccent = Color(0xFF3D7BFF);
 
   @override
@@ -58,9 +62,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
     super.initState();
     isArabic = widget.isArabic;
     isDarkMode = widget.isDarkMode;
-    _pulseController = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
-    _shimmerController = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
-    _pulseAnim = Tween<double>(begin: 0.95, end: 1.05).animate(CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut));
+    _pulseController =
+        AnimationController(vsync: this, duration: const Duration(seconds: 2))
+          ..repeat(reverse: true);
+    _shimmerController =
+        AnimationController(vsync: this, duration: const Duration(seconds: 3))
+          ..repeat();
+    _pulseAnim = Tween<double>(begin: 0.95, end: 1.05).animate(
+        CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut));
   }
 
   @override
@@ -75,7 +84,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
   }
 
   void _verifyCredentials() async {
-    setState(() { _isVerifying = true; });
+    setState(() {
+      _isVerifying = true;
+    });
     await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
     // Simulate AI security check
@@ -102,7 +113,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
   }
 
   void _verifyOtp() async {
-    setState(() { _isVerifying = true; });
+    setState(() {
+      _isVerifying = true;
+    });
     await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
     setState(() {
@@ -114,12 +127,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
-        builder: (_) => AdminShell(
-          isArabic: isArabic,
-          isDarkMode: isDarkMode,
-          onToggleLanguage: widget.onToggleLanguage,
-          onToggleTheme: widget.onToggleTheme,
-        ),
+        builder: (_) => const AdminShell(),
       ),
       (route) => false,
     );
@@ -195,7 +203,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
             // Main content
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 child: Column(
                   children: [
                     // Top bar
@@ -203,7 +212,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         _topBtn(
-                          icon: isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
+                          icon: isArabic
+                              ? Icons.arrow_forward_ios
+                              : Icons.arrow_back_ios,
                           onTap: () => Navigator.pop(context),
                         ),
                         Row(
@@ -218,7 +229,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                             ),
                             const SizedBox(width: 8),
                             _topBtn(
-                              icon: isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                              icon: isDarkMode
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
                               onTap: () => setState(() {
                                 isDarkMode = !isDarkMode;
                                 widget.onToggleTheme();
@@ -253,7 +266,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 46),
+                          child: const Icon(Icons.admin_panel_settings,
+                              color: Colors.white, size: 46),
                         ),
                       ),
                     ),
@@ -269,8 +283,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      t('دخول آمن محمي بالذكاء الاصطناعي 🛡️', 'AI-Secured Access 🛡️'),
-                      style: GoogleFonts.cairo(color: adminAccent, fontSize: 13),
+                      t('دخول آمن محمي بالذكاء الاصطناعي 🛡️',
+                          'AI-Secured Access 🛡️'),
+                      style:
+                          GoogleFonts.cairo(color: adminAccent, fontSize: 13),
                     ),
                     const SizedBox(height: 36),
 
@@ -284,13 +300,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                           decoration: BoxDecoration(
                             color: surface.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: adminAccent.withValues(alpha: 0.2)),
+                            border: Border.all(
+                                color: adminAccent.withValues(alpha: 0.2)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               // Admin ID
-                              _buildLabel(t('رمز معرّف الإدارة', 'Admin Staff ID')),
+                              _buildLabel(
+                                  t('رمز معرّف الإدارة', 'Admin Staff ID')),
                               const SizedBox(height: 8),
                               _buildField(
                                 controller: _adminIdController,
@@ -305,7 +323,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                               const SizedBox(height: 8),
                               _buildField(
                                 controller: _emailController,
-                                hint: t('admin@craftgo.com', 'admin@craftgo.com'),
+                                hint:
+                                    t('admin@craftgo.com', 'admin@craftgo.com'),
                                 icon: Icons.alternate_email,
                                 keyboardType: TextInputType.emailAddress,
                                 enabled: !_showOtp,
@@ -324,15 +343,20 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                               // AI Security result banner
                               if (_aiSecurityMessage.isNotEmpty) ...[
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 12),
                                   decoration: BoxDecoration(
-                                    color: _aiSecurityColor.withValues(alpha: 0.1),
+                                    color:
+                                        _aiSecurityColor.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: _aiSecurityColor.withValues(alpha: 0.4)),
+                                    border: Border.all(
+                                        color: _aiSecurityColor.withValues(
+                                            alpha: 0.4)),
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(_aiSecurityIcon, color: _aiSecurityColor, size: 18),
+                                      Icon(_aiSecurityIcon,
+                                          color: _aiSecurityColor, size: 18),
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
@@ -352,16 +376,20 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
 
                               // OTP field
                               if (_showOtp) ...[
-                                _buildLabel(t('رمز التحقق (OTP)', 'Two-Factor OTP')),
+                                _buildLabel(
+                                    t('رمز التحقق (OTP)', 'Two-Factor OTP')),
                                 const SizedBox(height: 4),
                                 Text(
-                                  t('🤖 Crafty AI يتحقق من هويتك... تم إرسال الرمز لبريدك', '🤖 Crafty AI is verifying... Code sent to your email'),
-                                  style: GoogleFonts.cairo(color: adminAccent, fontSize: 11),
+                                  t('🤖 Crafty AI يتحقق من هويتك... تم إرسال الرمز لبريدك',
+                                      '🤖 Crafty AI is verifying... Code sent to your email'),
+                                  style: GoogleFonts.cairo(
+                                      color: adminAccent, fontSize: 11),
                                 ),
                                 const SizedBox(height: 8),
                                 _buildField(
                                   controller: _otpController,
-                                  hint: t('أدخل رمز التحقق المكون من 6 أرقام', 'Enter 6-digit OTP'),
+                                  hint: t('أدخل رمز التحقق المكون من 6 أرقام',
+                                      'Enter 6-digit OTP'),
                                   icon: Icons.security,
                                   keyboardType: TextInputType.number,
                                 ),
@@ -375,9 +403,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                                 child: ElevatedButton(
                                   onPressed: _isVerifying
                                       ? null
-                                      : (_showOtp ? _verifyOtp : _verifyCredentials),
+                                      : (_showOtp
+                                          ? _verifyOtp
+                                          : _verifyCredentials),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: _otpVerified ? Colors.green : adminAccent,
+                                    backgroundColor: _otpVerified
+                                        ? Colors.green
+                                        : adminAccent,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
@@ -385,7 +417,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                                   ),
                                   child: _isVerifying
                                       ? Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
                                             const SizedBox(
                                               width: 18,
@@ -397,7 +430,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                                             ),
                                             const SizedBox(width: 12),
                                             Text(
-                                              t('🤖 AI يحلل بياناتك...', '🤖 AI analyzing your data...'),
+                                              t('🤖 AI يحلل بياناتك...',
+                                                  '🤖 AI analyzing your data...'),
                                               style: GoogleFonts.cairo(
                                                 color: Colors.white,
                                                 fontWeight: FontWeight.bold,
@@ -407,20 +441,28 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                                         )
                                       : _otpVerified
                                           ? Row(
-                                              mainAxisAlignment: MainAxisAlignment.center,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
                                               children: [
-                                                const Icon(Icons.check_circle, color: Colors.white),
+                                                const Icon(Icons.check_circle,
+                                                    color: Colors.white),
                                                 const SizedBox(width: 8),
                                                 Text(
-                                                  t('تم التحقق! جاري الدخول...', 'Verified! Redirecting...'),
-                                                  style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold),
+                                                  t('تم التحقق! جاري الدخول...',
+                                                      'Verified! Redirecting...'),
+                                                  style: GoogleFonts.cairo(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.bold),
                                                 ),
                                               ],
                                             )
                                           : Text(
                                               _showOtp
-                                                  ? t('تحقق من الرمز 🔐', 'Verify OTP 🔐')
-                                                  : t('تحقق من الهوية 🛡️', 'Verify Identity 🛡️'),
+                                                  ? t('تحقق من الرمز 🔐',
+                                                      'Verify OTP 🔐')
+                                                  : t('تحقق من الهوية 🛡️',
+                                                      'Verify Identity 🛡️'),
                                               style: GoogleFonts.cairo(
                                                 color: Colors.white,
                                                 fontSize: 16,
@@ -439,11 +481,26 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
                     // Security stats
                     Row(
                       children: [
-                        Expanded(child: _buildStatCard(Icons.lock_outline, t('256-bit', '256-bit'), t('تشفير', 'Encryption'), Colors.green)),
+                        Expanded(
+                            child: _buildStatCard(
+                                Icons.lock_outline,
+                                t('256-bit', '256-bit'),
+                                t('تشفير', 'Encryption'),
+                                Colors.green)),
                         const SizedBox(width: 12),
-                        Expanded(child: _buildStatCard(Icons.shield_outlined, t('صفر', 'Zero'), t('خروقات أمنية', 'Breaches'), adminAccent)),
+                        Expanded(
+                            child: _buildStatCard(
+                                Icons.shield_outlined,
+                                t('صفر', 'Zero'),
+                                t('خروقات أمنية', 'Breaches'),
+                                adminAccent)),
                         const SizedBox(width: 12),
-                        Expanded(child: _buildStatCard(Icons.psychology_outlined, t('AI', 'AI'), t('مراقبة', 'Monitoring'), Colors.purpleAccent)),
+                        Expanded(
+                            child: _buildStatCard(
+                                Icons.psychology_outlined,
+                                t('AI', 'AI'),
+                                t('مراقبة', 'Monitoring'),
+                                Colors.purpleAccent)),
                       ],
                     ),
                     const SizedBox(height: 32),
@@ -502,7 +559,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: borderColor.withValues(alpha: 0.5)),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
@@ -519,10 +577,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
       decoration: InputDecoration(
         hintText: t('••••••••', '••••••••'),
         hintStyle: GoogleFonts.cairo(color: secondaryText),
-        prefixIcon: const Icon(Icons.lock_outline, color: adminAccent, size: 20),
+        prefixIcon:
+            const Icon(Icons.lock_outline, color: adminAccent, size: 20),
         suffixIcon: IconButton(
           icon: Icon(
-            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            _obscurePassword
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: secondaryText,
             size: 20,
           ),
@@ -542,12 +603,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: adminAccent, width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
 
-  Widget _buildStatCard(IconData icon, String value, String label, Color color) {
+  Widget _buildStatCard(
+      IconData icon, String value, String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
@@ -561,7 +624,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.cairo(color: color, fontSize: 14, fontWeight: FontWeight.bold),
+            style: GoogleFonts.cairo(
+                color: color, fontSize: 14, fontWeight: FontWeight.bold),
           ),
           Text(
             label,
@@ -573,11 +637,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
     );
   }
 
-  Widget _topBtn({required IconData icon, String? label, required VoidCallback onTap}) {
+  Widget _topBtn(
+      {required IconData icon, String? label, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: label != null ? 12 : 10, vertical: 8),
+        padding: EdgeInsets.symmetric(
+            horizontal: label != null ? 12 : 10, vertical: 8),
         decoration: BoxDecoration(
           color: surface,
           borderRadius: BorderRadius.circular(20),
@@ -589,7 +655,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
             Icon(icon, size: 16, color: primaryText),
             if (label != null) ...[
               const SizedBox(width: 6),
-              Text(label, style: GoogleFonts.cairo(color: primaryText, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(label,
+                  style: GoogleFonts.cairo(
+                      color: primaryText,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
             ],
           ],
         ),

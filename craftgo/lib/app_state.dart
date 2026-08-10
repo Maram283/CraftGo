@@ -79,7 +79,8 @@ class AppState extends ChangeNotifier {
     final artisanId = artisan['id']?.toString() ?? '';
     if (artisanId.isEmpty) return;
 
-    final index = _starredArtisans.indexWhere((a) => a['id']?.toString() == artisanId);
+    final index =
+        _starredArtisans.indexWhere((a) => a['id']?.toString() == artisanId);
     final isRemoving = index != -1;
 
     if (isRemoving) {
@@ -372,12 +373,7 @@ class AppState extends ChangeNotifier {
           ownerName: _userName ?? 'Owner',
         );
       case 'admin':
-        return AdminShell(
-          isArabic: _isArabic,
-          isDarkMode: _isDarkMode,
-          onToggleLanguage: toggleLanguage,
-          onToggleTheme: toggleTheme,
-        );
+        return AdminShell();
       default:
         return MainShell(
           isGuest: false,

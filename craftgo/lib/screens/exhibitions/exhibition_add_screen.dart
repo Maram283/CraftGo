@@ -5,15 +5,22 @@ import 'package:intl/intl.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../widgets/location_picker_screen.dart';
 import '../../app_state.dart';
 import '../../services/exhibitions_service.dart';
+import '../../services/cloudinary_service.dart';
 
 class ExhibitionAddScreen extends StatefulWidget {
   final Map<String, dynamic>? existingExhibition;
+  final bool isAdminView;
 
-  const ExhibitionAddScreen({super.key, this.existingExhibition});
+  const ExhibitionAddScreen({
+    super.key,
+    this.existingExhibition,
+    this.isAdminView = false,
+  });
 
   @override
   State<ExhibitionAddScreen> createState() => _ExhibitionAddScreenState();
@@ -104,7 +111,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   }
 
   // ── Step 3: Dates & Times ────────────────────────────────────────────
-  List<Map<String, dynamic>> _selectedDates = [];
+  final List<Map<String, dynamic>> _selectedDates = [];
   DateTime _calendarMonth = DateTime.now();
   final Set<DateTime> _selectedDateSet = {};
 
@@ -141,6 +148,10 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   final TextEditingController _issuerPhoneController = TextEditingController();
   DateTime? _issueDate;
   DateTime? _expiryDate;
+
+  // ── NEW: Permit document upload ──────────────────────────────────────
+  String? _permitDocumentUrl;
+  bool _isUploading = false;
 
   // ── UI State ──────────────────────────────────────────────────────────
   int _currentStep = 0;
@@ -189,7 +200,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           ex['description'] ?? ex['descriptionEn'] ?? '';
       _eventType = ex['eventType'] ?? ex['type'];
 
-      // Theme initialization (supports English keys, Arabic values, and both 'eventTheme' and 'theme' map keys)
+      // Theme initialization
       final rawTheme = ex['eventTheme'] ?? ex['theme'];
       if (rawTheme != null && rawTheme.toString().isNotEmpty) {
         final themeStr = rawTheme.toString();
@@ -198,7 +209,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         } else {
           final match = _eventThemeLabels.entries.firstWhere(
             (e) => e.value == themeStr,
-            orElse: () => MapEntry('', ''),
+            orElse: () => const MapEntry('', ''),
           );
           _eventTheme = match.key.isNotEmpty ? match.key : themeStr;
         }
@@ -218,7 +229,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       _buildingController.text = ex['building'] ?? '';
       _extraDetailsController.text = ex['extraDetails'] ?? '';
 
-      // Capacity initialization (supports 'capacity', 'maxCapacity', and 'max_capacity')
+      // Capacity initialization
       final capVal = ex['capacity'] ?? ex['maxCapacity'] ?? ex['max_capacity'];
       if (capVal != null && capVal.toString().isNotEmpty) {
         _capacityController.text = capVal.toString();
@@ -303,7 +314,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       _boothRows = ex['boothRows'] ?? 2;
       _boothColumns = ex['boothColumns'] ?? 3;
 
-      // Booth price initialization (supports 'boothPrice' and 'booth_price')
+      // Booth price initialization
       final rawPrice = ex['boothPrice'] ?? ex['booth_price'];
       if (rawPrice != null) {
         _boothPrice = double.tryParse(rawPrice.toString()) ?? 0.0;
@@ -326,6 +337,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           ex['issueDate'] != null ? DateTime.tryParse(ex['issueDate']) : null;
       _expiryDate =
           ex['expiryDate'] != null ? DateTime.tryParse(ex['expiryDate']) : null;
+      _permitDocumentUrl = ex['permitDocumentUrl'];
     }
   }
 
@@ -370,17 +382,32 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     }
   }
 
+  // ── Submit Exhibition ────────────────────────────────────────────────
   void _submitExhibition() async {
     setState(() => _isSubmitting = true);
     final state = context.read<AppState>();
-    final ownerId = state.userId ?? 'c8495958-8cf3-4595-88af-d03318c233af';
+    final currentUserId = state.userId;
+
+    if (currentUserId == null || currentUserId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t('يرجى تسجيل الدخول', 'Please login')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() => _isSubmitting = false);
+      return;
+    }
+
+    final ownerId = widget.isAdminView && widget.existingExhibition != null
+        ? widget.existingExhibition!['ownerId']?.toString() ?? currentUserId
+        : currentUserId;
 
     final name = _titleController.text.trim();
     final description = _descriptionController.text.trim();
     final location =
         _useManualLocation ? _manualAddress : (_selectedAddress ?? 'Bethlehem');
 
-    // Ensure capacity and booth price are evaluated dynamically from controllers
     final capacity = int.tryParse(_capacityController.text.trim()) ?? 50;
     final boothPrice =
         double.tryParse(_boothPriceController.text.trim()) ?? _boothPrice;
@@ -399,6 +426,35 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         'end': _timeOfDayToString(d['end'] as TimeOfDay),
       };
     }).toList();
+
+    // ── Determine status & verified ──────────────────────────────────
+    final String finalStatus;
+    final bool finalVerified;
+    if (_isEditing) {
+      finalStatus =
+          widget.existingExhibition?['status']?.toString().toLowerCase() ??
+              'upcoming';
+      finalVerified = widget.existingExhibition?['verified'] ?? false;
+    } else {
+      finalStatus = 'pending';
+      finalVerified = false;
+    }
+
+    // ── Gradient must be list of strings ────────────────────────────
+    final gradient =
+        widget.existingExhibition?['gradient'] ?? _getRandomGradient();
+    // Ensure gradient is a List<String> (if it comes from existing, it's already strings)
+    List<String> gradientStrings;
+    if (gradient is List && gradient.isNotEmpty) {
+      if (gradient.first is String) {
+        gradientStrings = gradient.cast<String>();
+      } else {
+        // Fallback: convert to hex
+        gradientStrings = _getRandomGradient();
+      }
+    } else {
+      gradientStrings = _getRandomGradient();
+    }
 
     final payload = {
       'ownerId': ownerId,
@@ -439,12 +495,11 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       'expiryDate': _expiryDate?.toIso8601String(),
       'capacity': capacity,
       'maxCapacity': capacity,
-      'status':
-          widget.existingExhibition?['status']?.toString().toLowerCase() ??
-              'upcoming',
-      'gradient':
-          widget.existingExhibition?['gradient'] ?? _getRandomGradient(),
-      'imageUrl': widget.existingExhibition?['imageUrl'] ?? null,
+      'status': finalStatus,
+      'verified': finalVerified,
+      'permitDocumentUrl': _permitDocumentUrl,
+      'gradient': gradientStrings,
+      'imageUrl': widget.existingExhibition?['imageUrl'],
     };
 
     Map<String, dynamic>? resExhibition;
@@ -472,7 +527,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       'targetAudience': _targetAudience,
       'priceRange': _priceRange,
       'type': _isPublic ? 'Public' : 'Private',
-      'status': widget.existingExhibition?['status'] ?? 'Upcoming',
+      'status': finalStatus,
+      'verified': finalVerified,
       'location': location,
       'locationEn': location,
       'latitude': _useManualLocation ? null : _selectedLocation?.latitude,
@@ -504,9 +560,9 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       'issuerPhone': _issuerPhoneController.text.trim(),
       'issueDate': _issueDate?.toIso8601String(),
       'expiryDate': _expiryDate?.toIso8601String(),
+      'permitDocumentUrl': _permitDocumentUrl,
       'interested': widget.existingExhibition?['interested'] ?? 0,
-      'gradient':
-          widget.existingExhibition?['gradient'] ?? _getRandomGradient(),
+      'gradient': gradientStrings,
       'startDate': startDateStr,
       'endDate': endDateStr,
       'participants': widget.existingExhibition?['participants'] ??
@@ -517,12 +573,14 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     Navigator.pop(context, exhibition);
   }
 
+  // ── Helper to convert TimeOfDay to string ──────────────────────────
   String _timeOfDayToString(TimeOfDay time) {
     final hour = time.hour.toString().padLeft(2, '0');
     final minute = time.minute.toString().padLeft(2, '0');
     return '$hour:$minute';
   }
 
+  // ── Mock participants ──────────────────────────────────────────────────
   List<Map<String, dynamic>> _generateMockParticipants() {
     final total = _boothRows * _boothColumns;
     final names = [
@@ -570,19 +628,20 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     return DateFormat('yyyy-MM-dd').format(sorted.last);
   }
 
-  List<Color> _getRandomGradient() {
-    final gradients = [
-      [const Color(0xFF1976D2), const Color(0xFF009688)],
-      [const Color(0xFFE64A19), const Color(0xFFD32F2F)],
-      [const Color(0xFF7B1FA2), const Color(0xFF3F51B5)],
-      [const Color(0xFF388E3C), const Color(0xFF00796B)],
-      [const Color(0xFF455A64), const Color(0xFF1976D2)],
-      [const Color(0xFFFBC02D), const Color(0xFFF57C00)],
+  // ── Gradient helper: returns list of hex color strings ──────────────
+  List<String> _getRandomGradient() {
+    final List<List<String>> gradients = [
+      ['#1976D2', '#009688'],
+      ['#E64A19', '#D32F2F'],
+      ['#7B1FA2', '#3F51B5'],
+      ['#388E3C', '#00796B'],
+      ['#455A64', '#1976D2'],
+      ['#FBC02D', '#F57C00'],
     ];
-    return gradients[DateTime.now().millisecondsSinceEpoch % gradients.length]
-        .cast<Color>();
+    return gradients[DateTime.now().millisecondsSinceEpoch % gradients.length];
   }
 
+  // ── Build ────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -1778,6 +1837,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     );
   }
 
+  // ── Venue Verification Step (with document upload) ──────────────────
   Widget _buildVenueVerificationStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1861,31 +1921,79 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                   style: TextStyle(color: dim, fontSize: 12),
                 ),
                 const SizedBox(height: 12),
+                // ── Upload Button ──────────────────────────────────────────
                 SizedBox(
                   width: double.infinity,
                   height: 44,
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(t(
-                              'سيتم فتح مستكشف الملفات لاختيار الوثيقة',
-                              'File picker will open to select document')),
-                          backgroundColor: accent,
-                        ),
-                      );
-                    },
-                    icon: Icon(Icons.attach_file, color: accent, size: 18),
-                    label: Text(
-                      t('اختر ملف', 'Choose File'),
-                      style:
-                          TextStyle(color: accent, fontWeight: FontWeight.bold),
-                    ),
+                    onPressed: _isUploading
+                        ? null
+                        : () async {
+                            // Capture language before async gap
+                            final isArabicLocal =
+                                context.read<AppState>().isArabic;
+                            final picker = ImagePicker();
+                            final XFile? file = await picker.pickImage(
+                              source: ImageSource.gallery,
+                            );
+                            if (file != null) {
+                              setState(() => _isUploading = true);
+                              final url = await CloudinaryService.uploadFile(
+                                file,
+                                resourceType: 'raw',
+                              );
+                              setState(() => _isUploading = false);
+                              if (url != null && mounted) {
+                                setState(() => _permitDocumentUrl = url);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isArabicLocal
+                                          ? 'تم رفع المستند بنجاح'
+                                          : 'Document uploaded successfully',
+                                    ),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              } else if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isArabicLocal
+                                          ? 'فشل رفع المستند'
+                                          : 'Upload failed',
+                                    ),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                    icon: _isUploading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Color(0xFFD4A017)),
+                          )
+                        : Icon(Icons.attach_file, color: accent, size: 18),
+                    label: _permitDocumentUrl != null
+                        ? Text(t('تم الرفع ✔', 'Uploaded ✔'),
+                            style: TextStyle(
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold))
+                        : Text(
+                            t('اختر ملف', 'Choose File'),
+                            style: TextStyle(
+                                color: accent, fontWeight: FontWeight.bold),
+                          ),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: accent),
+                      side: BorderSide(
+                          color: _permitDocumentUrl != null
+                              ? Colors.green
+                              : accent),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ),

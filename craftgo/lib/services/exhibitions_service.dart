@@ -332,4 +332,133 @@ class ExhibitionsService {
       return false;
     }
   }
+
+// ── Admin methods ──────────────────────────────────────────────────
+
+  /// GET /api/admin/exhibitions
+  /// Fetch all exhibitions with optional filters (admin only)
+  static Future<List<dynamic>> getAdminExhibitions({
+    String? status,
+    String? city,
+    String? search,
+    bool? featured,
+    bool? pending,
+  }) async {
+    try {
+      final query = <String, String>{};
+      if (status != null && status.isNotEmpty) query['status'] = status;
+      if (city != null && city.isNotEmpty) query['city'] = city;
+      if (search != null && search.isNotEmpty) query['search'] = search;
+      if (featured != null) query['featured'] = featured.toString();
+      if (pending != null) query['pending'] = pending.toString();
+
+      final uri = Uri(path: '/admin/exhibitions', queryParameters: query);
+      final response = await ApiService.get(uri.toString());
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as List<dynamic>;
+      }
+      return [];
+    } catch (e) {
+      print('Get admin exhibitions error: $e');
+      return [];
+    }
+  }
+
+  /// GET /api/admin/exhibitions/analytics
+  /// Get platform-wide analytics (admin only)
+  static Future<Map<String, dynamic>?> getAdminAnalytics() async {
+    try {
+      final response = await ApiService.get('/admin/exhibitions/analytics');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Get admin analytics error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/exhibitions/:id/feature
+  /// Toggle featured status
+  static Future<Map<String, dynamic>?> toggleFeatured(
+    String exhibitionId,
+    bool featured,
+  ) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/exhibitions/$exhibitionId/feature',
+        body: {'featured': featured},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Toggle featured error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/exhibitions/:id/status
+  /// Admin override status (active, suspended, upcoming, past)
+  static Future<Map<String, dynamic>?> adminOverrideStatus(
+    String exhibitionId,
+    String status,
+  ) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/exhibitions/$exhibitionId/status',
+        body: {'status': status},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Admin override status error: $e');
+      return null;
+    }
+  }
+
+  /// POST /api/admin/exhibitions/:id/approve
+  /// Approve a pending exhibition
+  static Future<Map<String, dynamic>?> approveExhibition(
+    String exhibitionId,
+  ) async {
+    try {
+      final response = await ApiService.post(
+        '/admin/exhibitions/$exhibitionId/approve',
+        body: {}, // empty body
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Approve exhibition error: $e');
+      return null;
+    }
+  }
+
+  /// POST /api/admin/exhibitions/:id/reject
+  /// Reject a pending exhibition with reason
+  static Future<Map<String, dynamic>?> rejectExhibition(
+    String exhibitionId,
+    String reason,
+  ) async {
+    try {
+      final response = await ApiService.post(
+        '/admin/exhibitions/$exhibitionId/reject',
+        body: {'reason': reason},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Reject exhibition error: $e');
+      return null;
+    }
+  }
 }

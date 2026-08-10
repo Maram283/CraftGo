@@ -25,6 +25,7 @@ const PortfolioItem = require('./src/models/PortfolioItem');
 const Review = require('./src/models/Review');
 const DeliveryProfile = require('./src/models/DeliveryProfile');
 const DeliveryVehicle = require('./src/models/DeliveryVehicle');
+const DeliveryIssue = require('./src/models/DeliveryIssue');
 const FavoriteArtisan = require('./src/models/FavoriteArtisan');
 const ExhibitionDayAttendance = require('./src/models/ExhibitionDayAttendance');
 const adminRoutes = require('./src/routes/adminRoutes');

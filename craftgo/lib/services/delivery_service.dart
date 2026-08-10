@@ -357,4 +357,274 @@ class DeliveryService {
       return null;
     }
   }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // DRIVER SOS EMERGENCY
+  // ───────────────────────────────────────────────────────────────────────────
+
+  /// POST /api/delivery/sos
+  static Future<Map<String, dynamic>?> triggerSOS({
+    required String driverId,
+    required String location,
+    String? orderId,
+    String? notes,
+  }) async {
+    try {
+      final response = await ApiService.post(
+        '/delivery/sos',
+        body: {
+          'driverId': driverId,
+          'location': location,
+          if (orderId != null) 'orderId': orderId,
+          if (notes != null) 'notes': notes,
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Trigger SOS error: $e');
+      return null;
+    }
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // ADMIN DELIVERY OPERATIONS
+  // ───────────────────────────────────────────────────────────────────────────
+
+  /// GET /api/admin/delivery/stats
+  static Future<Map<String, dynamic>?> getAdminDeliveryStats() async {
+    try {
+      final response = await ApiService.get('/admin/delivery/stats');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Get admin delivery stats error: $e');
+      return null;
+    }
+  }
+
+  /// GET /api/admin/delivery/orders
+  static Future<List<dynamic>> getAdminDeliveryOrders({
+    String? status,
+    String? search,
+    String? dateRange,
+  }) async {
+    try {
+      final params = <String>[];
+      if (status != null && status.isNotEmpty) params.add('status=$status');
+      if (search != null && search.isNotEmpty) params.add('search=$search');
+      if (dateRange != null && dateRange.isNotEmpty) {
+        params.add('dateRange=$dateRange');
+      }
+      final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+      final response = await ApiService.get('/admin/delivery/orders$query');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as List<dynamic>;
+      }
+      return [];
+    } catch (e) {
+      print('Get admin delivery orders error: $e');
+      return [];
+    }
+  }
+
+  /// PATCH /api/admin/delivery/orders/:id/assign
+  static Future<Map<String, dynamic>?> assignDriverToOrder({
+    required String orderId,
+    required String driverId,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/orders/$orderId/assign',
+        body: {'driverId': driverId},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Assign driver error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/delivery/orders/:id/cancel
+  static Future<Map<String, dynamic>?> cancelAdminOrder({
+    required String orderId,
+    required String reason,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/orders/$orderId/cancel',
+        body: {'reason': reason},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Cancel admin order error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/delivery/orders/:id/status
+  static Future<Map<String, dynamic>?> updateAdminOrderStatus({
+    required String orderId,
+    required String status,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/orders/$orderId/status',
+        body: {'status': status},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Update admin order status error: $e');
+      return null;
+    }
+  }
+
+  /// GET /api/admin/delivery/drivers
+  static Future<List<dynamic>> getAdminDeliveryDrivers({
+    String? status,
+    String? search,
+  }) async {
+    try {
+      final params = <String>[];
+      if (status != null && status.isNotEmpty) params.add('status=$status');
+      if (search != null && search.isNotEmpty) params.add('search=$search');
+      final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+      final response = await ApiService.get('/admin/delivery/drivers$query');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as List<dynamic>;
+      }
+      return [];
+    } catch (e) {
+      print('Get admin delivery drivers error: $e');
+      return [];
+    }
+  }
+
+  /// GET /api/admin/delivery/drivers/:id
+  static Future<Map<String, dynamic>?> getAdminDriverDetails(
+    String driverId,
+  ) async {
+    try {
+      final response = await ApiService.get('/admin/delivery/drivers/$driverId');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Get admin driver details error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/delivery/drivers/:id/verify
+  static Future<Map<String, dynamic>?> verifyDriverAdmin({
+    required String driverId,
+    required String status, // 'verified' or 'rejected'
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/drivers/$driverId/verify',
+        body: {'status': status},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Verify driver error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/delivery/drivers/:id/suspend
+  static Future<Map<String, dynamic>?> suspendDriverAdmin({
+    required String driverId,
+    required bool isSuspended,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/drivers/$driverId/suspend',
+        body: {'isSuspended': isSuspended},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Suspend driver error: $e');
+      return null;
+    }
+  }
+
+  /// GET /api/admin/delivery/issues
+  static Future<Map<String, dynamic>?> getAdminDeliveryIssues({
+    String? type,
+    String? status,
+  }) async {
+    try {
+      final params = <String>[];
+      if (type != null && type.isNotEmpty) params.add('type=$type');
+      if (status != null && status.isNotEmpty) params.add('status=$status');
+      final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+      final response = await ApiService.get('/admin/delivery/issues$query');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Get admin delivery issues error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/delivery/issues/:id/resolve
+  static Future<Map<String, dynamic>?> resolveIssueAdmin({
+    required String issueId,
+    String? notes,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/issues/$issueId/resolve',
+        body: {'notes': notes},
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Resolve issue error: $e');
+      return null;
+    }
+  }
+
+  /// PATCH /api/admin/delivery/issues/:id/dismiss
+  static Future<Map<String, dynamic>?> dismissIssueAdmin(
+    String issueId,
+  ) async {
+    try {
+      final response = await ApiService.patch(
+        '/admin/delivery/issues/$issueId/dismiss',
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      print('Dismiss issue error: $e');
+      return null;
+    }
+  }
 }

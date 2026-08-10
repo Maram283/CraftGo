@@ -59,6 +59,7 @@ exports.getDashboard = async (req, res) => {
 
     res.json({
       isOnline: profile.isOnline,
+      isSuspended: profile.isSuspended || false,
       rating: profile.rating,
       stats: {
         totalCompleted: totalCompleted || profile.totalDeliveries,
@@ -694,5 +695,35 @@ exports.markAsRead = async (req, res) => {
     res.status(500).json({
       error: 'Failed to update notification status'
     });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/delivery/sos
+// Driver triggers emergency SOS alert
+// ─────────────────────────────────────────────────────────────────────────────
+const DeliveryIssue = require('../models/DeliveryIssue');
+
+exports.triggerSOS = async (req, res) => {
+  try {
+    const { driverId, location, orderId, notes } = req.body;
+
+    const issue = await DeliveryIssue.create({
+      driverId: driverId || req.user?.id,
+      orderId: orderId || null,
+      issueType: 'sos',
+      description: `Emergency SOS Alert! Location: ${location || 'Unknown Location'}`,
+      status: 'new',
+      reportedBy: 'driver',
+      notes: notes || 'Driver pressed emergency SOS button',
+    });
+
+    res.status(201).json({
+      message: 'SOS Alert triggered successfully',
+      issue,
+    });
+  } catch (error) {
+    console.error('triggerSOS error:', error);
+    res.status(500).json({ error: 'Failed to trigger SOS alert' });
   }
 };

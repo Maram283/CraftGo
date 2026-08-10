@@ -42,6 +42,26 @@ const DeliveryProfile = sequelize.define('DeliveryProfile', {
     type: DataTypes.BOOLEAN,
     defaultValue: true,
   },
+  verificationStatus: {
+    type: DataTypes.ENUM('pending', 'verified', 'rejected'),
+    defaultValue: 'verified',
+  },
+  isSuspended: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  idCardUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  facePhotoUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  permitUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 User.hasOne(DeliveryProfile, { foreignKey: 'driverId', as: 'deliveryProfile' });

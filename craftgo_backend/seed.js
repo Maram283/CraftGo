@@ -15,6 +15,7 @@ const UserInteraction = require('./src/models/UserInteraction');
 const DeliveryProfile = require('./src/models/DeliveryProfile');
 const DeliveryVehicle = require('./src/models/DeliveryVehicle');
 const DeliveryOrder = require('./src/models/DeliveryOrder');
+const DeliveryIssue = require('./src/models/DeliveryIssue');
 const ExhibitionDayAttendance = require('./src/models/ExhibitionDayAttendance');
 const bcrypt = require('bcryptjs');
 
@@ -435,7 +436,7 @@ async function seedDatabase() {
       location: 'عمّان',
       locationEn: 'Amman',
       startDate: new Date('2026-07-01'),
-      endDate: new Date('2026-07-3'),
+      endDate: new Date('2026-07-03'),
       gradient: ['#1976D2', '#009688'],
       ownerId: exhibitionOwner.id,
       capacity: 20,
@@ -473,7 +474,6 @@ async function seedDatabase() {
         },
       ],
       isFull: false,
-      // ── New fields ──────────────────────────────────────────────────
       eventType: 'Craft Fair',
       eventTheme: 'Cultural Heritage',
       targetAudience: 'General Public',
@@ -515,6 +515,9 @@ async function seedDatabase() {
       issuerPhone: '+962-6-555-1234',
       issueDate: new Date('2024-01-15'),
       expiryDate: new Date('2025-01-15'),
+      // ── New flags ──
+      verified: true, // approved
+      featured: true, // featured on home
     });
 
     // ----- Exhibition 2: owned by exhibitionOwner -----
@@ -589,6 +592,8 @@ async function seedDatabase() {
       issuerPhone: '+962-2-555-1234',
       issueDate: new Date('2024-02-10'),
       expiryDate: new Date('2025-02-10'),
+      verified: true,
+      featured: false,
     });
 
     // ----- Exhibition 3: owned by exhibitionOwner (past event) -----
@@ -643,6 +648,8 @@ async function seedDatabase() {
       issuerPhone: '+962-5-555-1234',
       issueDate: new Date('2023-05-01'),
       expiryDate: new Date('2024-05-01'),
+      verified: true,
+      featured: false,
     });
 
     // ----- Exhibition 4: owned by exhibitionOwner (upcoming) -----
@@ -717,6 +724,8 @@ async function seedDatabase() {
       issuerPhone: '+970-2-555-1234',
       issueDate: new Date('2024-03-01'),
       expiryDate: new Date('2025-03-01'),
+      verified: true,
+      featured: false,
     });
 
     // ----- Exhibition 5: owned by exhibitionOwner (upcoming) -----
@@ -728,7 +737,7 @@ async function seedDatabase() {
       location: 'القدس',
       locationEn: 'Jerusalem',
       startDate: new Date('2026-10-05'),
-      endDate: new Date('2026-10-7'),
+      endDate: new Date('2026-10-07'),
       gradient: ['#D4A017', '#B8860B'],
       ownerId: exhibitionOwner.id,
       capacity: 8,
@@ -780,6 +789,8 @@ async function seedDatabase() {
       issuerPhone: '+970-2-555-6789',
       issueDate: new Date('2024-06-01'),
       expiryDate: new Date('2025-06-01'),
+      verified: true,
+      featured: true, // also featured
     });
 
     // ----- Exhibition 6: owned by craftsman1 (Ahmad) -----
@@ -858,6 +869,8 @@ async function seedDatabase() {
       issuerPhone: '+970-9-555-1234',
       issueDate: new Date('2024-07-15'),
       expiryDate: new Date('2025-07-15'),
+      verified: true,
+      featured: false,
     });
 
     // ----- Exhibition 7: owned by craftsman2 (Salma) -----
@@ -931,6 +944,84 @@ async function seedDatabase() {
       issuerPhone: '+970-2-555-3344',
       issueDate: new Date('2024-08-01'),
       expiryDate: new Date('2025-08-01'),
+      verified: true,
+      featured: false,
+    });
+
+    // ----- Exhibition 8: NEW – PENDING (for admin approval testing) -----
+    const exhibition8 = await Exhibition.create({
+      name: 'معرض ابتكارات الحرف اليدوية (تحت المراجعة)',
+      nameEn: 'Handicrafts Innovation Exhibition (Pending)',
+      description: 'معرض جديد يقدم ابتكارات حديثة في الحرف اليدوية، بحاجة لمراجعة الإدارة.',
+      descriptionEn: 'A new exhibition showcasing modern innovations in handicrafts, pending admin review.',
+      location: 'رام الله',
+      locationEn: 'Ramallah',
+      startDate: new Date('2026-11-15'),
+      endDate: new Date('2026-11-20'),
+      gradient: ['#FF6F00', '#E65100'],
+      ownerId: exhibitionOwner.id, // same owner for testing
+      capacity: 10,
+      categoryCapacities: {
+        'Pottery & Ceramics': 3,
+        'Jewelry & Accessories': 3,
+        'Textiles': 4,
+      },
+      status: 'pending', // special status for pending
+      boothLayout: [{
+          id: 'R1',
+          price: 20.00,
+          description: 'Main hall'
+        },
+        {
+          id: 'R2',
+          price: 20.00,
+          description: 'Main hall'
+        },
+      ],
+      isFull: false,
+      eventType: 'Art Exhibition',
+      eventTheme: 'Modern',
+      targetAudience: 'Art Enthusiasts',
+      priceRange: '10-20 JD',
+      isPublic: true,
+      country: 'فلسطين',
+      city: 'رام الله',
+      street: 'شارع الإذاعة',
+      building: 'مركز الفنون',
+      extraDetails: 'الطابق الثالث',
+      latitude: 31.9038,
+      longitude: 35.2034,
+      manualLocation: false,
+      selectedDates: [{
+          date: '2026-11-15T00:00:00.000Z',
+          start: '10:00',
+          end: '18:00'
+        },
+        {
+          date: '2026-11-16T00:00:00.000Z',
+          start: '10:00',
+          end: '18:00'
+        },
+        {
+          date: '2026-11-17T00:00:00.000Z',
+          start: '10:00',
+          end: '18:00'
+        },
+      ],
+      crafts: ['Pottery & Ceramics', 'Jewelry & Accessories', 'Textiles'],
+      boothRows: 2,
+      boothColumns: 2,
+      boothPrice: 20.00,
+      venueType: 'Community Center',
+      hasPermit: false,
+      hasBusinessLicense: false,
+      permitNumber: null,
+      issuerName: '',
+      issuerPhone: '',
+      issueDate: null,
+      expiryDate: null,
+      verified: false, // pending verification
+      featured: false,
     });
     // ── 7.5 Seed Attendance ─────────────────────────────────────────────
     console.log('📋 Seeding daily attendance...');
@@ -993,12 +1084,8 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman1.id,
-      productName: 'مزهرية فخار يدوية (قابلة للكسر)',
-      productNameEn: 'Handcrafted Clay Vase (Fragile)',
       pickupAddress: 'مشغل الفن الجميل - البلدة القديمة',
-      pickupAddressEn: 'Beautiful Art Studio - Old Town',
       dropoffAddress: 'حي رفيديا - بجانب المستشفى',
-      dropoffAddressEn: 'Rafidia Area - Near Hospital',
       postedAt: new Date('2026-08-07T10:30:00Z'),
       dueAt: new Date('2026-08-07T14:00:00Z'),
       distanceKm: 1.2,
@@ -1006,8 +1093,6 @@ async function seedDatabase() {
       weightKg: 2.5,
       isFragile: true,
       status: 'active',
-      customerName: 'أحمد محمود',
-      customerNameEn: 'Ahmad Mahmoud',
       customerPhone: '+970599000111',
       pickupPhone: '+970599000222',
     });
@@ -1017,12 +1102,8 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman2.id,
-      productName: 'صندوق خشب زيتون مزخرف',
-      productNameEn: 'Decorative Olive Wood Box',
       pickupAddress: 'متجر الصدف - شارع فيصل',
-      pickupAddressEn: 'Shell Shop - Faisal St',
       dropoffAddress: 'المخفية - شارع 15',
-      dropoffAddressEn: 'Al-Makhfiya - St 15',
       postedAt: new Date('2026-08-07T11:15:00Z'),
       dueAt: new Date('2026-08-07T16:30:00Z'),
       distanceKm: 3.5,
@@ -1030,8 +1111,6 @@ async function seedDatabase() {
       weightKg: 1.8,
       isFragile: false,
       status: 'active',
-      customerName: 'سارة عمر',
-      customerNameEn: 'Sara Omar',
       customerPhone: '+970599000333',
       pickupPhone: '+970599000444',
     });
@@ -1041,21 +1120,15 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman2.id,
-      productName: 'تحفة خشب زيتون (صغير)',
-      productNameEn: 'Small Olive Wood Carving',
       pickupAddress: 'مشغل الخشب القديم - شارع الحرف',
-      pickupAddressEn: 'Old Woodshop - Craft St',
       dropoffAddress: 'جامعة النجاح - الحرم الجديد',
-      dropoffAddressEn: 'An-Najah University - New Campus',
       postedAt: new Date('2026-08-07T08:00:00Z'),
       dueAt: new Date('2026-08-08T09:00:00Z'),
       distanceKm: 2.1,
       earningAmount: 20.00,
       weightKg: 1.5,
       isFragile: false,
-      status: 'upcoming',
-      customerName: 'محمد علي',
-      customerNameEn: 'Mohammad Ali',
+      status: 'available',
       customerPhone: '+970599000555',
       pickupPhone: '+970599000666',
     });
@@ -1065,21 +1138,15 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman3.id,
-      productName: 'طقم مجوهرات فضة تقليدي',
-      productNameEn: 'Traditional Silver Jewelry Set',
       pickupAddress: 'فن النحاسيات - شارع السلام',
-      pickupAddressEn: 'Copper Art - Salam St',
       dropoffAddress: 'جبل النصر - شارع 8',
-      dropoffAddressEn: 'Jabal Al-Nasr - St 8',
       postedAt: new Date('2026-08-07T07:30:00Z'),
       dueAt: new Date('2026-08-08T10:30:00Z'),
       distanceKm: 0.8,
       earningAmount: 12.00,
       weightKg: 0.4,
       isFragile: true,
-      status: 'upcoming',
-      customerName: 'خالد محمد',
-      customerNameEn: 'Khalid Mohammad',
+      status: 'available',
       customerPhone: '+970599000777',
       pickupPhone: '+970599000888',
     });
@@ -1089,12 +1156,8 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman4.id,
-      productName: 'حقيبة كروشيه يدوية',
-      productNameEn: 'Handmade Crochet Bag',
       pickupAddress: 'فن النحاسيات - شارع السلام',
-      pickupAddressEn: 'Copper Art - Salam St',
       dropoffAddress: 'جبل النصر - شارع 8',
-      dropoffAddressEn: 'Jabal Al-Nasr - St 8',
       postedAt: new Date('2026-08-06T11:30:00Z'),
       dueAt: new Date('2026-08-06T12:00:00Z'),
       deliveredAt: new Date('2026-08-06T11:55:00Z'),
@@ -1103,9 +1166,6 @@ async function seedDatabase() {
       weightKg: 0.5,
       isFragile: false,
       status: 'completed',
-      customerName: 'خالد محمد',
-      customerNameEn: 'Khalid Mohammad',
-      rating: 5.0,
     });
 
     await DeliveryOrder.create({
@@ -1113,12 +1173,8 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman3.id,
-      productName: 'عقد خرز تطريز يدوي',
-      productNameEn: 'Handmade Embroidery Necklace',
       pickupAddress: 'متجر الصدف - شارع فيصل',
-      pickupAddressEn: 'Shell Shop - Faisal St',
       dropoffAddress: 'المخفية - شارع 15',
-      dropoffAddressEn: 'Al-Makhfiya - St 15',
       postedAt: new Date('2026-08-05T09:15:00Z'),
       dueAt: new Date('2026-08-05T10:00:00Z'),
       deliveredAt: new Date('2026-08-05T09:50:00Z'),
@@ -1127,9 +1183,6 @@ async function seedDatabase() {
       weightKg: 0.3,
       isFragile: false,
       status: 'completed',
-      customerName: 'سارة عمر',
-      customerNameEn: 'Sara Omar',
-      rating: 4.5,
     });
 
     await DeliveryOrder.create({
@@ -1137,12 +1190,8 @@ async function seedDatabase() {
       driverId: deliveryUser.id,
       customerId: customer.id,
       craftsmanId: craftsman1.id,
-      productName: 'طبق خزفي ملون',
-      productNameEn: 'Colored Ceramic Dish',
       pickupAddress: 'مشغل الفن الجميل - البلدة القديمة',
-      pickupAddressEn: 'Beautiful Art Studio - Old Town',
       dropoffAddress: 'حي رفيديا - بجانب المستشفى',
-      dropoffAddressEn: 'Rafidia Area - Near Hospital',
       postedAt: new Date('2026-08-04T16:45:00Z'),
       dueAt: new Date('2026-08-04T18:00:00Z'),
       distanceKm: 1.2,
@@ -1150,11 +1199,46 @@ async function seedDatabase() {
       weightKg: 1.0,
       isFragile: true,
       status: 'cancelled',
-      customerName: 'أحمد محمود',
-      customerNameEn: 'Ahmad Mahmoud',
-      reason: 'إلغاء من قبل العميل',
-      reasonEn: 'Cancelled by customer',
+      cancelledBy: 'customer',
+      cancelReason: 'إلغاء من قبل العميل',
     });
+
+    console.log('⚠️ Seeding Delivery Issues & Emergency Alerts...');
+    const DeliveryIssue = require('./src/models/DeliveryIssue');
+    await DeliveryIssue.bulkCreate([
+      {
+        driverId: deliveryUser.id,
+        issueType: 'sos',
+        description: 'Emergency SOS Alert! Driver requested urgent assistance near Al-Nuzha St, Ramallah.',
+        status: 'new',
+        reportedBy: 'driver',
+        notes: 'Driver pressed emergency SOS button from vehicle',
+      },
+      {
+        driverId: deliveryUser.id,
+        issueType: 'fraud',
+        description: 'AI System Warning: Marked order #ORD-9021 as delivered while being 4.2 km away from dropoff location.',
+        status: 'new',
+        reportedBy: 'system',
+        notes: 'GPS mismatch detected by fraud analysis engine',
+      },
+      {
+        driverId: deliveryUser.id,
+        issueType: 'complaint',
+        description: 'Customer reported broken fragile pottery item upon arrival.',
+        status: 'in_progress',
+        reportedBy: 'customer',
+        notes: 'Customer provided photo of cracked ceramic vase',
+      },
+      {
+        driverId: deliveryUser.id,
+        issueType: 'undelivered',
+        description: 'Customer unreachable after 3 contact attempts at dropoff address.',
+        status: 'resolved',
+        reportedBy: 'driver',
+        notes: 'Order returned to craftsman shop safely',
+      },
+    ]);
     // console.log('📦 Seeding Delivery Orders...');
     // await DeliveryOrder.create({
     //   orderCode: 'ORD-9021',
