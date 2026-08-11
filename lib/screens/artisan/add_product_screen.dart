@@ -1,10 +1,61 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image/image.dart' as img;
 import '../../services/products_service.dart';
 import '../../services/cloudinary_service.dart';
 import '../../services/ai_service.dart';
 import 'package:image_picker/image_picker.dart';
+
+// Runs away from the UI thread on Android. On web, Flutter handles the same
+// callback without requiring a separate backend service.
+Uint8List _applyLocalStudioPreset(Map<String, dynamic> input) {
+  final bytes = input['bytes'] as Uint8List;
+  final preset = input['preset'] as String;
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) {
+    throw const FormatException('Unsupported image format');
+  }
+
+  // Keep processing responsive and uploads reasonably sized.
+  img.Image working = decoded;
+  const maxSide = 1800;
+  if (decoded.width > maxSide || decoded.height > maxSide) {
+    working = decoded.width >= decoded.height
+        ? img.copyResize(decoded, width: maxSide)
+        : img.copyResize(decoded, height: maxSide);
+  }
+
+  switch (preset) {
+    case 'warm':
+      working = img.adjustColor(
+        working,
+        brightness: 1.04,
+        contrast: 1.08,
+        saturation: 1.13,
+        hue: -3,
+      );
+      break;
+    case 'premium':
+      working = img.adjustColor(
+        working,
+        brightness: 0.98,
+        contrast: 1.18,
+        saturation: 1.09,
+      );
+      break;
+    case 'clean':
+    default:
+      working = img.adjustColor(
+        working,
+        brightness: 1.08,
+        contrast: 1.10,
+        saturation: 1.03,
+      );
+  }
+
+  return Uint8List.fromList(img.encodeJpg(working, quality: 92));
+}
 
 class AddProductScreen extends StatefulWidget {
   final bool isArabic;
@@ -50,8 +101,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
   bool _isImprovingDescription = false;
   bool _hasImage = false;
   bool _hasAiBackground = false;
+  String _studioPreset = 'clean';
   XFile? _pickedImage;
   Uint8List? _pickedImageBytes;
+  Uint8List? _originalImageBytes;
   String? _existingImageUrl;
 
 
@@ -186,6 +239,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       setState(() {
         _pickedImage = image;
         _pickedImageBytes = bytes;
+        _originalImageBytes = Uint8List.fromList(bytes);
         _hasImage = true;
         _hasAiBackground = false;
       });
@@ -202,16 +256,218 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
-  // ── AI methods (unchanged) ──────────────────────────────────────────
-  void _generateAiBackground() {
-    setState(() => _isGeneratingBackground = true);
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
+  // ── Local image studio (works on Flutter web and Android) ───────────
+  Future<void> _generateAiBackground() async {
+    if (!_hasImage || _isGeneratingBackground) return;
+
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t('استوديو صورة المنتج', 'Product Image Studio'),
+                style: GoogleFonts.cairo(
+                  color: text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                t('اختاري أسلوب تحسين مناسب للمنتج',
+                    'Choose an enhancement style for the product'),
+                style: GoogleFonts.cairo(color: dim, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              _studioOption(sheetContext, 'clean', Icons.light_mode_outlined,
+                  t('إضاءة نظيفة', 'Clean & Bright')),
+              _studioOption(sheetContext, 'warm', Icons.wb_sunny_outlined,
+                  t('دفء الحرف اليدوية', 'Warm Handmade')),
+              _studioOption(sheetContext, 'premium', Icons.auto_awesome,
+                  t('عرض فاخر', 'Premium Contrast')),
+              _studioOption(sheetContext, 'original', Icons.restore,
+                  t('الصورة الأصلية', 'Original Image')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selected == null || !mounted) return;
+
+    if (selected == 'original') {
+      if (_originalImageBytes == null) return;
+      final restored = Uint8List.fromList(_originalImageBytes!);
       setState(() {
-        _isGeneratingBackground = false;
-        _hasAiBackground = true;
+        _studioPreset = 'original';
+        _hasAiBackground = false;
+        _pickedImageBytes = restored;
+        _pickedImage = XFile.fromData(restored,
+            mimeType: 'image/png', name: 'craftgo-original.png');
       });
+      return;
+    }
+
+    final source = _originalImageBytes ?? _pickedImageBytes;
+    if (source == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t('اختاري صورة جديدة أولاً',
+            'Please select a new image first')),
+        backgroundColor: Colors.orange,
+      ));
+      return;
+    }
+
+    setState(() => _isGeneratingBackground = true);
+    Uint8List? generated;
+    try {
+      generated = await compute(_applyLocalStudioPreset, {
+        'bytes': Uint8List.fromList(source),
+        'preset': selected,
+      });
+    } catch (_) {
+      generated = null;
+    }
+    if (!mounted) return;
+    setState(() => _isGeneratingBackground = false);
+
+    if (generated == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t('تعذر إنشاء صورة الاستوديو. حاولي مجدداً',
+            'Could not generate the studio image. Please try again.')),
+        backgroundColor: Colors.red,
+      ));
+      return;
+    }
+
+    // Keep a non-null reference before crossing another async gap and before
+    // capturing it inside setState.
+    final enhancedBytes = generated;
+
+    final accepted = await _showBeforeAfterDialog(source, enhancedBytes);
+    if (!mounted || accepted != true) return;
+
+    setState(() {
+      _studioPreset = selected;
+      _hasAiBackground = true;
+      _pickedImageBytes = enhancedBytes;
+      _pickedImage = XFile.fromData(enhancedBytes,
+          mimeType: 'image/jpeg', name: 'craftgo-studio.jpg');
     });
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(t('✨ تم اعتماد الصورة وستُحفظ مع المنتج',
+          '✨ Studio image accepted and will be saved with the product')),
+      backgroundColor: Colors.green,
+    ));
+  }
+
+  Future<bool?> _showBeforeAfterDialog(Uint8List before, Uint8List after) {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(t('معاينة قبل وبعد', 'Before & After'),
+            style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+        content: SizedBox(
+          width: 520,
+          child: Row(children: [
+            Expanded(child: _comparisonImage(before, t('قبل', 'Before'))),
+            const SizedBox(width: 10),
+            Expanded(child: _comparisonImage(after, t('بعد', 'After'))),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(t('إلغاء', 'Cancel')),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.check, color: Colors.black),
+            label: Text(t('استخدام الصورة', 'Use Image'),
+                style: const TextStyle(color: Colors.black)),
+            style: ElevatedButton.styleFrom(backgroundColor: accent),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _comparisonImage(Uint8List bytes, String label) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Image.memory(bytes, fit: BoxFit.cover),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(label, style: GoogleFonts.cairo(color: dim)),
+    ]);
+  }
+
+  Widget _studioOption(
+      BuildContext sheetContext, String value, IconData icon, String label) {
+    final selected = _studioPreset == value;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: selected
+              ? Colors.purpleAccent.withValues(alpha: 0.18)
+              : bg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: Colors.purpleAccent),
+      ),
+      title: Text(label, style: GoogleFonts.cairo(color: text)),
+      trailing: selected
+          ? const Icon(Icons.check_circle, color: Colors.purpleAccent)
+          : const Icon(Icons.chevron_right, color: Colors.white54),
+      onTap: () => Navigator.pop(sheetContext, value),
+    );
+  }
+
+  Widget _productImagePreview() {
+    Widget image;
+    if (_pickedImageBytes != null) {
+      image = Image.memory(_pickedImageBytes!, fit: BoxFit.cover);
+    } else if (_existingImageUrl != null && _existingImageUrl!.isNotEmpty) {
+      image = Image.network(
+        _existingImageUrl!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          color: Colors.grey.withValues(alpha: 0.3),
+          child: const Center(
+            child: Icon(Icons.broken_image_outlined,
+                size: 70, color: Colors.white),
+          ),
+        ),
+      );
+    } else {
+      image = Container(
+        color: Colors.grey.withValues(alpha: 0.3),
+        child: const Center(
+          child: Icon(Icons.image, size: 80, color: Colors.white),
+        ),
+      );
+    }
+
+    return image;
   }
 
   List<String> _currentMaterials() {
@@ -306,6 +562,112 @@ class _AddProductScreenState extends State<AddProductScreen> {
         backgroundColor: result == null ? Colors.red : Colors.green,
       ),
     );
+  }
+
+  Future<void> _runAiPricing() async {
+    if (_isPricing || _isAnalyzingProduct) return;
+
+    final title = _titleController.text.trim();
+    final category =
+    _selectedCategories.isNotEmpty ? _selectedCategories.first : '';
+    final materials = _currentMaterials();
+
+    if (title.isEmpty || category.isEmpty || materials.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'أدخلي اسم المنتج واختاري التصنيف ومادة واحدة على الأقل أولاً',
+              'Enter the product name, category, and at least one material first',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isPricing = true);
+
+    try {
+      final result = await AiService.analyzeProduct(
+        title: title,
+        category: category,
+        materials: materials,
+        dimensions: _dimensionsController.text.trim(),
+        colors: _colorsController.text.trim(),
+        hasImage: _hasImage,
+        language: widget.isArabic ? 'ar' : 'en',
+      );
+
+      if (!mounted) return;
+
+      if (result == null) {
+        throw Exception('No pricing result returned');
+      }
+
+      double? suggestedPrice =
+      double.tryParse(result['suggestedPrice']?.toString() ?? '');
+
+      // Some backend responses return only a minimum and maximum range.
+      if (suggestedPrice == null) {
+        final minimumPrice =
+        double.tryParse(result['minimumPrice']?.toString() ?? '');
+        final maximumPrice =
+        double.tryParse(result['maximumPrice']?.toString() ?? '');
+
+        if (minimumPrice != null && maximumPrice != null) {
+          suggestedPrice = (minimumPrice + maximumPrice) / 2;
+        } else {
+          suggestedPrice = minimumPrice ?? maximumPrice;
+        }
+      }
+
+      if (suggestedPrice == null || suggestedPrice <= 0) {
+        throw Exception('Invalid suggested price');
+      }
+
+      final price = suggestedPrice;
+
+      setState(() {
+        _aiResult = result;
+        _priceController.text =
+        price == price.roundToDouble()
+            ? price.toInt().toString()
+            : price.toStringAsFixed(2);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              '✨ السعر المقترح من AI هو ${_priceController.text} دينار',
+              '✨ AI suggested price: ${_priceController.text} JOD',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'تعذر اقتراح السعر، حاولي مرة أخرى',
+              'Could not suggest a price. Please try again.',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isPricing = false);
+    }
   }
 
 
@@ -890,7 +1252,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
               const SizedBox(height: 12),
               GestureDetector(
-                onTap: _pickImage,
+                onTap: _hasImage ? null : _pickImage,
                 child: Container(
                   height: 200,
                   width: double.infinity,
@@ -921,55 +1283,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: _hasAiBackground
-                            ? Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.brown.shade800,
-                                Colors.brown.shade400
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(Icons.checkroom,
-                                size: 80, color: Colors.white70),
-                          ),
-                        )
-                            : _pickedImageBytes != null
-                            ? Image.memory(
-                          _pickedImageBytes!,
-                          fit: BoxFit.cover,
-                        )
-                            : _existingImageUrl != null &&
-                            _existingImageUrl!.isNotEmpty
-                            ? Image.network(
-                          _existingImageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              Container(
-                                color: Colors.grey.withValues(alpha: 0.3),
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.broken_image_outlined,
-                                    size: 70,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                        )
-                            : Container(
-                          color: Colors.grey.withValues(alpha: 0.3),
-                          child: const Center(
-                            child: Icon(
-                              Icons.image,
-                              size: 80,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
+                        child: _productImagePreview(),
                       ),
                       if (_isGeneratingBackground)
                         Container(
@@ -992,20 +1306,35 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             ],
                           ),
                         ),
+                      if (!_isGeneratingBackground)
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: Material(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(20),
+                            child: IconButton(
+                              tooltip: t('تغيير الصورة', 'Change image'),
+                              onPressed: _pickImage,
+                              icon: const Icon(Icons.edit,
+                                  color: Colors.white, size: 20),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
-              if (_hasImage &&
-                  !_hasAiBackground &&
-                  !_isGeneratingBackground) ...[
+              if (_hasImage && !_isGeneratingBackground) ...[
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
                   onPressed: _generateAiBackground,
                   icon: const Icon(Icons.auto_awesome, color: Colors.white),
                   label: Text(
-                    t('تحسين وتغيير الخلفية (AI Studio)',
-                        'Enhance & Change Background (AI Studio)'),
+                    _hasAiBackground
+                        ? t('تغيير نمط الاستوديو', 'Change Studio Style')
+                        : t('تحسين الصورة (AI Studio)',
+                        'Enhance Image (AI Studio)'),
                     style: GoogleFonts.cairo(
                         color: Colors.white, fontWeight: FontWeight.bold),
                   ),
@@ -1264,7 +1593,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ElevatedButton.icon(
                     onPressed: (_isPricing || _isAnalyzingProduct)
                         ? null
-                        : _runAiProductAssistant,
+                        : _runAiPricing,
                     icon: _isPricing
                         ? const SizedBox(
                         width: 20,

@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'review_submission_screen.dart';
+import 'chat_detail_screen.dart';
 import '../../services/api_service.dart';
+import '../../services/chat_service.dart';
+import '../../services/session_service.dart';
+import '../../services/payment_service.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
+import '../custom_order/custom_order_request.dart';
+import '../custom_order/custom_order_provider.dart';
+import '../hire_order/hire_order_provider.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OrderDetailScreen — تفاصيل الطلب (يدعم جميع الأنواع)
@@ -42,6 +51,34 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String t(String ar, String en) => widget.isArabic ? ar : en;
 
+  String get _displayOrderNumber {
+    final id = widget.order['id']?.toString() ?? '';
+
+    if (id.trim().isEmpty) {
+      return 'Order #--------';
+    }
+
+    final shortId = id.replaceAll('-', '').toUpperCase();
+    final displayId =
+    shortId.length >= 8 ? shortId.substring(0, 8) : shortId;
+
+    return widget.isArabic ? 'طلب #$displayId' : 'Order #$displayId';
+  }
+
+  String get _displayOrderDate {
+    final explicitDate = widget.order['date'];
+    if (explicitDate != null && explicitDate.toString().trim().isNotEmpty) {
+      return explicitDate.toString();
+    }
+
+    final createdAt = widget.order['createdAt'];
+    if (createdAt != null) {
+      return _formatDate(_parseDateTime(createdAt));
+    }
+
+    return _formatDate(DateTime.now());
+  }
+
   // ── Order Type Detection ──────────────────────────────────────────────────
   String get _orderType {
     final type = widget.order['type'] ?? '';
@@ -69,6 +106,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Color get _statusColor {
     final status = _status;
     final map = {
+      'pending': Colors.orange,
       'pending_artisan': Colors.orange,
       'pending_customer': Colors.blue,
       'in_progress': gold,
@@ -85,6 +123,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String get _statusText {
     final status = _status;
     final map = {
+      'pending': t('قيد الانتظار', 'Pending'),
       'pending_artisan': t('في انتظار الرد', 'Awaiting Response'),
       'pending_customer': t('بانتظار موافقتك', 'Awaiting Your Approval'),
       'in_progress': t('قيد التنفيذ', 'In Progress'),
@@ -128,7 +167,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   // ── Get Artisan Response ──────────────────────────────────────────────────
   Map<String, dynamic>? get _artisanResponse {
-    return widget.order['artisanResponse'] as Map<String, dynamic>?;
+    final raw = widget.order['artisanResponse'];
+
+    if (raw == null) return null;
+
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+
+    if (raw is ArtisanResponse) {
+      return {
+        'breakdown': raw.breakdown
+            .map(
+              (row) => {
+            'labelAr': row.labelAr,
+            'labelEn': row.labelEn,
+            'amount': row.amount,
+          },
+        )
+            .toList(),
+        'tasks': raw.tasks,
+        'deliveryDate': raw.deliveryDate.toIso8601String(),
+        'notesAr': raw.notesAr,
+        'notesEn': raw.notesEn,
+        'total': raw.total,
+      };
+    }
+
+    debugPrint(
+      '[OrderDetailScreen] Unsupported artisanResponse type: ${raw.runtimeType}',
+    );
+    return null;
   }
 
   // ── Get Hire Schedule ─────────────────────────────────────────────────────
@@ -244,11 +313,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.order['id'] ?? '#CR-2026-001',
-                  style: GoogleFonts.cairo(color: text, fontSize: 18, fontWeight: FontWeight.bold),
+                  isCustomOrder ? _displayName : _displayOrderNumber,
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  widget.order['date'] ?? _formatDate(DateTime.now()),
+                  _displayOrderDate,
                   style: GoogleFonts.cairo(color: dim, fontSize: 13),
                 ),
                 // Order type badge
@@ -303,15 +378,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final List<Map<String, String>> steps;
 
     if (isHireOrder) {
+      final proposalReceived = _status == 'pending_customer';
       steps = [
-        {'ar': 'تم استلام الطلب', 'en': 'Job Received', 'time': _formatTime(widget.order['createdAt'] as DateTime? ?? DateTime.now())},
-        {'ar': 'تم قبول العرض', 'en': 'Proposal Accepted', 'time': '--:--'},
+        {'ar': 'تم استلام الطلب', 'en': 'Job Received', 'time': _formatTime(_parseDateTime(widget.order['createdAt']))},
+        {
+          'ar': proposalReceived ? 'تم استلام عرض الحرفي' : 'تم قبول العرض',
+          'en': proposalReceived ? 'Proposal Received' : 'Proposal Accepted',
+          'time': '--:--',
+        },
         {'ar': 'قيد التنفيذ في الموقع', 'en': 'On-Site Work', 'time': '--:--'},
         {'ar': 'تم الانتهاء من العمل', 'en': 'Work Completed', 'time': '--:--'},
       ];
     } else if (isCustomOrder) {
       steps = [
-        {'ar': 'تم استلام الطلب', 'en': 'Request Received', 'time': _formatTime(widget.order['createdAt'] as DateTime? ?? DateTime.now())},
+        {'ar': 'تم استلام الطلب', 'en': 'Request Received', 'time': _formatTime(_parseDateTime(widget.order['createdAt']))},
         {'ar': 'تم رد الحرفي', 'en': 'Artisan Responded', 'time': '--:--'},
         {'ar': 'قيد التنفيذ', 'en': 'In Progress', 'time': '--:--'},
         {'ar': 'جاهز للتسليم', 'en': 'Ready for Delivery', 'time': '--:--'},
@@ -319,7 +399,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ];
     } else {
       steps = [
-        {'ar': 'تم استلام الطلب', 'en': 'Order Received', 'time': _formatTime(widget.order['createdAt'] as DateTime? ?? DateTime.now())},
+        {'ar': 'تم استلام الطلب', 'en': 'Order Received', 'time': _formatTime(_parseDateTime(widget.order['createdAt']))},
         {'ar': 'تم قبول الطلب', 'en': 'Order Accepted', 'time': '--:--'},
         {'ar': 'قيد التنفيذ', 'en': 'In Progress', 'time': '--:--'},
         {'ar': 'جاهز للتسليم', 'en': 'Ready for Delivery', 'time': '--:--'},
@@ -533,7 +613,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Icon(Icons.calendar_today, size: 14, color: dim),
                   const SizedBox(width: 8),
                   Text(
-                    '${t('تاريخ التسليم:', 'Delivery:')} ${_artisanResponse!['deliveryDate']}',
+                    '${t('تاريخ التسليم:', 'Delivery:')} '
+                        '${_formatDate(_parseDateTime(_artisanResponse!['deliveryDate']))}',
                     style: TextStyle(color: dim, fontSize: 13),
                   ),
                 ],
@@ -613,7 +694,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     const SizedBox(width: 4),
                     Text(
                       widget.order['startDate'] != null
-                          ? _formatDate(DateTime.parse(widget.order['startDate']))
+                          ? _formatDate(_parseDateTime(widget.order['startDate']))
                           : '--',
                       style: TextStyle(color: text, fontWeight: FontWeight.w600),
                     ),
@@ -632,7 +713,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     const SizedBox(width: 4),
                     Text(
                       widget.order['endDate'] != null
-                          ? _formatDate(DateTime.parse(widget.order['endDate']))
+                          ? _formatDate(_parseDateTime(widget.order['endDate']))
                           : '--',
                       style: TextStyle(color: text, fontWeight: FontWeight.w600),
                     ),
@@ -716,52 +797,150 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               style: TextStyle(color: dim, fontSize: 12, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            ..._schedule.map((day) {
-              final dayNum = day['day'] ?? 0;
-              final tasks = (day['tasks'] as List?)?.cast<String>() ?? [];
-              final hours = day['hours'] ?? 0;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${t('اليوم', 'Day')} $dayNum',
-                          style: TextStyle(color: text, fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          '$hours ${t('ساعة', 'hours')}',
-                          style: TextStyle(color: dim, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    ...tasks.map((task) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 1),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle_outline, size: 12, color: Color(0xFF4CAF50)),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(task, style: TextStyle(color: dim, fontSize: 12)),
-                          ),
-                        ],
-                      ),
-                    )),
-                  ],
-                ),
-              );
-            }),
+            _buildHireSchedule(),
           ],
+
+          if ((_artisanResponse?[widget.isArabic ? 'notesAr' : 'notesEn'] ?? '')
+              .toString()
+              .trim()
+              .isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Divider(color: border),
+            const SizedBox(height: 12),
+            Text(
+              t('ملاحظات الحرفي', 'Artisan Notes'),
+              style: TextStyle(
+                color: dim,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: gold.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: gold.withValues(alpha: 0.20)),
+              ),
+              child: Text(
+                (_artisanResponse?[widget.isArabic ? 'notesAr' : 'notesEn'] ?? '')
+                    .toString(),
+                style: TextStyle(color: text, fontSize: 12, height: 1.5),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHireSchedule() {
+    final days = _schedule
+        .whereType<Map>()
+        .map((day) => Map<String, dynamic>.from(day))
+        .toList();
+
+    if (days.isEmpty) return const SizedBox.shrink();
+
+    List<String> tasksOf(Map<String, dynamic> day) =>
+        (day['tasks'] as List? ?? const [])
+            .map((task) => task.toString())
+            .toList();
+
+    final firstTasks = tasksOf(days.first);
+    final firstHours = (days.first['hours'] as num?)?.toInt() ?? 0;
+    final uniform = days.every((day) {
+      final tasks = tasksOf(day);
+      final hours = (day['hours'] as num?)?.toInt() ?? 0;
+      return hours == firstHours && tasks.join('\u0000') == firstTasks.join('\u0000');
+    });
+
+    if (uniform) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  t('خطة العمل العامة', 'General Work Plan'),
+                  style: TextStyle(color: text, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  t('${days.length} أيام • $firstHours ساعة/يوم',
+                      '${days.length} days • $firstHours hours/day'),
+                  style: TextStyle(color: dim, fontSize: 11),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            ...firstTasks.map(_buildScheduleTask),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: days.map((day) {
+        final dayNum = day['day'] ?? 0;
+        final tasks = tasksOf(day);
+        final hours = day['hours'] ?? 0;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${t('اليوم', 'Day')} $dayNum',
+                    style: TextStyle(color: text, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    '$hours ${t('ساعة', 'hours')}',
+                    style: TextStyle(color: dim, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              ...tasks.map(_buildScheduleTask),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildScheduleTask(String task) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle_outline,
+            size: 12,
+            color: Color(0xFF4CAF50),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(task, style: TextStyle(color: dim, fontSize: 12)),
+          ),
         ],
       ),
     );
@@ -789,10 +968,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   color: accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  widget.order['icon'] as IconData? ?? Icons.inventory_2_outlined,
-                  color: accent,
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: _buildReadyMadeProductImage(),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -887,11 +1064,58 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  Widget _buildReadyMadeProductImage() {
+    String? imageUrl;
+
+    // Normalized order shape used by My Orders.
+    final directImage = widget.order['imageUrl']?.toString().trim();
+    if (directImage != null && directImage.isNotEmpty && directImage != 'null') {
+      imageUrl = directImage;
+    }
+
+    // Also support the backend response shape: items[0].imageUrl.
+    if (imageUrl == null) {
+      final items = widget.order['items'];
+      if (items is List && items.isNotEmpty && items.first is Map) {
+        final firstItem = Map<String, dynamic>.from(items.first as Map);
+        final nestedImage = firstItem['imageUrl']?.toString().trim();
+        if (nestedImage != null &&
+            nestedImage.isNotEmpty &&
+            nestedImage != 'null') {
+          imageUrl = nestedImage;
+        }
+      }
+    }
+
+    if (imageUrl != null) {
+      return Image.network(
+        imageUrl,
+        width: 48,
+        height: 48,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Icon(
+          Icons.inventory_2_outlined,
+          color: accent,
+        ),
+      );
+    }
+
+    return Icon(
+      widget.order['icon'] is IconData
+          ? widget.order['icon'] as IconData
+          : Icons.inventory_2_outlined,
+      color: accent,
+    );
+  }
+
   // ── Pricing ───────────────────────────────────────────────────────────────
   Widget _buildPricing() {
     double subtotal = 0;
     double delivery = 0;
     double total = 0;
+    double hireDailyRate = 0;
+    double hireMaterialCost = 0;
+    int hireDays = 0;
 
     if (isCustomOrder && _artisanResponse != null) {
       final breakdown = _artisanResponse!['breakdown'] as List? ?? [];
@@ -900,12 +1124,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       }
       total = subtotal;
     } else if (isHireOrder && _artisanResponse != null) {
-      final dailyRate = (_artisanResponse!['dailyRate'] as num?)?.toDouble() ?? 0;
-      final materialCost = (_artisanResponse!['materialCost'] as num?)?.toDouble() ?? 0;
+      hireDailyRate = (_artisanResponse!['dailyRate'] as num?)?.toDouble() ?? 0;
+      hireMaterialCost = (_artisanResponse!['materialCost'] as num?)?.toDouble() ?? 0;
       final schedule = _artisanResponse!['schedule'] as List? ?? [];
-      final days = schedule.length;
-      subtotal = (dailyRate * days) + materialCost;
-      total = subtotal;
+      hireDays = schedule.length;
+      subtotal = hireDailyRate * hireDays;
+      total = subtotal + hireMaterialCost;
     } else {
       subtotal = (widget.order['price'] ?? 0).toDouble() * (widget.order['quantity'] ?? 1);
       delivery = 15.0;
@@ -921,7 +1145,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
       child: Column(
         children: [
-          _buildPriceRow(t('المجموع الفرعي', 'Subtotal'), '${subtotal.toStringAsFixed(0)} JOD'),
+          if (isHireOrder && _artisanResponse != null) ...[
+            _buildPriceRow(
+              t('السعر اليومي × $hireDays أيام',
+                  'Daily rate × $hireDays days'),
+              '${hireDailyRate.toStringAsFixed(0)} × $hireDays = ${subtotal.toStringAsFixed(0)} JOD',
+            ),
+            const SizedBox(height: 12),
+            _buildPriceRow(
+              t('تكلفة المواد', 'Material cost'),
+              '${hireMaterialCost.toStringAsFixed(0)} JOD',
+            ),
+          ] else
+            _buildPriceRow(t('المجموع الفرعي', 'Subtotal'), '${subtotal.toStringAsFixed(0)} JOD'),
           const SizedBox(height: 12),
           if (!isCustomOrder && !isHireOrder) ...[
             _buildPriceRow(t('التوصيل', 'Delivery'), '${delivery.toStringAsFixed(0)} JOD'),
@@ -972,13 +1208,374 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: GoogleFonts.cairo(color: dim, fontSize: 14)),
+        Expanded(
+          child: Text(
+            label,
+            style: GoogleFonts.cairo(color: dim, fontSize: 14),
+          ),
+        ),
+        const SizedBox(width: 12),
         Text(amount, style: GoogleFonts.cairo(color: text, fontSize: 14, fontWeight: FontWeight.w600)),
       ],
     );
   }
 
+  // ── Real Chat ─────────────────────────────────────────────────────────────
+  String _firstNonEmpty(List<dynamic> values) {
+    for (final value in values) {
+      if (value == null) continue;
+      final result = value.toString().trim();
+      if (result.isNotEmpty && result.toLowerCase() != 'null') {
+        return result;
+      }
+    }
+    return '';
+  }
+
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    return <String, dynamic>{};
+  }
+
+  Map<String, dynamic> get _firstOrderItem {
+    final items = widget.order['items'];
+    if (items is List && items.isNotEmpty && items.first is Map) {
+      return Map<String, dynamic>.from(items.first as Map);
+    }
+    return <String, dynamic>{};
+  }
+
+  String get _chatCraftsmanId {
+    final item = _firstOrderItem;
+    final craftsman = _asMap(widget.order['Craftsman']);
+    final artisan = _asMap(widget.order['Artisan']);
+    final itemCraftsman = _asMap(item['Craftsman']);
+    final itemArtisan = _asMap(item['Artisan']);
+
+    return _firstNonEmpty([
+      widget.order['craftsmanId'],
+      widget.order['artisanId'],
+      craftsman['id'],
+      artisan['id'],
+      item['craftsmanId'],
+      item['artisanId'],
+      itemCraftsman['id'],
+      itemArtisan['id'],
+    ]);
+  }
+
+  String get _chatArtisanName {
+    final item = _firstOrderItem;
+    final craftsman = _asMap(widget.order['Craftsman']);
+    final artisan = _asMap(widget.order['Artisan']);
+    final itemCraftsman = _asMap(item['Craftsman']);
+    final itemArtisan = _asMap(item['Artisan']);
+
+    return _firstNonEmpty([
+      widget.order['artisan'],
+      widget.order['artisanName'],
+      widget.order['craftsmanName'],
+      craftsman['name'],
+      artisan['name'],
+      item['artisanName'],
+      item['craftsmanName'],
+      itemCraftsman['name'],
+      itemArtisan['name'],
+      t('الحرفي', 'Artisan'),
+    ]);
+  }
+
+  String get _chatArtisanCraft {
+    final item = _firstOrderItem;
+    final craftsman = _asMap(widget.order['Craftsman']);
+    final artisan = _asMap(widget.order['Artisan']);
+
+    return _firstNonEmpty([
+      widget.isArabic ? craftsman['craftAr'] : craftsman['craftEn'],
+      craftsman['craft'],
+      widget.isArabic ? artisan['craftAr'] : artisan['craftEn'],
+      artisan['craft'],
+      item['craft'],
+      widget.order['craft'],
+      widget.order['category'],
+    ]);
+  }
+
+  String? get _chatArtisanAvatar {
+    final item = _firstOrderItem;
+    final craftsman = _asMap(widget.order['Craftsman']);
+    final artisan = _asMap(widget.order['Artisan']);
+
+    final value = _firstNonEmpty([
+      craftsman['image'],
+      craftsman['profileImage'],
+      craftsman['imageUrl'],
+      artisan['image'],
+      artisan['profileImage'],
+      artisan['imageUrl'],
+      item['artisanImage'],
+      widget.order['artisanImage'],
+    ]);
+
+    return value.isEmpty ? null : value;
+  }
+
+  String get _chatOrderPrice {
+    final raw = widget.order['totalAmount'] ??
+        widget.order['price'] ??
+        _firstOrderItem['totalAmount'] ??
+        _firstOrderItem['price'] ??
+        0;
+
+    final number = raw is num ? raw.toDouble() : double.tryParse(raw.toString());
+    if (number == null) return '';
+
+    return '${number.toStringAsFixed(number % 1 == 0 ? 0 : 2)} JOD';
+  }
+
+  Future<void> _openArtisanChat() async {
+    final craftsmanId = _chatCraftsmanId;
+    final orderId = widget.order['id']?.toString().trim() ?? '';
+
+    if (craftsmanId.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'تعذر تحديد الحرفي المرتبط بهذا الطلب',
+              'Could not identify the artisan for this order',
+            ),
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final chat = await ChatService.createOrGetChat(
+        craftsmanId: craftsmanId,
+        orderId: orderId.isEmpty ? null : orderId,
+      );
+
+      if (!mounted) return;
+
+      if (chat == null || chat['id'] == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('تعذر فتح المحادثة', 'Could not open chat')),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+
+      final currentUserId = await SessionService.getUserId() ?? '';
+
+      if (!mounted) return;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatDetailScreen(
+            isArabic: widget.isArabic,
+            isDarkMode: widget.isDarkMode,
+            chatId: chat['id'].toString(),
+            currentUserId: currentUserId,
+            otherUserId: craftsmanId,
+            name: _chatArtisanName,
+            craft: _chatArtisanCraft,
+            online: false,
+            orderTitle: _displayName,
+            orderStatus: _status,
+            orderPrice: _chatOrderPrice,
+            avatarUrl: _chatArtisanAvatar,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[OrderDetailScreen] Open artisan chat error: $e');
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'حدث خطأ أثناء فتح المحادثة',
+              'Failed to open chat',
+            ),
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   // ── Bottom Actions ────────────────────────────────────────────────────────
+  Future<void> _openHireProgress() async {
+    final requestId = widget.order['id']?.toString() ?? '';
+    if (requestId.isEmpty) return;
+
+    try {
+      final customerId = await SessionService.getUserId() ?? '';
+      if (!mounted) return;
+
+      final provider = context.read<HireOrderProvider>();
+      if (customerId.isNotEmpty) {
+        await provider.loadForCustomer(customerId);
+      }
+      if (!mounted) return;
+
+      final request = provider.findRequest(requestId);
+      if (request == null) {
+        throw Exception(t('تعذر تحميل تقدم الطلب',
+            'Could not load order progress'));
+      }
+
+      final percent = request.progressPercent.clamp(0, 100);
+      final waitingForConfirmation = percent >= 100;
+      final total = request.artisanResponse?.totalPrice ?? 0;
+      final adminCommission = total * 0.10;
+      final artisanAmount = total - adminCommission;
+
+      String stageLabel() {
+        switch (request.progressStage) {
+          case 'awaiting_customer_confirmation':
+            return t('بانتظار تأكيد استلامك',
+                'Awaiting your completion confirmation');
+          case 'finalizing':
+            return t('اللمسات الأخيرة', 'Finalizing work');
+          case 'work_in_progress':
+            return t('العمل قيد التنفيذ', 'Work in progress');
+          case 'materials_preparation':
+            return t('تجهيز المواد', 'Preparing materials');
+          default:
+            return t('بدأ الحرفي العمل', 'Work started');
+        }
+      }
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: surface,
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            waitingForConfirmation
+                ? t('تأكيد اكتمال العمل', 'Confirm Work Completion')
+                : t('تقدم العمل', 'Work Progress'),
+            style: TextStyle(color: text, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(stageLabel(),
+                  style: TextStyle(
+                      color: gold, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: percent / 100,
+                        minHeight: 9,
+                        backgroundColor: gold.withValues(alpha: 0.12),
+                        valueColor:
+                        AlwaysStoppedAnimation<Color>(gold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('$percent%',
+                      style: TextStyle(
+                          color: gold, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              if (waitingForConfirmation) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    t(
+                      'أكدّي فقط إذا استلمتِ العمل وأصبح مكتملًا. بعد التأكيد سيتم تحرير ${artisanAmount.toStringAsFixed(2)} JOD للحرفي وتثبيت ${adminCommission.toStringAsFixed(2)} JOD كعمولة للمنصة.',
+                      'Confirm only after receiving the completed work. This releases ${artisanAmount.toStringAsFixed(2)} JOD to the artisan and records ${adminCommission.toStringAsFixed(2)} JOD as the platform commission.',
+                    ),
+                    style: TextStyle(color: dim, fontSize: 12, height: 1.45),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(t('إغلاق', 'Close'),
+                  style: TextStyle(color: dim)),
+            ),
+            if (waitingForConfirmation)
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: gold,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () async {
+                  try {
+                    await provider.customerConfirmCompletion(requestId);
+                    if (!dialogContext.mounted) return;
+                    Navigator.pop(dialogContext);
+                    if (!mounted) return;
+
+                    setState(() => widget.order['status'] = 'completed');
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: Colors.green,
+                        content: Text(t(
+                          'تم تأكيد الإنجاز وتحرير مبلغ الضمان للحرفي ✅',
+                          'Completion confirmed and Escrow released ✅',
+                        )),
+                      ),
+                    );
+                  } catch (error) {
+                    if (!dialogContext.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: Colors.red,
+                        content: Text(error.toString()),
+                      ),
+                    );
+                  }
+                },
+                child: Text(
+                  t('تأكيد الاستلام', 'Confirm Completion'),
+                  style: const TextStyle(
+                      color: Colors.black, fontWeight: FontWeight.bold),
+                ),
+              ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red,
+          content: Text(error.toString()),
+        ),
+      );
+    }
+  }
+
   Widget _buildBottomActions() {
     final isCompleted = _status == 'completed' || _status == 'delivered';
     final isPendingArtisan = _status == 'pending_artisan';
@@ -1029,7 +1626,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ] else if (isInProgress) ...[
             Expanded(
               child: OutlinedButton(
-                onPressed: () {},
+                onPressed: _openArtisanChat,
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   side: BorderSide(color: border),
@@ -1045,7 +1642,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Expanded(
               flex: 2,
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: isHireOrder ? _openHireProgress : () {},
                 style: ElevatedButton.styleFrom(
                   backgroundColor: gold,
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1103,7 +1700,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             // Default fallback
             Expanded(
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: _openArtisanChat,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: gold,
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1145,7 +1742,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             onPressed: () async {
               Navigator.pop(ctx);
-              
+
               if (isReadyMade) {
                 try {
                   final orderId = widget.order['id'];
@@ -1167,9 +1764,105 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     );
                   }
                 }
+              } else if (isCustomOrder) {
+                final requestId = widget.order['id']?.toString() ?? '';
+
+                if (requestId.isEmpty) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t(
+                          'تعذر تحديد الطلب',
+                          'Could not identify the order',
+                        ),
+                      ),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                  return;
+                }
+
+                try {
+                  final provider = context.read<CustomOrderProvider>();
+
+                  await provider.customerCancel(requestId);
+
+                  if (!mounted) return;
+
+                  if (provider.error != null) {
+                    throw Exception(provider.error);
+                  }
+
+                  setState(() {
+                    widget.order['status'] = 'cancelled';
+                  });
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t(
+                          '✅ تم إلغاء الطلب',
+                          '✅ Order cancelled',
+                        ),
+                      ),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+
+                  Navigator.pop(context, true);
+                } catch (e) {
+                  if (!mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t(
+                          'فشل إلغاء الطلب: $e',
+                          'Failed to cancel order: $e',
+                        ),
+                      ),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
+              } else if (isHireOrder) {
+                final requestId = widget.order['id']?.toString() ?? '';
+                if (requestId.isEmpty) return;
+
+                try {
+                  await context
+                      .read<HireOrderProvider>()
+                      .customerReject(requestId);
+
+                  if (!mounted) return;
+                  setState(() => widget.order['status'] = 'cancelled');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('✅ تم إلغاء الطلب',
+                          '✅ Order cancelled')),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                  Navigator.pop(context, true);
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('فشل إلغاء الطلب: $e',
+                          'Failed to cancel order: $e')),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(t('تم إلغاء الطلب', 'Order cancelled')), backgroundColor: Colors.red),
+                  SnackBar(
+                    content: Text(
+                      t('تم إلغاء الطلب', 'Order cancelled'),
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
                 );
               }
             },
@@ -1201,11 +1894,133 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               backgroundColor: gold,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
+
+              if (isCustomOrder) {
+                final requestId = widget.order['id']?.toString() ?? '';
+
+                if (requestId.isEmpty) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t(
+                          'تعذر تحديد الطلب',
+                          'Could not identify the order',
+                        ),
+                      ),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                  return;
+                }
+
+                try {
+                  final provider = context.read<CustomOrderProvider>();
+
+                  await provider.customerAccept(requestId);
+
+                  if (!mounted) return;
+
+                  if (provider.error != null) {
+                    throw Exception(provider.error);
+                  }
+
+                  setState(() {
+                    widget.order['status'] = 'in_progress';
+                  });
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t(
+                          '✅ تم تأكيد الطلب وأصبح قيد التنفيذ',
+                          '✅ Order confirmed and moved to In Progress',
+                        ),
+                      ),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+
+                  // Return to My Orders. The provider was already updated,
+                  // so the request will move from Awaiting to In Progress.
+                  Navigator.pop(context, true);
+                } catch (e) {
+                  if (!mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        t(
+                          'فشل تأكيد الطلب: $e',
+                          'Failed to confirm order: $e',
+                        ),
+                      ),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
+
+                return;
+              }
+
+              if (isHireOrder) {
+                final requestId = widget.order['id']?.toString() ?? '';
+                if (requestId.isEmpty) return;
+
+                try {
+                  final payment = await PaymentService.payHireOrder(
+                    hireRequestId: requestId,
+                    darkMode: widget.isDarkMode,
+                  );
+
+                  if (!mounted) return;
+                  setState(() => widget.order['status'] = 'in_progress');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t(
+                        '✅ تم الدفع وحجز ${payment.total.toStringAsFixed(2)} د.أ في الضمان',
+                        '✅ Payment successful. ${payment.total.toStringAsFixed(2)} JOD is held in Escrow',
+                      )),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                  Navigator.pop(context, true);
+                } on StripeException catch (e) {
+                  if (!mounted) return;
+                  final cancelled = e.error.code == FailureCode.Canceled;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(cancelled
+                          ? t('تم إلغاء عملية الدفع', 'Payment was cancelled')
+                          : (e.error.localizedMessage ?? t('فشل الدفع', 'Payment failed'))),
+                      backgroundColor: cancelled ? Colors.orange : Colors.redAccent,
+                    ),
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('فشل قبول العرض: $e',
+                          'Failed to accept proposal: $e')),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
+                return;
+              }
+
+              // Keep the existing visual confirmation for ready-made orders.
+              if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(t('✅ تم تأكيد الطلب وإرسال المبلغ للضمان', '✅ Order confirmed and amount sent to Escrow')),
+                  content: Text(
+                    t(
+                      '✅ تم تأكيد الطلب وإرسال المبلغ للضمان',
+                      '✅ Order confirmed and amount sent to Escrow',
+                    ),
+                  ),
                   backgroundColor: Colors.green,
                 ),
               );
@@ -1218,6 +2033,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+  DateTime _parseDateTime(dynamic value) {
+    if (value is DateTime) return value;
+
+    if (value is String) {
+      return DateTime.tryParse(value)?.toLocal() ?? DateTime.now();
+    }
+
+    return DateTime.now();
+  }
+
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
   }

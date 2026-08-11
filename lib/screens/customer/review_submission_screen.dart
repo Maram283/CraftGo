@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../services/api_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ReviewSubmissionScreen — تقديم تقييم
@@ -23,6 +26,8 @@ class ReviewSubmissionScreen extends StatefulWidget {
 
 class _ReviewSubmissionScreenState extends State<ReviewSubmissionScreen> {
   int _selectedRating = 5;
+  bool _isSubmitting = false;
+  bool _reviewSubmitted = false;
   final TextEditingController _commentController = TextEditingController();
 
   // Theme colors
@@ -41,79 +46,150 @@ class _ReviewSubmissionScreenState extends State<ReviewSubmissionScreen> {
   final List<String> _tagsEn = ['Excellent', 'Fast Worker', 'Fair Price', 'Very Accurate', 'Polite'];
   final Set<int> _selectedTags = {};
 
-  void _submitReview() {
-    // Show success dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return Directionality(
-          textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
-          child: AlertDialog(
-            backgroundColor: surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(0xFF4CAF50),
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    color: Colors.white,
-                    size: 50,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  t('شكرًا لتقييمك!', 'Thank you!'),
-                  style: GoogleFonts.cairo(
-                    color: text,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  t('يساعد تقييمك في تحسين جودة خدمات كرافت جو ومساعدة الآخرين.', 'Your feedback helps improve CraftGo services.'),
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cairo(
-                    color: dim,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context); // pop dialog
-                      Navigator.pop(context); // pop review screen
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accent,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  Future<void> _submitReview() async {
+    if (_reviewSubmitted || _isSubmitting) return;
+
+    final orderId = widget.order['id']?.toString() ?? '';
+    if (orderId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red,
+          content: Text(t('تعذر تحديد الطلب', 'Could not identify the order')),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final selectedTagText = _selectedTags
+          .map((index) => t(_tagsAr[index], _tagsEn[index]))
+          .join(', ');
+      final typedComment = _commentController.text.trim();
+      final fullComment = [
+        if (selectedTagText.isNotEmpty) selectedTagText,
+        if (typedComment.isNotEmpty) typedComment,
+      ].join(' — ');
+
+      final response = await ApiService.post(
+        '/reviews',
+        body: {
+          'orderId': orderId,
+          'rating': _selectedRating,
+          'commentAr': widget.isArabic && fullComment.isNotEmpty
+              ? fullComment
+              : null,
+          'commentEn': !widget.isArabic && fullComment.isNotEmpty
+              ? fullComment
+              : null,
+        },
+      );
+
+      final decoded = jsonDecode(response.body);
+      if (response.statusCode != 201) {
+        final message = decoded is Map
+            ? decoded['error'] ?? decoded['message']
+            : null;
+        throw Exception(message?.toString() ?? 'Failed to submit review');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _reviewSubmitted = true;
+      });
+
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) {
+          return Directionality(
+            textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+            child: AlertDialog(
+              backgroundColor: surface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF4CAF50),
                     ),
-                    child: Text(
-                      t('العودة للرئيسية', 'Back to Home'),
-                      style: GoogleFonts.cairo(
-                        color: widget.isDarkMode ? Colors.black : Colors.white,
-                        fontWeight: FontWeight.bold,
+                    child: const Icon(
+                      Icons.check,
+                      color: Colors.white,
+                      size: 50,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    t('شكرًا لتقييمك!', 'Thank you!'),
+                    style: GoogleFonts.cairo(
+                      color: text,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    t('يساعد تقييمك في تحسين جودة خدمات كرافت جو ومساعدة الآخرين.', 'Your feedback helps improve CraftGo services.'),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      color: dim,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        // Close the success dialog and this review screen only.
+                        // The caller (My Orders) stays alive with its logged-in
+                        // customer session and refreshes the review state.
+                        Navigator.of(context).pop();
+                        Navigator.of(context).pop(true);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      child: Text(
+                        t('العودة لطلباتي', 'Back to My Orders'),
+                        style: GoogleFonts.cairo(
+                          color: widget.isDarkMode ? Colors.black : Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red,
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
   }
 
   @override
@@ -290,15 +366,26 @@ class _ReviewSubmissionScreenState extends State<ReviewSubmissionScreen> {
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: _submitReview,
+                onPressed:
+                (_reviewSubmitted || _isSubmitting) ? null : _submitReview,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
-                child: Text(
+                child: _isSubmitting
+                    ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.black,
+                  ),
+                )
+                    : Text(
                   t('إرسال التقييم', 'Submit Review'),
                   style: GoogleFonts.cairo(
-                    color: widget.isDarkMode ? Colors.black : Colors.white,
+                    color:
+                    widget.isDarkMode ? Colors.black : Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),

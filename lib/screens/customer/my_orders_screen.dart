@@ -10,7 +10,9 @@ import '../hire_order/hire_order_provider.dart';
 import '../custom_order/custom_order_request.dart';
 
 import 'order_detail_screen.dart';
+import 'review_submission_screen.dart';
 import 'cart_screen.dart';
+import 'product_offers_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final bool isArabic;
@@ -29,36 +31,85 @@ class MyOrdersScreen extends StatefulWidget {
 class _MyOrdersScreenState extends State<MyOrdersScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  
+
   List<dynamic> _cartItems = [];
   List<dynamic> _standardOrders = [];
   bool _isLoading = true;
   bool _hasError = false;
 
+  // Persisted review state per ready-made order.
+  final Map<String, int> _reviewRatings = {};
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
-    _fetchData();
+
+    // Wait until Provider/AppState are available, then load everything from backend.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _fetchData();
+      }
+    });
   }
-  
+
   Future<void> _fetchData() async {
     setState(() {
       _isLoading = true;
       _hasError = false;
     });
     try {
+      // IMPORTANT: Custom orders are stored in CustomOrderProvider, not in
+      // /orders/customer. Reload them from the backend so an artisan bid
+      // (pending_customer) appears immediately in the Awaiting tab.
+      final customerId = _userId;
+      if (customerId.isNotEmpty && mounted) {
+        await Future.wait([
+          context.read<CustomOrderProvider>().loadForCustomer(customerId),
+          context.read<HireOrderProvider>().loadForCustomer(customerId),
+        ]);
+      }
+
       final ordersRes = await ApiService.get('/orders/customer');
       if (ordersRes.statusCode == 200) {
         final body = jsonDecode(ordersRes.body);
         // New API returns { success: true, orders: [...] }
+        List<dynamic> rawOrders;
         if (body is Map && body['orders'] != null) {
-          _standardOrders = List<dynamic>.from(body['orders']);
+          rawOrders = List<dynamic>.from(body['orders']);
         } else if (body is List) {
-          _standardOrders = body;
+          rawOrders = body;
         } else {
-          _standardOrders = [];
+          rawOrders = [];
         }
+        // Normalize each order so _RequestCard can read nameAr/nameEn/price/artisan/imageUrl
+        _standardOrders = rawOrders.map((o) {
+          final m = Map<String, dynamic>.from(o as Map);
+          final firstItem = (m['items'] as List?)?.isNotEmpty == true
+              ? Map<String, dynamic>.from((m['items'] as List).first as Map)
+              : <String, dynamic>{};
+          m['nameAr'] = firstItem['productName'] ?? m['nameAr'] ?? '—';
+          m['nameEn'] = firstItem['productName'] ?? m['nameEn'] ?? '—';
+          m['price']  = m['totalAmount'] ?? firstItem['unitPrice'] ?? 0;
+          m['artisan'] = firstItem['craftsmanName'] ?? m['artisan'] ?? '';
+          m['imageUrl'] = firstItem['imageUrl'] ?? '';
+          m['quantity'] = firstItem['quantity'] ?? 1;
+
+          // Keep createdAt as received from the API, but also prepare a safe
+          // display date for OrderDetailScreen.
+          final createdAt = m['createdAt'];
+          if (createdAt != null) {
+            final parsedDate = DateTime.tryParse(createdAt.toString());
+            if (parsedDate != null) {
+              final localDate = parsedDate.toLocal();
+              m['date'] = '${localDate.day}/${localDate.month}/${localDate.year}';
+            }
+          }
+
+          return m;
+        }).toList();
+
+        await _loadReviewStates();
       } else {
         setState(() => _hasError = true);
       }
@@ -76,6 +127,121 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       setState(() => _hasError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+
+  Future<void> _loadReviewStates() async {
+    // Reload persisted review state for all completed order types.
+    _reviewRatings.clear();
+
+    final Set<String> completedOrderIds = {};
+
+    // 1) Ready-Made completed orders
+    for (final rawOrder in _standardOrders) {
+      if (rawOrder is! Map) continue;
+
+      final status = rawOrder['status']?.toString() ?? '';
+
+      if (status == 'completed' || status == 'delivered') {
+        final orderId = rawOrder['id']?.toString() ?? '';
+
+        if (orderId.isNotEmpty) {
+          completedOrderIds.add(orderId);
+        }
+      }
+    }
+
+    // 2) Custom completed orders
+    if (mounted) {
+      final customProvider = context.read<CustomOrderProvider>();
+      final customRequests =
+      customProvider.requestsForCustomer(_userId);
+
+      for (final request in customRequests) {
+        if (request.status == 'completed') {
+          final orderId = request.id.toString();
+
+          if (orderId.isNotEmpty) {
+            completedOrderIds.add(orderId);
+          }
+        }
+      }
+    }
+
+    // 3) Hire / On-Site completed orders
+    if (mounted) {
+      final hireProvider = context.read<HireOrderProvider>();
+      final hireRequests =
+      hireProvider.requestsForCustomer(_userId);
+
+      for (final request in hireRequests) {
+        if (request.status == 'completed') {
+          final orderId = request.id.toString();
+
+          if (orderId.isNotEmpty) {
+            completedOrderIds.add(orderId);
+          }
+        }
+      }
+    }
+
+    debugPrint(
+      'Loading review states for completed orders: $completedOrderIds',
+    );
+
+    // 4) Ask backend whether each completed order was reviewed.
+    for (final orderId in completedOrderIds) {
+      try {
+        final response =
+        await ApiService.get('/reviews/order/$orderId');
+
+        debugPrint(
+          'Review check for $orderId -> '
+              '${response.statusCode}: ${response.body}',
+        );
+
+        if (response.statusCode == 200) {
+          final body = jsonDecode(response.body);
+
+          if (body is Map && body['reviewed'] == true) {
+            final review = body['review'];
+
+            int? rating;
+
+            if (review is Map) {
+              final rawRating = review['rating'];
+
+              if (rawRating is int) {
+                rating = rawRating;
+              } else if (rawRating is num) {
+                rating = rawRating.toInt();
+              } else {
+                rating =
+                    int.tryParse(rawRating?.toString() ?? '');
+              }
+            }
+
+            if (rating != null) {
+              _reviewRatings[orderId] = rating;
+
+              debugPrint(
+                'Loaded existing rating for $orderId: $rating',
+              );
+            }
+          } else {
+            _reviewRatings.remove(orderId);
+          }
+        }
+      } catch (e) {
+        debugPrint(
+          'Could not load review state for order $orderId: $e',
+        );
+      }
+    }
+
+    if (mounted) {
+      setState(() {});
     }
   }
 
@@ -113,6 +279,413 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
     return '${date.day}/${date.month}/${date.year}';
   }
 
+  Future<void> _openReviewScreen(dynamic order) async {
+    late final Map<String, dynamic> reviewOrder;
+
+    if (order is CustomOrderRequest) {
+      reviewOrder = {
+        'id': order.id,
+        'nameAr': order.templateTitleAr,
+        'nameEn': order.templateTitleEn,
+        'artisan': order.artisanName,
+        'type': 'custom',
+      };
+    } else if (order is HireRequest) {
+      reviewOrder = {
+        'id': order.id,
+        'nameAr': order.jobDescription,
+        'nameEn': order.jobDescription,
+        'artisan': order.artisanName,
+        'type': 'hire',
+      };
+    } else if (order is Map) {
+      reviewOrder = Map<String, dynamic>.from(order);
+      reviewOrder['nameAr'] ??= reviewOrder['productName'] ?? 'خدمة';
+      reviewOrder['nameEn'] ??= reviewOrder['productName'] ?? 'Service';
+      reviewOrder['artisan'] ??= reviewOrder['craftsmanName'] ?? '';
+      reviewOrder['type'] ??= 'ready_made';
+    } else {
+      return;
+    }
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReviewSubmissionScreen(
+          isArabic: widget.isArabic,
+          isDarkMode: widget.isDarkMode,
+          order: reviewOrder,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    await _loadReviewStates();
+  }
+
+
+  Future<void> _rateOrder(dynamic order) async {
+    String orderId = '';
+
+    if (order is CustomOrderRequest) {
+      orderId = order.id.toString();
+    } else if (order is HireRequest) {
+      orderId = order.id.toString();
+    } else if (order is Map) {
+      orderId = order['id']?.toString() ?? '';
+    }
+
+    if (orderId.isEmpty) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'تعذر تحديد رقم الطلب',
+              'Could not identify the order',
+            ),
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    try {
+      final checkRes =
+      await ApiService.get('/reviews/order/$orderId');
+
+      if (checkRes.statusCode == 200) {
+        final body = jsonDecode(checkRes.body);
+
+        if (body is Map && body['reviewed'] == true) {
+          final existing = body['review'];
+
+          if (!mounted) return;
+
+          await showDialog<void>(
+            context: context,
+            builder: (dialogContext) {
+              final rating =
+              existing is Map ? existing['rating'] : null;
+
+              return AlertDialog(
+                backgroundColor: widget.isDarkMode
+                    ? const Color(0xFF1C2431)
+                    : Colors.white,
+                title: Text(
+                  t(
+                    'تم تقييم هذا الطلب',
+                    'Order Already Rated',
+                  ),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.verified_rounded,
+                      color: Colors.green,
+                      size: 44,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      rating != null
+                          ? t(
+                        'تقييمك الحالي: $rating من 5',
+                        'Your rating: $rating out of 5',
+                      )
+                          : t(
+                        'لقد أرسلت تقييمًا لهذا الطلب مسبقًا.',
+                        'You already submitted a review for this order.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.cairo(
+                        color: text,
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.pop(dialogContext),
+                    child: Text(
+                      t('حسنًا', 'OK'),
+                      style: GoogleFonts.cairo(
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+
+          return;
+        }
+      }
+    } catch (e) {
+      debugPrint('Review check failed: $e');
+    }
+
+    if (!mounted) return;
+
+    await _showRatingDialog(order);
+  }
+
+  Future<void> _showRatingDialog(dynamic order) async {
+    int selectedRating = 5;
+    final commentController = TextEditingController();
+    bool submitting = false;
+
+    final String orderId;
+    final String artisanName;
+
+    if (order is CustomOrderRequest) {
+      orderId = order.id.toString();
+      artisanName = order.artisanName;
+    } else if (order is HireRequest) {
+      orderId = order.id.toString();
+      artisanName = order.artisanName;
+    } else {
+      orderId = order['id']?.toString() ?? '';
+      artisanName = order['artisan']?.toString() ?? '';
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor:
+              widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: Text(
+                t('قيّم الحرفي', 'Rate Artisan'),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.cairo(
+                  color: text,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      t(
+                        'كيف كانت تجربتك مع $artisanName؟',
+                        'How was your experience with $artisanName?',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.cairo(
+                        color: dim,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(5, (index) {
+                        final starValue = index + 1;
+
+                        return IconButton(
+                          onPressed: submitting
+                              ? null
+                              : () {
+                            setDialogState(() {
+                              selectedRating = starValue;
+                            });
+                          },
+                          icon: Icon(
+                            starValue <= selectedRating
+                                ? Icons.star_rounded
+                                : Icons.star_border_rounded,
+                            color: accent,
+                            size: 34,
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: commentController,
+                      enabled: !submitting,
+                      maxLines: 4,
+                      style: GoogleFonts.cairo(color: text),
+                      decoration: InputDecoration(
+                        hintText: t(
+                          'اكتب تعليقًا اختياريًا...',
+                          'Add an optional comment...',
+                        ),
+                        hintStyle: GoogleFonts.cairo(color: dim),
+                        filled: true,
+                        fillColor: widget.isDarkMode
+                            ? const Color(0xFF0D1420)
+                            : const Color(0xFFF5F6F8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actionsAlignment: MainAxisAlignment.center,
+              actions: [
+                TextButton(
+                  onPressed: submitting
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: Text(
+                    t('إلغاء', 'Cancel'),
+                    style: GoogleFonts.cairo(color: dim),
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                    setDialogState(() => submitting = true);
+
+                    try {
+                      final response = await ApiService.post(
+                        '/reviews',
+                        body: {
+                          'orderId': orderId,
+                          'rating': selectedRating,
+                          'commentAr':
+                          widget.isArabic ? commentController.text : '',
+                          'commentEn':
+                          widget.isArabic ? '' : commentController.text,
+                        },
+                      );
+
+                      dynamic responseBody = <String, dynamic>{};
+                      if (response.body.isNotEmpty) {
+                        try {
+                          responseBody = jsonDecode(response.body);
+                        } catch (_) {}
+                      }
+
+                      if (response.statusCode == 200 ||
+                          response.statusCode == 201) {
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
+                        }
+
+                        if (!mounted) return;
+
+                        final submittedOrderId = orderId;
+
+                        if (submittedOrderId.isNotEmpty) {
+                          setState(() {
+                            _reviewRatings[submittedOrderId] =
+                                selectedRating;
+                          });
+                        }
+
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: Colors.green,
+                            content: Text(
+                              t(
+                                'تم إرسال تقييمك بنجاح ⭐',
+                                'Your review was submitted successfully ⭐',
+                              ),
+                            ),
+                          ),
+                        );
+
+                        await _fetchData();
+                      } else if (response.statusCode == 409) {
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
+                        }
+
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              t(
+                                'لقد قيّمت هذا الطلب مسبقًا.',
+                                'You already rated this order.',
+                              ),
+                            ),
+                          ),
+                        );
+                      } else {
+                        final errorMessage = responseBody is Map
+                            ? (responseBody['error'] ??
+                            responseBody['message'] ??
+                            'Failed to submit review')
+                            .toString()
+                            : 'Failed to submit review';
+                        throw Exception(errorMessage);
+                      }
+                    } catch (e) {
+                      if (!dialogContext.mounted) return;
+
+                      setDialogState(() => submitting = false);
+
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        SnackBar(
+                          backgroundColor: Colors.redAccent,
+                          content: Text(
+                            t(
+                              'تعذر إرسال التقييم. حاول مرة أخرى.',
+                              'Could not submit the review. Please try again.',
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: submitting
+                      ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.black,
+                    ),
+                  )
+                      : const Icon(Icons.star_rounded),
+                  label: Text(
+                    submitting
+                        ? t('جارٍ الإرسال...', 'Submitting...')
+                        : t('إرسال التقييم', 'Submit Review'),
+                    style: GoogleFonts.cairo(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    commentController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final customProv = context.watch<CustomOrderProvider>();
@@ -132,6 +705,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
     final pendingCustomer = [
       ...customRequests.where((r) => r.status == 'pending_customer'),
       ...hireRequests.where((r) => r.status == 'pending_customer'),
+      ..._standardOrders.where((r) => r['status'] == 'ready'),
     ];
 
     final inProgress = [
@@ -163,6 +737,21 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: t('عروض أسعار المنتجات', 'Product price offers'),
+            icon: const Icon(Icons.handshake_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProductOffersScreen(
+                  isArabic: widget.isArabic,
+                  isDarkMode: widget.isDarkMode,
+                ),
+              ),
+            ).then((_) => _fetchData()),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: accent,
@@ -186,59 +775,59 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       ),
       body: _hasError
           ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.redAccent.withValues(alpha: 0.7)),
-                  const SizedBox(height: 16),
-                  Text(t('حدث خطأ', 'Something went wrong'), style: GoogleFonts.cairo(color: text, fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _fetchData,
-                    style: ElevatedButton.styleFrom(backgroundColor: accent),
-                    child: Text(t('إعادة المحاولة', 'Retry'), style: GoogleFonts.cairo(color: Colors.black, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            )
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildCartTab(cartItems),
-                _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
-                  pendingArtisan,
-                  isArabic: widget.isArabic,
-                  isDarkMode: widget.isDarkMode,
-                  type: 'pending_artisan',
-                  emptyTitle: t('لا توجد طلبات في انتظار رد الحرفي', 'No orders awaiting artisan response'),
-                  emptySub: t('ستظهر هنا الطلبات التي أرسلتها للحرفي', 'Orders you sent to artisans will appear here'),
-                ),
-                _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
-                  pendingCustomer,
-                  isArabic: widget.isArabic,
-                  isDarkMode: widget.isDarkMode,
-                  type: 'pending_customer',
-                  emptyTitle: t('لا توجد طلبات بانتظار ردك', 'No orders awaiting your response'),
-                  emptySub: t('الحرفي رد على طلبك، يرجى مراجعته', 'Artisan responded, please review it'),
-                ),
-                _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
-                  inProgress,
-                  isArabic: widget.isArabic,
-                  isDarkMode: widget.isDarkMode,
-                  type: 'in_progress',
-                  emptyTitle: t('لا توجد طلبات قيد التنفيذ', 'No orders in progress'),
-                  emptySub: t('الطلبات المقبولة تظهر هنا', 'Accepted orders appear here'),
-                ),
-                _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
-                  completed,
-                  isArabic: widget.isArabic,
-                  isDarkMode: widget.isDarkMode,
-                  type: 'completed',
-                  emptyTitle: t('لا توجد طلبات مكتملة', 'No completed orders'),
-                  emptySub: t('الطلبات المنتهية تظهر هنا', 'Completed orders appear here'),
-                ),
-              ],
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.redAccent.withValues(alpha: 0.7)),
+            const SizedBox(height: 16),
+            Text(t('حدث خطأ', 'Something went wrong'), style: GoogleFonts.cairo(color: text, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _fetchData,
+              style: ElevatedButton.styleFrom(backgroundColor: accent),
+              child: Text(t('إعادة المحاولة', 'Retry'), style: GoogleFonts.cairo(color: Colors.black, fontWeight: FontWeight.bold)),
             ),
+          ],
+        ),
+      )
+          : TabBarView(
+        controller: _tabController,
+        children: [
+          _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildCartTab(cartItems),
+          _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
+            pendingArtisan,
+            isArabic: widget.isArabic,
+            isDarkMode: widget.isDarkMode,
+            type: 'pending_artisan',
+            emptyTitle: t('لا توجد طلبات في انتظار رد الحرفي', 'No orders awaiting artisan response'),
+            emptySub: t('ستظهر هنا الطلبات التي أرسلتها للحرفي', 'Orders you sent to artisans will appear here'),
+          ),
+          _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
+            pendingCustomer,
+            isArabic: widget.isArabic,
+            isDarkMode: widget.isDarkMode,
+            type: 'pending_customer',
+            emptyTitle: t('لا توجد طلبات بانتظار ردك', 'No orders awaiting your response'),
+            emptySub: t('الحرفي رد على طلبك، يرجى مراجعته', 'Artisan responded, please review it'),
+          ),
+          _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
+            inProgress,
+            isArabic: widget.isArabic,
+            isDarkMode: widget.isDarkMode,
+            type: 'in_progress',
+            emptyTitle: t('لا توجد طلبات قيد التنفيذ', 'No orders in progress'),
+            emptySub: t('الطلبات المقبولة تظهر هنا', 'Accepted orders appear here'),
+          ),
+          _isLoading ? Center(child: CircularProgressIndicator(color: accent)) : _buildRequestList(
+            completed,
+            isArabic: widget.isArabic,
+            isDarkMode: widget.isDarkMode,
+            type: 'completed',
+            emptyTitle: t('لا توجد طلبات مكتملة', 'No completed orders'),
+            emptySub: t('الطلبات المنتهية تظهر هنا', 'Completed orders appear here'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -280,7 +869,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
               final price = (p['price'] as num?)?.toDouble() ?? 0.0;
               final artisan = p['Craftsman']?['name'] ?? p['artisan'] ?? '';
               final imageUrl = p['imageUrl'] as String?;
-              
+
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
@@ -428,6 +1017,34 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
+        final bool canRate;
+        final String orderId;
+
+        if (item is CustomOrderRequest) {
+          canRate =
+              type == 'completed' &&
+                  item.status == 'completed';
+          orderId = item.id.toString();
+        } else if (item is HireRequest) {
+          canRate =
+              type == 'completed' &&
+                  item.status == 'completed';
+          orderId = item.id.toString();
+        } else if (item is Map) {
+          canRate =
+              type == 'completed' &&
+                  (item['status'] == 'completed' ||
+                      item['status'] == 'delivered');
+          orderId = item['id']?.toString() ?? '';
+        } else {
+          canRate = false;
+          orderId = '';
+        }
+
+        final existingRating =
+        orderId.isNotEmpty ? _reviewRatings[orderId] : null;
+        final canConfirmDelivery = item is Map && item['status'] == 'ready';
+
         return _RequestCard(
           item: item,
           isArabic: isArabic,
@@ -437,6 +1054,34 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
             // Navigate to appropriate detail screen
             _navigateToDetail(context, item);
           },
+          onRate: canRate && existingRating == null
+              ? () => _openReviewScreen(item)
+              : null,
+          reviewRating: existingRating,
+          onConfirmDelivery: canConfirmDelivery
+              ? () async {
+            final ok = await ApiService.patch(
+              '/orders/$orderId/status',
+              body: {'status': 'completed'},
+            );
+            if (!mounted) return;
+            if (ok.statusCode == 200) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                backgroundColor: Colors.green,
+                content: Text(t(
+                  'تم تأكيد الاستلام وتحرير المبلغ من الضمان ✅',
+                  'Delivery confirmed and Escrow released ✅',
+                )),
+              ));
+              await _fetchData();
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                backgroundColor: Colors.redAccent,
+                content: Text(t('تعذر تأكيد الاستلام', 'Could not confirm delivery')),
+              ));
+            }
+          }
+              : null,
         );
       },
     );
@@ -480,22 +1125,39 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         'id': item.id,
         'nameAr': item.jobDescription,
         'nameEn': item.jobDescription,
+        'jobDescription': item.jobDescription,
         'artisan': item.artisanName,
         'customerName': item.customerName,
         'status': item.status,
         'date': _formatDate(item.createdAt),
+        'createdAt': item.createdAt,
         'price': item.artisanResponse?.totalPrice ?? 0,
         'type': 'hire',
         'location': item.location,
         'startDate': item.startDate,
         'endDate': item.endDate,
         'dailyHours': item.dailyHours,
-        'materials': item.materials,
+        'materials': item.materials.map((material) => material.toJson()).toList(),
         'toolsRequired': item.toolsRequired,
-        'schedule': item.artisanResponse?.schedule,
+        'schedule': item.artisanResponse?.schedule
+            .map((day) => day.toJson())
+            .toList() ??
+            <Map<String, dynamic>>[],
+        'artisanResponse': item.artisanResponse == null
+            ? null
+            : {
+          'dailyRate': item.artisanResponse!.dailyRate,
+          'materialCost': item.artisanResponse!.materialCost,
+          'schedule': item.artisanResponse!.schedule
+              .map((day) => day.toJson())
+              .toList(),
+          'totalPrice': item.artisanResponse!.totalPrice,
+          'notesAr': item.artisanResponse!.notesAr,
+          'notesEn': item.artisanResponse!.notesEn,
+        },
       };
     } else {
-      orderMap = item as Map<String, dynamic>;
+      orderMap = Map<String, dynamic>.from(item as Map);
       // New API shape: { id, status, totalAmount, items: [{productName, imageUrl, craftsmanName, quantity, unitPrice}] }
       final firstItem = (orderMap['items'] as List?)?.isNotEmpty == true
           ? (orderMap['items'] as List).first as Map<String, dynamic>
@@ -529,6 +1191,9 @@ class _RequestCard extends StatelessWidget {
   final bool isDarkMode;
   final String type;
   final VoidCallback onTap;
+  final VoidCallback? onRate;
+  final int? reviewRating;
+  final VoidCallback? onConfirmDelivery;
 
   const _RequestCard({
     required this.item,
@@ -536,6 +1201,9 @@ class _RequestCard extends StatelessWidget {
     required this.isDarkMode,
     required this.type,
     required this.onTap,
+    this.onRate,
+    this.reviewRating,
+    this.onConfirmDelivery,
   });
 
   String t(String ar, String en) => isArabic ? ar : en;
@@ -552,7 +1220,11 @@ class _RequestCard extends StatelessWidget {
     } else if (item is HireRequest) {
       return isArabic ? item.jobDescription : item.jobDescription;
     } else {
-      return isArabic ? item['nameAr'] : item['nameEn'];
+      // Support both old shape (nameAr/nameEn) and new normalized shape
+      final name = isArabic
+          ? (item['nameAr'] ?? item['productName'] ?? '—')
+          : (item['nameEn'] ?? item['productName'] ?? '—');
+      return name.toString();
     }
   }
 
@@ -571,11 +1243,12 @@ class _RequestCard extends StatelessWidget {
   String get _status {
     final status = item is CustomOrderRequest ? item.status : (item is HireRequest ? item.status : item['status'] ?? '');
     final map = {
+      'pending': t('قيد الانتظار', 'Pending'),
       'pending_artisan': t('في انتظار الرد', 'Awaiting Response'),
       'pending_customer': t('بانتظار موافقتك', 'Awaiting Your Approval'),
+      'accepted': t('مقبول', 'Accepted'),
       'in_progress': t('قيد التنفيذ', 'In Progress'),
       'completed': t('مكتمل', 'Completed'),
-      'accepted': t('مقبول', 'Accepted'),
       'rejected': t('مرفوض', 'Rejected'),
       'cancelled': t('ملغي', 'Cancelled'),
     };
@@ -585,15 +1258,16 @@ class _RequestCard extends StatelessWidget {
   Color get _statusColor {
     final status = item is CustomOrderRequest ? item.status : (item is HireRequest ? item.status : item['status'] ?? '');
     final map = {
+      'pending': Colors.orange,
       'pending_artisan': Colors.orange,
       'pending_customer': Colors.blue,
+      'accepted': Colors.teal,
       'in_progress': const Color(0xFFD4A017),
       'completed': Colors.green,
-      'accepted': Colors.teal,
       'rejected': Colors.red,
       'cancelled': Colors.grey,
     };
-    return map[status] ?? Colors.grey;
+    return map[status] ?? Colors.orange;
   }
 
   String get _typeLabel {
@@ -611,11 +1285,8 @@ class _RequestCard extends StatelessWidget {
   String get _imageUrl {
     if (item is CustomOrderRequest) return '';
     if (item is HireRequest) return '';
-    // New API: items[0].imageUrl
-    final firstItem = (item['items'] as List?)?.isNotEmpty == true
-        ? (item['items'] as List).first as Map<String, dynamic>
-        : <String, dynamic>{};
-    return firstItem['imageUrl'] ?? item['Product']?['imageUrl'] ?? '';
+    // First check normalized imageUrl set in _fetchData, then fallback
+    return (item['imageUrl'] as String?) ?? item['Product']?['imageUrl'] ?? '';
   }
 
   String get _date {
@@ -638,6 +1309,7 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
@@ -732,17 +1404,102 @@ class _RequestCard extends StatelessWidget {
                   '${_price.toStringAsFixed(0)} JOD',
                   style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
-                Row(
-                  children: [
-                    Text(
-                      t('عرض التفاصيل', 'View Details'),
-                      style: TextStyle(color: dim, fontSize: 12),
+                InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 8,
                     ),
-                    Icon(Icons.arrow_forward_ios, size: 14, color: dim),
-                  ],
+                    child: Row(
+                      children: [
+                        Text(
+                          t('عرض التفاصيل', 'View Details'),
+                          style: TextStyle(color: dim, fontSize: 12),
+                        ),
+                        Icon(Icons.arrow_forward_ios, size: 14, color: dim),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
+            if (reviewRating != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                decoration: BoxDecoration(
+                  color: Colors.green.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.green.withValues(alpha: 0.55),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      color: Colors.green,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      t(
+                        'تم التقييم ${reviewRating!}/5',
+                        'Rated ${reviewRating!}/5',
+                      ),
+                      style: const TextStyle(
+                        color: Colors.green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (onConfirmDelivery != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: onConfirmDelivery,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.black,
+                  ),
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: Text(
+                    t('تأكيد استلام المنتج', 'Confirm Product Delivery'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ] else if (onRate != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onRate,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    side: BorderSide(color: accent.withValues(alpha: 0.7)),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.star_rounded, size: 19),
+                  label: Text(
+                    t('قيّم الحرفي', 'Rate Artisan'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

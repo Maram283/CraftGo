@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/products_service.dart';
 import '../custom_order/custom_order_provider.dart';
 import '../custom_order/custom_order_request.dart';
+import '../hire_order/hire_order_provider.dart';
 import 'artisan_response_screen.dart';
 import 'craftsman_review_customer_screen.dart';
 
@@ -40,6 +41,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
   // Product orders from backend
   List<Map<String, dynamic>> _productOrders = [];
   bool _loadingOrders = true;
+  List<Map<String, dynamic>> _productOffers = [];
 
   // ── Colors ──────────────────────────────────────────────────────────────────
   Color get bg =>
@@ -71,7 +73,29 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
-    _loadProductOrders();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadAllOrders();
+    });
+  }
+
+  Future<void> _loadAllOrders() async {
+    if (!mounted) return;
+
+    final customProvider = context.read<CustomOrderProvider>();
+    final hireProvider = context.read<HireOrderProvider>();
+
+    await Future.wait([
+      customProvider.loadForArtisan(widget.artisanId),
+      hireProvider.loadForArtisan(widget.artisanId),
+      _loadProductOrders(),
+      _loadProductOffers(),
+    ]);
+  }
+
+  Future<void> _loadProductOffers() async {
+    final offers = await ProductsService.getMyArtisanOffers();
+    if (mounted) setState(() => _productOffers = offers.map((e) => Map<String, dynamic>.from(e as Map)).toList());
   }
 
   Future<void> _loadProductOrders() async {
@@ -92,7 +116,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
         content: Text(ok ? t('✅ تم تحديث حالة الطلب', '✅ Order status updated') : t('❌ فشل التحديث', '❌ Update failed')),
         backgroundColor: ok ? Colors.green : Colors.red,
       ));
-      if (ok) _loadProductOrders();
+      if (ok) _loadAllOrders();
     }
   }
 
@@ -157,19 +181,60 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
     return prov
         .requestsForArtisan(widget.artisanId)
         .where((r) =>
-            r.status == 'completed' ||
-            r.status == 'rejected' ||
-            r.status == 'cancelled')
+    r.status == 'completed' ||
+        r.status == 'rejected' ||
+        r.status == 'cancelled')
         .toList();
   }
+
+
+  List<Map<String, dynamic>> get _incomingProductOrders => _productOrders
+      .where((o) => (o['status'] ?? 'pending').toString() == 'pending')
+      .toList();
+
+  List<Map<String, dynamic>> get _readyProductOrders => _productOrders
+      .where((o) => (o['status'] ?? '').toString() == 'accepted')
+      .toList();
+
+  List<Map<String, dynamic>> get _inProgressProductOrders => _productOrders
+      .where((o) => (o['status'] ?? '').toString() == 'in_progress')
+      .toList();
+
+  List<Map<String, dynamic>> get _doneProductOrders => _productOrders
+      .where((o) {
+    final status = (o['status'] ?? '').toString();
+    return status == 'ready' || status == 'completed' || status == 'cancelled';
+  })
+      .toList();
 
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<CustomOrderProvider>();
+    final hireProv = context.watch<HireOrderProvider>();
     final incoming = _incomingRequests(prov);
     final negotiating = _negotiatingRequests(prov);
     final inProgress = _inProgressRequests(prov);
     final completed = _completedRequests(prov);
+    final hireInProgress = hireProv
+        .requestsForArtisan(widget.artisanId)
+        .where((r) => r.status == 'in_progress')
+        .toList();
+    final hireCompleted = hireProv
+        .requestsForArtisan(widget.artisanId)
+        .where((r) => r.status == 'completed')
+        .toList();
+
+    final incomingProductOrders = _incomingProductOrders;
+    final readyProductOrders = _readyProductOrders;
+    final inProgressProductOrders = _inProgressProductOrders;
+    final doneProductOrders = _doneProductOrders;
+
+    final incomingCount = incoming.length + incomingProductOrders.length;
+    final inProgressCount = inProgress.length +
+        inProgressProductOrders.length +
+        hireInProgress.length;
+    final doneCount =
+        completed.length + doneProductOrders.length + hireCompleted.length;
 
     return Directionality(
       textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -261,36 +326,201 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
             indicatorColor: accent,
             indicatorWeight: 3,
             labelStyle:
-                GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 12),
+            GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 12),
             tabs: [
               Tab(
-                  text: t('واردة (${incoming.length})',
-                      'Incoming (${incoming.length})')),
+                  text: t('واردة ($incomingCount)',
+                      'Incoming ($incomingCount)')),
               Tab(
                   text: t('مفاوضة (${negotiating.length})',
                       'Negotiating (${negotiating.length})')),
               Tab(
-                  text: t('قيد التنفيذ (${inProgress.length})',
-                      'In Progress (${inProgress.length})')),
+                  text: t('قيد التنفيذ ($inProgressCount)',
+                      'In Progress ($inProgressCount)')),
               Tab(
-                  text: t('مكتملة (${completed.length})',
-                      'Done (${completed.length})')),
+                  text: t('مكتملة ($doneCount)',
+                      'Done ($doneCount)')),
               Tab(
-                  text: t('جاهزة (${_productOrders.length})',
-                      'Ready (${_productOrders.length})')),
+                  text: t('جاهزة (${readyProductOrders.length})',
+                      'Ready (${readyProductOrders.length})')),
             ],
           ),
         ),
         body: TabBarView(
           controller: _tabController,
           children: [
-            _buildIncomingTab(incoming, prov),
+            _buildIncomingCombinedTab(incoming, prov, incomingProductOrders),
             _buildNegotiatingTab(negotiating, prov),
-            _buildInProgressTab(inProgress, prov),
-            _buildCompletedTab(completed, prov),
-            _buildProductOrdersTab(),
+            _buildInProgressCombinedTab(
+              inProgress,
+              prov,
+              inProgressProductOrders,
+              hireInProgress,
+            ),
+            _buildCompletedCombinedTab(
+              completed,
+              prov,
+              doneProductOrders,
+              hireCompleted,
+            ),
+            _buildProductOrdersTab(orders: readyProductOrders),
           ],
         ),
+      ),
+    );
+  }
+
+
+  Widget _buildIncomingCombinedTab(
+      List<CustomOrderRequest> requests,
+      CustomOrderProvider prov,
+      List<Map<String, dynamic>> productOrders,
+      ) {
+    if (requests.isEmpty && productOrders.isEmpty) {
+      return _buildEmptyState(
+        Icons.inbox_outlined,
+        t('لا توجد طلبات واردة', 'No incoming requests'),
+        t('ستظهر هنا الطلبات الجديدة من الزبائن',
+            'New customer requests will appear here'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadAllOrders,
+      color: gold,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        children: [
+          ...requests.map(
+                (request) => _IncomingRequestCard(
+              request: request,
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              onRespond: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ArtisanResponseScreen(
+                      isArabic: widget.isArabic,
+                      isDarkMode: widget.isDarkMode,
+                      request: request,
+                      artisanId: widget.artisanId,
+                    ),
+                  ),
+                ).then((_) => _loadAllOrders());
+              },
+              onDecline: () => _showDeclineDialog(context, request, prov),
+            ),
+          ),
+          ...productOrders.map((order) => _buildProductOrderCard(order)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInProgressCombinedTab(
+      List<CustomOrderRequest> requests,
+      CustomOrderProvider prov,
+      List<Map<String, dynamic>> productOrders,
+      List<HireRequest> hireRequests,
+      ) {
+    if (requests.isEmpty && productOrders.isEmpty && hireRequests.isEmpty) {
+      return _buildEmptyState(
+        Icons.build_outlined,
+        t('لا توجد طلبات قيد التنفيذ', 'No orders in progress'),
+        t('الطلبات المعتمدة تظهر هنا', 'Approved orders appear here'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadAllOrders,
+      color: gold,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        children: [
+          ...requests.map(
+                (request) => _InProgressCard(
+              request: request,
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              onUpdateProgress: () =>
+                  _showProgressUpdateDialog(context, request, prov),
+              onComplete: () =>
+                  _showCompleteDialog(context, request, prov),
+            ),
+          ),
+          ...productOrders.map((order) => _buildProductOrderCard(order)),
+          ...hireRequests.map(
+                (request) => _HireOrderCard(
+              request: request,
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              completed: false,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedCombinedTab(
+      List<CustomOrderRequest> requests,
+      CustomOrderProvider prov,
+      List<Map<String, dynamic>> productOrders,
+      List<HireRequest> hireRequests,
+      ) {
+    if (requests.isEmpty && productOrders.isEmpty && hireRequests.isEmpty) {
+      return _buildEmptyState(
+        Icons.check_circle_outline,
+        t('لا توجد طلبات مكتملة', 'No completed orders'),
+        t('الطلبات المنجزة تظهر هنا', 'Completed orders appear here'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadAllOrders,
+      color: gold,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        children: [
+          ...requests.map(
+                (request) => _CompletedCard(
+              request: request,
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              onReview: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CraftsmanReviewCustomerScreen(
+                      isArabic: widget.isArabic,
+                      isDarkMode: widget.isDarkMode,
+                      customerName: request.customerName,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          ...productOrders.map((order) => _buildProductOrderCard(order)),
+          ...hireRequests.map(
+                (request) => _HireOrderCard(
+              request: request,
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              completed: true,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -325,7 +555,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                 artisanId: widget.artisanId,
               ),
             ),
-          ).then((_) => prov.notifyListeners());
+          ).then((_) => _loadAllOrders());
         },
         onDecline: () => _showDeclineDialog(context, requests[i], prov),
       ),
@@ -335,7 +565,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
   // ── 2. NEGOTIATING TAB ──────────────────────────────────────────────────────
   Widget _buildNegotiatingTab(
       List<CustomOrderRequest> requests, CustomOrderProvider prov) {
-    if (requests.isEmpty) {
+    if (requests.isEmpty && _productOffers.isEmpty) {
       return _buildEmptyState(
         Icons.hourglass_empty,
         t('لا توجد طلبات قيد المفاوضة', 'No negotiations in progress'),
@@ -343,20 +573,59 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
             'Requests you\'ve responded to appear here'),
       );
     }
-    return ListView.builder(
+    return ListView(
       padding: const EdgeInsets.all(16),
       physics: const BouncingScrollPhysics(),
-      itemCount: requests.length,
-      itemBuilder: (context, i) => _NegotiatingCard(
-        request: requests[i],
-        isArabic: widget.isArabic,
-        isDarkMode: widget.isDarkMode,
-        onViewDetails: () {
-          _showNegotiationDetails(context, requests[i]);
-        },
-        onCancel: () => _showCancelDialog(context, requests[i], prov),
+      children: [
+        ..._productOffers.where((o) => ['pending', 'countered', 'accepted'].contains(o['status'])).map(_buildProductOfferCard),
+        ...List.generate(requests.length, (i) => _NegotiatingCard(
+          request: requests[i],
+          isArabic: widget.isArabic,
+          isDarkMode: widget.isDarkMode,
+          onViewDetails: () {
+            _showNegotiationDetails(context, requests[i]);
+          },
+          onCancel: () => _showCancelDialog(context, requests[i], prov),
+        )),
+      ],
+    );
+  }
+
+  Widget _buildProductOfferCard(Map<String, dynamic> offer) {
+    final product = Map<String, dynamic>.from(offer['product'] ?? const {});
+    final customer = Map<String, dynamic>.from(offer['customer'] ?? const {});
+    final status = offer['status'].toString();
+    return Card(
+      color: surface,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(product['titleEn']?.toString() ?? 'Product offer', style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+          Text('${customer['name'] ?? 'Customer'} • ${offer['offeredUnitPrice']} JOD', style: GoogleFonts.cairo(color: gold)),
+          Text(t('الحالة: $status', 'Status: $status'), style: GoogleFonts.cairo(color: dim, fontSize: 12)),
+          if (status == 'pending') Row(children: [
+            TextButton(onPressed: () async { await ProductsService.respondToOffer(offer['id'].toString(), action: 'reject'); _loadAllOrders(); }, child: Text(t('رفض', 'Reject'))),
+            const Spacer(),
+            OutlinedButton(onPressed: () => _counterOffer(offer), child: Text(t('عرض مضاد', 'Counter'))),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: () async { await ProductsService.respondToOffer(offer['id'].toString(), action: 'accept'); _loadAllOrders(); }, child: Text(t('قبول', 'Accept'))),
+          ]),
+        ]),
       ),
     );
+  }
+
+  Future<void> _counterOffer(Map<String, dynamic> offer) async {
+    final controller = TextEditingController();
+    final value = await showDialog<double>(context: context, builder: (c) => AlertDialog(
+      backgroundColor: surface,
+      title: Text(t('عرض مضاد', 'Counter offer'), style: TextStyle(color: text)),
+      content: TextField(controller: controller, keyboardType: TextInputType.number, style: TextStyle(color: text)),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(t('إلغاء', 'Cancel'))), FilledButton(onPressed: () => Navigator.pop(c, double.tryParse(controller.text)), child: Text(t('إرسال', 'Send')))],
+    ));
+    controller.dispose();
+    if (value != null) { await ProductsService.respondToOffer(offer['id'].toString(), action: 'counter', counterPrice: value); _loadAllOrders(); }
   }
 
   // ── 3. IN PROGRESS TAB ─────────────────────────────────────────────────────
@@ -418,175 +687,255 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
     );
   }
 
-  Widget _buildProductOrdersTab() {
+  Widget _buildProductOrdersTab({required List<Map<String, dynamic>> orders}) {
     if (_loadingOrders) {
       return Center(child: CircularProgressIndicator(color: gold));
     }
-    if (_productOrders.isEmpty) {
+
+    if (orders.isEmpty) {
       return _buildEmptyState(
         Icons.local_shipping_outlined,
-        t('لا توجد طلبات منتجات', 'No product orders'),
-        t('ستظهر هنا طلبات منتجاتك المعروضة', 'Orders for your listed products will appear here'),
+        t('لا توجد طلبات جاهزة', 'No ready orders'),
+        t('الطلبات المقبولة والجاهزة لبدء التنفيذ ستظهر هنا',
+            'Accepted product orders ready to start will appear here'),
       );
     }
+
     return RefreshIndicator(
-      onRefresh: _loadProductOrders,
+      onRefresh: _loadAllOrders,
       color: gold,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: _productOrders.length,
-        itemBuilder: (context, index) {
-          final order = _productOrders[index];
-          // New API shape: { id, status, totalAmount, shippingAddress, customerName, items:[{productName, imageUrl, quantity, unitPrice}] }
-          final firstItem = (order['items'] as List?)?.isNotEmpty == true
-              ? (order['items'] as List).first as Map<String, dynamic>
-              : <String, dynamic>{};
-          final orderId = order['id'].toString();
-          final status = order['status'] ?? 'pending';
-          final totalPrice = order['totalAmount'] ?? firstItem['unitPrice'] ?? 0;
-          final deliveryAddress = order['shippingAddress'] ?? '';
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        itemCount: orders.length,
+        itemBuilder: (context, index) => _buildProductOrderCard(orders[index]),
+      ),
+    );
+  }
 
-          final productName = firstItem['productName'] ?? '—';
-          final productImage = firstItem['imageUrl'] ?? '';
-          final customerName = order['customerName'] ?? '';
+  Widget _buildProductOrderCard(Map<String, dynamic> order) {
+    final rawItems = order['items'];
+    final firstItem = rawItems is List &&
+        rawItems.isNotEmpty &&
+        rawItems.first is Map
+        ? Map<String, dynamic>.from(rawItems.first as Map)
+        : <String, dynamic>{};
 
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    final orderId = order['id']?.toString() ?? '';
+    final status = (order['status'] ?? 'pending').toString();
+    final totalPrice = order['totalAmount'] ?? firstItem['unitPrice'] ?? 0;
+    final deliveryAddress = order['shippingAddress']?.toString() ?? '';
+    final productName = firstItem['productName']?.toString() ?? '—';
+    final productImage = firstItem['imageUrl']?.toString() ?? '';
+    final customerName = order['customerName']?.toString() ?? '';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (productImage.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    productImage,
+                    width: 60,
+                    height: 60,
+                    fit: BoxFit.cover,
+                    errorBuilder: (c, e, s) => Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: gold.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(Icons.inventory_2_outlined, color: gold),
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.inventory_2_outlined, color: gold),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Product image
-                    if (productImage.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          productImage,
-                          width: 60, height: 60,
-                          fit: BoxFit.cover,
-                          errorBuilder: (c, e, s) => Container(
-                            width: 60, height: 60,
-                            decoration: BoxDecoration(color: gold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                            child: Icon(Icons.inventory_2_outlined, color: gold),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            productName,
+                            style: TextStyle(
+                              color: text,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      )
-                    else
-                      Container(
-                        width: 60, height: 60,
-                        decoration: BoxDecoration(color: gold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                        child: Icon(Icons.inventory_2_outlined, color: gold),
-                      ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  productName,
-                                  style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 15),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: statusColor(status).withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  statusText(status),
-                                  style: TextStyle(color: statusColor(status), fontSize: 11, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                            ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${t('الزبون: ', 'Customer: ')}$customerName',
-                            style: TextStyle(color: dim, fontSize: 13),
+                          decoration: BoxDecoration(
+                            color: statusColor(status).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        ],
-                      ),
+                          child: Text(
+                            statusText(status),
+                            style: TextStyle(
+                              color: statusColor(status),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${t('العنوان: ', 'Address: ')}$deliveryAddress',
-                  style: TextStyle(color: dim, fontSize: 12),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
+                    const SizedBox(height: 4),
                     Text(
-                      '$totalPrice JOD',
-                      style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 15),
+                      '${t('الزبون: ', 'Customer: ')}$customerName',
+                      style: TextStyle(color: dim, fontSize: 13),
                     ),
-                    if (status == 'pending')
-                      Row(
-                        children: [
-                          ElevatedButton(
-                            onPressed: () => _updateProductOrderStatus(orderId, 'accepted'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                            child: Text(t('قبول', 'Accept'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-                          ),
-                          const SizedBox(width: 8),
-                          OutlinedButton(
-                            onPressed: () => _updateProductOrderStatus(orderId, 'cancelled'),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Colors.red),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                            child: Text(t('رفض', 'Reject'), style: const TextStyle(color: Colors.red, fontSize: 12)),
-                          ),
-                        ],
-                      )
-                    else if (status == 'accepted')
-                      ElevatedButton(
-                        onPressed: () => _updateProductOrderStatus(orderId, 'in_progress'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: gold,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                        child: Text(t('بدء التنفيذ', 'Start Work'), style: const TextStyle(color: Colors.black, fontSize: 12)),
-                      )
-                    else if (status == 'in_progress')
-                      ElevatedButton(
-                        onPressed: () => _updateProductOrderStatus(orderId, 'completed'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                        child: Text(t('إكمال التوصيل', 'Complete'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-                      ),
                   ],
                 ),
-              ],
-            ),
-          );
-        },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${t('العنوان: ', 'Address: ')}$deliveryAddress',
+            style: TextStyle(color: dim, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '$totalPrice JOD',
+                style: TextStyle(
+                  color: gold,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              if (status == 'pending')
+                Row(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () =>
+                          _updateProductOrderStatus(orderId, 'accepted'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        t('قبول', 'Accept'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () =>
+                          _updateProductOrderStatus(orderId, 'cancelled'),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.red),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        t('رفض', 'Reject'),
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              else if (status == 'accepted')
+                ElevatedButton(
+                  onPressed: () =>
+                      _updateProductOrderStatus(orderId, 'in_progress'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: gold,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(
+                    t('بدء التنفيذ', 'Start Work'),
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 12,
+                    ),
+                  ),
+                )
+              else if (status == 'in_progress')
+                  ElevatedButton(
+                    onPressed: () =>
+                        _updateProductOrderStatus(orderId, 'ready'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(
+                      t('إكمال التوصيل', 'Complete'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -664,7 +1013,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content:
-                      Text(t('تم إلغاء المفاوضة', 'Negotiation cancelled')),
+                  Text(t('تم إلغاء المفاوضة', 'Negotiation cancelled')),
                   backgroundColor: Colors.red,
                 ),
               );
@@ -717,18 +1066,18 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                     color: dim, fontSize: 12, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             ...response.breakdown.map((row) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(widget.isArabic ? row.labelAr : row.labelEn,
-                          style: TextStyle(color: text)),
-                      Text('${row.amount.toStringAsFixed(0)} JOD',
-                          style: TextStyle(
-                              color: gold, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                )),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(widget.isArabic ? row.labelAr : row.labelEn,
+                      style: TextStyle(color: text)),
+                  Text('${row.amount.toStringAsFixed(0)} JOD',
+                      style: TextStyle(
+                          color: gold, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            )),
             Divider(color: border),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -751,18 +1100,18 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                     color: dim, fontSize: 12, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             ...response.tasks.map((task) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.check_circle_outline,
-                          size: 14, color: Color(0xFF4CAF50)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: Text(task,
-                              style: TextStyle(color: text, fontSize: 13))),
-                    ],
-                  ),
-                )),
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_outline,
+                      size: 14, color: Color(0xFF4CAF50)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(task,
+                          style: TextStyle(color: text, fontSize: 13))),
+                ],
+              ),
+            )),
             const SizedBox(height: 12),
             Text(
               '${t('تاريخ التسليم:', 'Delivery:')} ${response.deliveryDate.day}/${response.deliveryDate.month}/${response.deliveryDate.year}',
@@ -798,15 +1147,18 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
     );
   }
 
-  void _showProgressUpdateDialog(BuildContext context,
-      CustomOrderRequest request, CustomOrderProvider prov) {
-    // Get the stages from the request's fields or use default stages
-    final stages = [
+  void _showProgressUpdateDialog(
+      BuildContext context,
+      CustomOrderRequest request,
+      CustomOrderProvider prov,
+      ) {
+    const stages = [
       'materials_received',
       'execution_started',
       'quality_review',
-      'ready_for_delivery'
+      'ready_for_delivery',
     ];
+
     final stageLabels = {
       'materials_received': t('تم استلام المواد', 'Materials Received'),
       'execution_started': t('بدأ التنفيذ', 'Execution Started'),
@@ -814,89 +1166,189 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
       'ready_for_delivery': t('جاهز للتسليم', 'Ready for Delivery'),
     };
 
-    // Find current stage index
-    int currentIndex = 0;
-    // We would need to track this in the database; for now, we'll let artisan select
+    final stagePercent = {
+      'materials_received': 25,
+      'execution_started': 50,
+      'quality_review': 75,
+      'ready_for_delivery': 100,
+    };
+
+    var selectedIndex = request.progressStage == null
+        ? 0
+        : stages.indexOf(request.progressStage!);
+
+    if (selectedIndex < 0) selectedIndex = 0;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: border),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: border, borderRadius: BorderRadius.circular(2))),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              t('تحديث مرحلة التنفيذ', 'Update Progress'),
-              style: GoogleFonts.cairo(
-                  color: text, fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              request.templateTitleAr,
-              style: TextStyle(color: dim, fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            ...stages.asMap().entries.map((entry) {
-              final idx = entry.key;
-              final stage = entry.value;
-              return RadioListTile<int>(
-                title: Text(
-                  stageLabels[stage] ?? stage,
-                  style: TextStyle(color: text),
-                ),
-                value: idx,
-                groupValue: currentIndex,
-                onChanged: (val) {
-                  setState(() => currentIndex = val!);
-                },
-                activeColor: gold,
-              );
-            }),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: gold,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(t('تم تحديث المرحلة ✅', 'Stage updated ✅')),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                },
-                child: Text(
-                  t('تحديث', 'Update'),
-                  style: TextStyle(
-                      color: Colors.black, fontWeight: FontWeight.bold),
-                ),
+      builder: (sheetContext) {
+        bool saving = false;
+
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: border),
               ),
-            ),
-          ],
-        ),
-      ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    t('تحديث مرحلة التنفيذ', 'Update Progress'),
+                    style: GoogleFonts.cairo(
+                      color: text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    widget.isArabic
+                        ? request.templateTitleAr
+                        : request.templateTitleEn,
+                    style: TextStyle(color: dim, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  ...stages.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final stage = entry.value;
+                    final percent = stagePercent[stage] ?? 0;
+
+                    return RadioListTile<int>(
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              stageLabels[stage] ?? stage,
+                              style: TextStyle(color: text),
+                            ),
+                          ),
+                          Text(
+                            '$percent%',
+                            style: TextStyle(
+                              color: gold,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      value: idx,
+                      groupValue: selectedIndex,
+                      onChanged: saving
+                          ? null
+                          : (val) {
+                        if (val == null) return;
+                        setSheetState(() => selectedIndex = val);
+                      },
+                      activeColor: gold,
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: gold,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: saving
+                          ? null
+                          : () async {
+                        final stage = stages[selectedIndex];
+                        final percent = stagePercent[stage] ?? 0;
+
+                        setSheetState(() => saving = true);
+
+                        final ok = await prov.artisanUpdateProgress(
+                          requestId: request.id,
+                          progressStage: stage,
+                          progressPercent: percent,
+                        );
+
+                        if (!mounted) return;
+
+                        if (!ok) {
+                          if (sheetContext.mounted) {
+                            setSheetState(() => saving = false);
+                          }
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                t(
+                                  '❌ فشل تحديث المرحلة',
+                                  '❌ Failed to update stage',
+                                ),
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+
+                        if (sheetContext.mounted) {
+                          Navigator.pop(sheetContext);
+                        }
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              t(
+                                'تم تحديث المرحلة إلى $percent% ✅',
+                                'Progress updated to $percent% ✅',
+                              ),
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+
+                        await _loadAllOrders();
+                      },
+                      child: saving
+                          ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.black,
+                        ),
+                      )
+                          : Text(
+                        t('تحديث', 'Update'),
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -998,7 +1450,7 @@ class _IncomingRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final customerName = request.customerName;
     final templateTitle =
-        isArabic ? request.templateTitleAr : request.templateTitleEn;
+    isArabic ? request.templateTitleAr : request.templateTitleEn;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -1036,7 +1488,7 @@ class _IncomingRequestCard extends StatelessWidget {
                     Text(
                       customerName,
                       style:
-                          TextStyle(color: text, fontWeight: FontWeight.bold),
+                      TextStyle(color: text, fontWeight: FontWeight.bold),
                     ),
                     Text(
                       templateTitle,
@@ -1047,7 +1499,7 @@ class _IncomingRequestCard extends StatelessWidget {
               ),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.orange.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
@@ -1271,6 +1723,334 @@ class _NegotiatingCard extends StatelessWidget {
   }
 }
 
+// ── Hire / On-Site Card ───────────────────────────────────────────────────
+class _HireOrderCard extends StatelessWidget {
+  final HireRequest request;
+  final bool isArabic;
+  final bool isDarkMode;
+  final bool completed;
+
+  const _HireOrderCard({
+    required this.request,
+    required this.isArabic,
+    required this.isDarkMode,
+    required this.completed,
+  });
+
+  String t(String ar, String en) => isArabic ? ar : en;
+  Color get surface => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get text => isDarkMode ? Colors.white : Colors.black87;
+  Color get dim => isDarkMode ? Colors.white60 : Colors.black54;
+  Color get gold => const Color(0xFFD4A017);
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+    final text = isDarkMode ? Colors.white : Colors.black87;
+    final dim = isDarkMode ? Colors.white60 : Colors.black54;
+    const gold = Color(0xFFD4A017);
+    final total = request.artisanResponse?.totalPrice ?? 0;
+    final artisanShare = total * 0.90;
+    String date(DateTime value) =>
+        '${value.day}/${value.month}/${value.year}';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: completed
+              ? Colors.green.withValues(alpha: 0.35)
+              : gold.withValues(alpha: 0.45),
+          width: 1.4,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: gold.withValues(alpha: 0.14),
+                ),
+                child: const Icon(Icons.handyman_outlined, color: gold),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      request.customerName.isEmpty
+                          ? t('طلب عمل ميداني', 'On-Site Work')
+                          : request.customerName,
+                      style: TextStyle(
+                        color: text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      t('عمل ميداني • Hire / On-Site',
+                          'Hire / On-Site • Escrow protected'),
+                      style: const TextStyle(color: gold, fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (completed ? Colors.green : gold)
+                      .withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  completed
+                      ? t('مكتمل', 'Completed')
+                      : t('قيد التنفيذ', 'In Progress'),
+                  style: TextStyle(
+                    color: completed ? Colors.green : gold,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            request.jobDescription,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: text, fontSize: 13, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.calendar_today_outlined, color: dim, size: 14),
+              const SizedBox(width: 6),
+              Text(
+                '${date(request.startDate)}  →  ${date(request.endDate)}',
+                style: TextStyle(color: dim, fontSize: 11),
+              ),
+              const Spacer(),
+              Icon(Icons.schedule, color: dim, size: 14),
+              const SizedBox(width: 4),
+              Text('${request.dailyHours} h/day',
+                  style: TextStyle(color: dim, fontSize: 11)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Divider(color: text.withValues(alpha: 0.08)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(t('إجمالي الطلب', 'Order total'),
+                  style: TextStyle(color: dim, fontSize: 11)),
+              const Spacer(),
+              Text('${total.toStringAsFixed(2)} JOD',
+                  style: const TextStyle(
+                      color: gold, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(completed ? Icons.account_balance_wallet_outlined : Icons.lock_outline,
+                  color: completed ? Colors.green : gold, size: 14),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  completed
+                      ? t('حصتك متاحة بعد تحرير الضمان',
+                      'Your share is available after escrow release')
+                      : t('حصتك محجوزة بأمان في الضمان',
+                      'Your share is safely held in Escrow'),
+                  style: TextStyle(color: dim, fontSize: 11),
+                ),
+              ),
+              Text('${artisanShare.toStringAsFixed(2)} JOD',
+                  style: TextStyle(
+                    color: completed ? Colors.green : gold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  )),
+            ],
+          ),
+          if (!completed) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: request.progressPercent.clamp(0, 100) / 100,
+                      minHeight: 7,
+                      backgroundColor: gold.withValues(alpha: 0.12),
+                      valueColor: const AlwaysStoppedAnimation<Color>(gold),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text('${request.progressPercent.clamp(0, 100)}%',
+                    style: const TextStyle(
+                        color: gold, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _showHireProgressDialog(context, request),
+                icon: const Icon(Icons.update, size: 17),
+                label: Text(t('تحديث تقدم العمل', 'Update Work Progress')),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: gold,
+                  side: const BorderSide(color: gold),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showHireProgressDialog(
+      BuildContext context, HireRequest request) async {
+    double selected = request.progressPercent.toDouble();
+
+    String stageFor(int percent) {
+      if (percent >= 100) return 'awaiting_customer_confirmation';
+      if (percent >= 75) return 'finalizing';
+      if (percent >= 50) return 'work_in_progress';
+      if (percent >= 25) return 'materials_preparation';
+      return 'work_started';
+    }
+
+    String stageLabel(int percent) {
+      if (percent >= 100) {
+        return t('بانتظار تأكيد الزبون', 'Awaiting customer confirmation');
+      }
+      if (percent >= 75) return t('اللمسات الأخيرة', 'Finalizing work');
+      if (percent >= 50) return t('تنفيذ العمل', 'Work in progress');
+      if (percent >= 25) return t('تجهيز المواد', 'Preparing materials');
+      return t('بدء العمل', 'Work started');
+    }
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final percent = selected.round();
+          return AlertDialog(
+            backgroundColor: surface,
+            shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(
+              t('تحديث تقدم العمل', 'Update Work Progress'),
+              style: TextStyle(color: text, fontWeight: FontWeight.bold),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(stageLabel(percent),
+                    style: TextStyle(
+                        color: gold, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        value: selected,
+                        min: 0,
+                        max: 100,
+                        divisions: 20,
+                        activeColor: gold,
+                        onChanged: (value) =>
+                            setDialogState(() => selected = value),
+                      ),
+                    ),
+                    Text('$percent%',
+                        style: TextStyle(
+                            color: text, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                if (percent == 100)
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: gold.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      t(
+                        'سيبقى المبلغ في الضمان حتى تؤكد مرام استلام العمل.',
+                        'The payment stays in Escrow until Maram confirms completion.',
+                      ),
+                      style: TextStyle(color: dim, fontSize: 11),
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(t('إلغاء', 'Cancel')),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: gold),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(t('حفظ', 'Save'),
+                    style: const TextStyle(color: Colors.black)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (saved != true || !context.mounted) return;
+
+    try {
+      final percent = selected.round();
+      await context.read<HireOrderProvider>().artisanUpdateProgress(
+        id: request.id,
+        progressStage: stageFor(percent),
+        progressPercent: percent,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: Colors.green,
+        content: Text(percent == 100
+            ? t('تم إرسال طلب تأكيد الإنجاز للزبون',
+            'Completion confirmation sent to customer')
+            : t('تم تحديث تقدم العمل', 'Work progress updated')),
+      ));
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: Colors.red,
+        content: Text(error.toString()),
+      ));
+    }
+  }
+}
+
 // ── In Progress Card ──────────────────────────────────────────────────────
 class _InProgressCard extends StatelessWidget {
   final CustomOrderRequest request;
@@ -1299,9 +2079,8 @@ class _InProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final response = request.artisanResponse;
-    final totalTasks = response?.tasks.length ?? 0;
-    final completedTasks = 0; // Would need to track this in DB
+    final progressPercent = request.progressPercent.clamp(0, 100);
+    final progressValue = progressPercent / 100.0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -1348,7 +2127,7 @@ class _InProgressCard extends StatelessWidget {
                   style: TextStyle(color: dim, fontSize: 12)),
               const Spacer(),
               Text(
-                '${totalTasks > 0 ? (completedTasks / totalTasks * 100).toInt() : 0}%',
+                '$progressPercent%',
                 style: TextStyle(
                     color: gold, fontWeight: FontWeight.bold, fontSize: 13),
               ),
@@ -1358,7 +2137,7 @@ class _InProgressCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
-              value: totalTasks > 0 ? completedTasks / totalTasks : 0,
+              value: progressValue,
               backgroundColor: gold.withValues(alpha: 0.15),
               valueColor: AlwaysStoppedAnimation<Color>(gold),
               minHeight: 8,
@@ -1476,7 +2255,7 @@ class _CompletedCard extends StatelessWidget {
                           ? request.templateTitleAr
                           : request.templateTitleEn,
                       style:
-                          TextStyle(color: text, fontWeight: FontWeight.bold),
+                      TextStyle(color: text, fontWeight: FontWeight.bold),
                     ),
                     Text(
                       request.customerName,
@@ -1519,7 +2298,7 @@ class _CompletedCard extends StatelessWidget {
                     label: Text(
                       t('تقييم الزبون', 'Rate Customer'),
                       style:
-                          TextStyle(color: text, fontWeight: FontWeight.bold),
+                      TextStyle(color: text, fontWeight: FontWeight.bold),
                     ),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: border),

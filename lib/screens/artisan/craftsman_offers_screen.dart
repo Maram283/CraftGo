@@ -1,9 +1,14 @@
 // lib/features/artisan/screens/craftsman_offers_screen.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'dart:convert';
+import '../hire_order/hire_order_provider.dart';
+import '../hire_order/hire_response_screen.dart';
 import '../custom_order/artisan_templates_screen.dart';
 import 'add_product_screen.dart';
 import '../../services/products_service.dart';
+import '../../services/api_service.dart';
 
 class CraftsmanOffersScreen extends StatefulWidget {
   final bool isArabic;
@@ -35,6 +40,7 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
 
   // Mock data for hire enablement
   bool _hireEnabled = true;
+  late Future<Map<String, dynamic>> _earningsFuture;
 
   Color get bg =>
       widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
@@ -54,6 +60,20 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadProducts();
+    _earningsFuture = _loadEarnings();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.artisanId.trim().isEmpty) return;
+      context.read<HireOrderProvider>().loadForArtisan(widget.artisanId);
+    });
+  }
+
+  Future<Map<String, dynamic>> _loadEarnings() async {
+    final response = await ApiService.get(
+      '/payments/artisan/${widget.artisanId}/earnings',
+    );
+    if (response.statusCode != 200) return const {};
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
 
   Future<void> _loadProducts() async {
@@ -588,6 +608,14 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
     );
   }
 
+  Widget _earningsValue(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: GoogleFonts.cairo(color: dim, fontSize: 10)),
+      Text(value, style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+    ],
+  );
+
   Widget _buildStatCard({
     required IconData icon,
     required String value,
@@ -731,12 +759,59 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
 
   // ── Hire/On-Site Tab ──────────────────────────────────────────────────
   Widget _buildHireTab() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final hireProvider = context.watch<HireOrderProvider>();
+
+    final incomingRequests = hireProvider
+        .requestsForArtisan(widget.artisanId)
+        .where((request) => request.status == 'pending_artisan')
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    return RefreshIndicator(
+      color: accent,
+      onRefresh: () =>
+          context.read<HireOrderProvider>().loadForArtisan(widget.artisanId),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
         children: [
-          // Enable/disable hire
+          FutureBuilder<Map<String, dynamic>>(
+            future: _earningsFuture,
+            builder: (context, snapshot) {
+              final earnings = snapshot.data ?? const {};
+              final held = double.tryParse(earnings['pending']?.toString() ?? '') ?? 0;
+              final available = double.tryParse(earnings['available']?.toString() ?? '') ?? 0;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: accent.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.account_balance_wallet_outlined, color: accent),
+                    const SizedBox(width: 12),
+                    Expanded(child: _earningsValue(
+                      t('محجوز بالضمان', 'Held in Escrow'),
+                      '${held.toStringAsFixed(2)} JOD',
+                    )),
+                    Container(width: 1, height: 38, color: border),
+                    const SizedBox(width: 12),
+                    Expanded(child: _earningsValue(
+                      t('متاح للحرفي', 'Available'),
+                      '${available.toStringAsFixed(2)} JOD',
+                    )),
+                    IconButton(
+                      onPressed: () => setState(() => _earningsFuture = _loadEarnings()),
+                      icon: Icon(Icons.refresh, color: accent),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -751,14 +826,24 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        t('تفعيل طلبات العمل في الموقع', 'Enable On-Site Hire'),
+                        t(
+                          'تفعيل طلبات العمل في الموقع',
+                          'Enable On-Site Hire',
+                        ),
                         style: GoogleFonts.cairo(
-                            color: text, fontWeight: FontWeight.bold),
+                          color: text,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text(
-                        t('سيتمكن الزبائن من طلب خدماتك في موقعهم',
-                            'Customers can request your services at their location'),
-                        style: GoogleFonts.cairo(color: dim, fontSize: 12),
+                        t(
+                          'سيتمكن الزبائن من طلب خدماتك في موقعهم',
+                          'Customers can request your services at their location',
+                        ),
+                        style: GoogleFonts.cairo(
+                          color: dim,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -773,37 +858,295 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
           ),
           const SizedBox(height: 20),
           if (_hireEnabled) ...[
-            Text(
-              t('طلبات واردة', 'Incoming Hire Requests'),
-              style: GoogleFonts.cairo(
-                  color: text, fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 10),
-            // Placeholder – in real app, show a list from HireOrderProvider
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: border),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.handshake_outlined, color: accent),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      t('لا توجد طلبات واردة حالياً',
-                          'No incoming hire requests'),
-                      style: GoogleFonts.cairo(color: dim),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t('طلبات واردة', 'Incoming Hire Requests'),
+                    style: GoogleFonts.cairo(
+                      color: text,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
                     ),
                   ),
-                ],
-              ),
+                ),
+                IconButton(
+                  tooltip: t('تحديث', 'Refresh'),
+                  onPressed: hireProvider.isLoading
+                      ? null
+                      : () => context
+                      .read<HireOrderProvider>()
+                      .loadForArtisan(widget.artisanId),
+                  icon: Icon(Icons.refresh_rounded, color: accent),
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
+            if (hireProvider.isLoading && incomingRequests.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 45),
+                child: Center(
+                  child: CircularProgressIndicator(color: accent),
+                ),
+              )
+            else if (hireProvider.error != null &&
+                incomingRequests.isEmpty)
+              _buildHireMessageCard(
+                icon: Icons.error_outline_rounded,
+                message: t(
+                  'تعذر تحميل طلبات العمل في الموقع. اسحب للأسفل للمحاولة مجدداً.',
+                  'Could not load hire requests. Pull down to try again.',
+                ),
+                iconColor: Colors.redAccent,
+              )
+            else if (incomingRequests.isEmpty)
+                _buildHireMessageCard(
+                  icon: Icons.handshake_outlined,
+                  message: t(
+                    'لا توجد طلبات واردة حالياً',
+                    'No incoming hire requests',
+                  ),
+                  iconColor: accent,
+                )
+              else
+                ...incomingRequests.map(_buildHireRequestCard),
           ],
         ],
       ),
     );
   }
+
+  Widget _buildHireMessageCard({
+    required IconData icon,
+    required String message,
+    required Color iconColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: GoogleFonts.cairo(color: dim),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHireRequestCard(HireRequest request) {
+    final customerName = request.customerName.trim().isEmpty
+        ? t('زبون', 'Customer')
+        : request.customerName;
+
+    final location = request.location.trim().isEmpty
+        ? t('لم يتم تحديد عنوان نصي', 'No text address provided')
+        : request.location;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () async {
+        final sent = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => HireResponseScreen(
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              request: request,
+            ),
+          ),
+        );
+        if (sent == true && mounted) {
+          await context
+              .read<HireOrderProvider>()
+              .loadForArtisan(widget.artisanId);
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: accent.withValues(alpha: 0.28)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.handyman_outlined,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        customerName,
+                        style: GoogleFonts.cairo(
+                          color: text,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        request.jobDescription,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          color: dim,
+                          fontSize: 12,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    t('جديد', 'New'),
+                    style: GoogleFonts.cairo(
+                      color: Colors.orange,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _hireInfoRow(
+              Icons.location_on_outlined,
+              location,
+            ),
+            const SizedBox(height: 7),
+            _hireInfoRow(
+              Icons.calendar_month_outlined,
+              '${_formatHireDate(request.startDate)}  →  '
+                  '${_formatHireDate(request.endDate)}',
+            ),
+            const SizedBox(height: 7),
+            _hireInfoRow(
+              Icons.schedule_outlined,
+              t(
+                '${request.dailyHours} ساعات يومياً',
+                '${request.dailyHours} hours/day',
+              ),
+            ),
+            if (request.materials.isNotEmpty) ...[
+              const SizedBox(height: 7),
+              _hireInfoRow(
+                Icons.inventory_2_outlined,
+                request.materials
+                    .map((m) => m.name)
+                    .where((name) => name.trim().isNotEmpty)
+                    .join(', '),
+              ),
+            ],
+            if (request.toolsRequired.isNotEmpty) ...[
+              const SizedBox(height: 7),
+              _hireInfoRow(
+                Icons.build_outlined,
+                request.toolsRequired.join(', '),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                t(
+                  'تم استلام الطلب. الخطوة التالية هي إرسال عرض للزبون.',
+                  'Request received. The next step is to send a proposal to the customer.',
+                ),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.cairo(
+                  color: accent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  t('اضغط لإرسال عرض', 'Tap to send a proposal'),
+                  style: GoogleFonts.cairo(
+                    color: accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Icon(Icons.arrow_forward_ios, color: accent, size: 12),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _hireInfoRow(IconData icon, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 17, color: accent),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.cairo(
+              color: dim,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatHireDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
 }

@@ -1,7 +1,31 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'api_service.dart';
 
 class CustomOrderService {
+  static dynamic _toJsonSafe(dynamic value) {
+    if (value is Color) {
+      final hex = value.toARGB32().toRadixString(16).padLeft(8, '0');
+      return '#${hex.substring(2).toUpperCase()}';
+    }
+
+    if (value is Map) {
+      return value.map(
+            (key, val) => MapEntry(key.toString(), _toJsonSafe(val)),
+      );
+    }
+
+    if (value is List) {
+      return value.map(_toJsonSafe).toList();
+    }
+
+    if (value is DateTime) {
+      return value.toIso8601String();
+    }
+
+    return value;
+  }
+
   // ── TEMPLATES ──────────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>?> createTemplate({
@@ -81,16 +105,39 @@ class CustomOrderService {
     required Map<String, dynamic> filledFields,
   }) async {
     try {
-      final response = await ApiService.post('/custom-orders/requests', body: {
-        'templateId': templateId,
-        'filledFields': filledFields,
-      });
+      final response = await ApiService.post(
+        '/custom-orders/requests',
+        body: {
+          'templateId': templateId,
+          'filledFields': _toJsonSafe(filledFields),
+        },
+      );
+
       if (response.statusCode == 201) {
-        return jsonDecode(response.body)['request'];
+        final decoded = jsonDecode(response.body);
+
+        if (decoded is Map<String, dynamic>) {
+          final request = decoded['request'];
+
+          if (request is Map<String, dynamic>) {
+            return request;
+          }
+
+          // Support APIs that return the created request directly.
+          return decoded;
+        }
+
+        throw Exception(
+          'Invalid create-request response: ${response.body}',
+        );
       }
-      return null;
+
+      throw Exception(
+        'POST /custom-orders/requests failed '
+            '(${response.statusCode}): ${response.body}',
+      );
     } catch (e) {
-      return null;
+      rethrow;
     }
   }
 
@@ -141,6 +188,35 @@ class CustomOrderService {
       final response = await ApiService.patch('/custom-orders/requests/$requestId/status', body: {'status': status});
       return response.statusCode == 200;
     } catch (e) {
+      return false;
+    }
+  }
+
+  static Future<bool> updateRequestProgress({
+    required String requestId,
+    required String progressStage,
+    required int progressPercent,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/custom-orders/requests/$requestId/progress',
+        body: {
+          'progressStage': progressStage,
+          'progressPercent': progressPercent,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return true;
+      }
+
+      debugPrint(
+        'Update custom order progress failed '
+            '(${response.statusCode}): ${response.body}',
+      );
+      return false;
+    } catch (e) {
+      debugPrint('Update custom order progress error: $e');
       return false;
     }
   }

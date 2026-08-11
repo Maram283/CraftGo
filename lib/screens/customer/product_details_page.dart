@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'artisan_profile_page.dart';
 import 'ai_chatbot_screen.dart' as import_chat;
 import '../../services/api_service.dart';
+import '../../services/products_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ProductDetailsPage
@@ -48,15 +50,39 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   int _quantity = 1;
   bool _inWishlist = false;
 
-  final PageController _pageController = PageController();
-
-  @override
+  final PageController _pageController = PageController();  @override
   void initState() {
     super.initState();
     isArabic = widget.isArabic;
     isDarkMode = widget.isDarkMode;
+
+    // Register a real product view when this page opens.
+    // Guests are skipped because interactions require authentication.
+    if (!widget.isGuest) {
+      _registerProductView();
+    }
   }
-  
+
+  Future<void> _registerProductView() async {
+    final productId = widget.product['id']?.toString();
+
+    if (productId == null || productId.isEmpty || productId == 'null') {
+      debugPrint('View interaction skipped: missing product id');
+      return;
+    }
+
+    try {
+      await ApiService.post('/interactions', body: {
+        'productId': productId,
+        'interactionType': 'view',
+      });
+      debugPrint('View interaction registered for product: $productId');
+    } catch (e) {
+      // Tracking failure must not stop the product page from opening.
+      debugPrint('Error registering product view: $e');
+    }
+  }
+
   void _toggleWishlist() async {
     if (widget.isGuest) {
       _showGuestPrompt();
@@ -115,6 +141,76 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       isDarkMode ? const Color(0xFF1C2431) : const Color(0xFFEEEEF2);
 
   String t(String ar, String en) => isArabic ? ar : en;
+
+  String _localizedValue(String raw) {
+    final value = raw.trim();
+    final key = value.toLowerCase();
+    const arToEn = {
+      'زجاج': 'Glass', 'قماش': 'Fabric', 'خيط': 'Thread', 'خشب': 'Wood', 'طين': 'Clay',
+      'فخار': 'Pottery', 'سيراميك': 'Ceramic', 'معدن': 'Metal', 'جلد': 'Leather', 'ورق': 'Paper',
+      'حجر': 'Stone', 'راتنج': 'Resin', 'نحاس': 'Copper', 'خياطة': 'Sewing', 'تطريز': 'Embroidery',
+      'كروشيه': 'Crochet', 'أحمر': 'Red', 'أصفر': 'Yellow', 'أزرق': 'Blue', 'أبيض': 'White',
+      'أسود': 'Black', 'بني': 'Brown', 'بيج': 'Beige', 'أخضر': 'Green',
+    };
+    const enToAr = {
+      'glass': 'زجاج', 'fabric': 'قماش', 'thread': 'خيط', 'wood': 'خشب', 'clay': 'طين',
+      'pottery': 'فخار', 'ceramic': 'سيراميك', 'metal': 'معدن', 'leather': 'جلد', 'paper': 'ورق',
+      'stone': 'حجر', 'resin': 'راتنج', 'copper': 'نحاس', 'sewing': 'خياطة',
+      'embroidery': 'تطريز', 'crochet': 'كروشيه', 'handmade': 'عمل يدوي', 'red': 'أحمر',
+      'yellow': 'أصفر', 'blue': 'أزرق', 'white': 'أبيض', 'black': 'أسود', 'brown': 'بني',
+      'beige': 'بيج', 'green': 'أخضر',
+    };
+    return isArabic ? (enToAr[key] ?? value) : (arToEn[value] ?? value);
+  }
+
+  Future<void> _buyNow() async {
+    final addressController = TextEditingController();
+    final address = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: surface,
+        title: Text(t('عنوان التوصيل', 'Delivery address'), style: GoogleFonts.cairo(color: text)),
+        content: TextField(
+          controller: addressController,
+          style: GoogleFonts.cairo(color: text),
+          decoration: InputDecoration(hintText: t('نابلس، اسم الشارع، المبنى...', 'Nablus, street, building...')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t('إلغاء', 'Cancel'))),
+          FilledButton(
+            onPressed: () {
+              final value = addressController.text.trim();
+              if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+            },
+            child: Text(t('متابعة للدفع', 'Continue to payment')),
+          ),
+        ],
+      ),
+    );
+    addressController.dispose();
+    if (address == null || !mounted) return;
+    try {
+      _showSnack(t('جاري تجهيز الدفع الآمن...', 'Preparing secure checkout...'));
+      final created = await ProductsService.createCheckoutOrders(
+        items: [{
+          'productId': widget.product['id'].toString(),
+          'quantity': _quantity,
+          'buyNow': true,
+        }],
+        deliveryAddress: address,
+      );
+      final orders = List<dynamic>.from(created?['orders'] ?? const []);
+      final ids = orders.map((e) => (e as Map)['id'].toString()).toList();
+      if (ids.isEmpty) throw Exception('Order was not created');
+      final checkout = await ProductsService.startProductCheckout(ids);
+      final uri = Uri.parse(checkout['checkoutUrl'].toString());
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+      if (!opened) throw Exception('Could not open Stripe Checkout');
+      if (mounted) _showSnack(t('أكملي الدفع التجريبي ثم عودي إلى طلباتك', 'Complete the test payment, then return to My Orders'));
+    } catch (e) {
+      if (mounted) _showSnack(t('تعذر بدء الدفع: $e', 'Could not start checkout: $e'));
+    }
+  }
 
   void _showGuestPrompt() {
     showModalBottomSheet(
@@ -198,26 +294,102 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     );
   }
 
-  // ── Mock image slots (replace with product["images"] list later) ──────────
-  // Using the product icon repeated across 3 "slides" as a placeholder.
-  List<String?> get _images => [null, null, null];
+  String _firstText(Iterable<dynamic> values, [String fallback = '']) {
+    for (final value in values) {
+      final result = value?.toString().trim() ?? '';
+      if (result.isNotEmpty && result.toLowerCase() != 'null') return result;
+    }
+    return fallback;
+  }
 
-  // ── Mock artisan attached to this product ─────────────────────────────────
-  Map<String, dynamic> get _artisan => {
-    "nameAr": "فاطمة محمود",
-    "nameEn": "Fatima Mahmoud",
-    "craftAr": "خياطة وتطريز",
-    "craftEn": "Crochet & Knitting",
-    "rating": "4.8",
-    "jobs": "74",
-    "image": "assets/images/crochet.jpg",
-  };
+  Map<String, dynamic> _map(dynamic value) {
+    if (value is Map) return Map<String, dynamic>.from(value);
+    return <String, dynamic>{};
+  }
+
+  List<String> _list(dynamic value) {
+    if (value is Map) {
+      final text = _firstText([
+        value['nameEn'], value['nameAr'], value['name'], value['titleEn'],
+        value['titleAr'], value['title'],
+      ]);
+      return text.isEmpty ? <String>[] : <String>[text];
+    }
+    if (value is List) {
+      return value
+          .map((e) => e is Map
+          ? _firstText([e['nameEn'], e['nameAr'], e['name'], e['title']])
+          : e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    final text = value?.toString().trim() ?? '';
+    if (text.isEmpty || text.toLowerCase() == 'null') return [];
+    return text
+        .replaceAll('[', '')
+        .replaceAll(']', '')
+        .split(',')
+        .map((e) => e.replaceAll('"', '').trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  List<String> get _images {
+    final p = widget.product;
+    final result = <String>[];
+    void add(dynamic value) {
+      final url = value is Map
+          ? _firstText([value['url'], value['imageUrl'], value['secure_url'], value['path']])
+          : _firstText([value]);
+      if (url.isNotEmpty && !result.contains(url)) result.add(url);
+    }
+
+    for (final value in [
+      p['imageUrl'], p['imageURL'], p['image'], p['productImage'],
+      p['thumbnailUrl'], p['thumbnail'],
+    ]) {
+      add(value);
+    }
+    final multiple = p['images'] ?? p['imageUrls'] ?? p['Images'];
+    if (multiple is List) {
+      for (final value in multiple) add(value);
+    }
+    return result;
+  }
+
+  Map<String, dynamic> get _artisan {
+    final p = widget.product;
+    final nested = p['artisan'] ?? p['Artisan'] ?? p['craftsman'] ??
+        p['Craftsman'] ?? p['User'] ?? p['user'];
+    return _map(nested);
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final name = t(p["nameAr"] ?? '', p["nameEn"] ?? '');
-    final price = (p["price"] as num?)?.toDouble() ?? 0.0;
+    final nameAr = _firstText([p['titleAr'], p['nameAr'], p['title'], p['name']]);
+    final nameEn = _firstText([p['titleEn'], p['nameEn'], p['title'], p['name'], nameAr], 'Handmade Product');
+    final name = t(nameAr.isEmpty ? nameEn : nameAr, nameEn);
+    final price = double.tryParse((p['price'] ?? p['productPrice'] ?? p['amount'] ?? 0).toString()) ?? 0.0;
+    final rating = _firstText([p['rating'], p['averageRating'], p['avgRating']], '—');
+    final descriptionAr = _firstText([p['descriptionAr'], p['description'], p['detailsAr']]);
+    final descriptionEn = _firstText([p['descriptionEn'], p['description'], p['detailsEn'], descriptionAr], 'No description available.');
+    final categories = _list(p['categories'] ?? p['category'] ?? p['categoryEn'] ?? p['categoryAr']);
+    final materials = _list(p['materials'] ?? p['material']);
+    final colors = _list(p['colors'] ?? p['color']);
+    final artisan = _artisan;
+    final artisanNameAr = _firstText([artisan['nameAr'], artisan['name'], artisan['fullName']]);
+    final artisanNameEn = _firstText([artisan['nameEn'], artisan['name'], artisan['fullName'], artisanNameAr], 'Artisan');
+    final artisanCraftAr = _firstText([artisan['primaryCategoryAr'], artisan['craftAr'], artisan['categoryAr']]);
+    final artisanCraftEn = _firstText([artisan['primaryCategoryEn'], artisan['craftEn'], artisan['categoryEn'], artisan['primaryCategory']], 'Handcrafts');
+    final artisanStats = _map(artisan['stats'] ?? artisan['Stats']);
+    final artisanRating = _firstText([
+      artisanStats['rating'], artisanStats['averageRating'], artisan['rating'],
+      artisan['averageRating'], p['artisanRating'], rating,
+    ], '—');
+    final artisanImage = _firstText([artisan['profileImage'], artisan['profileImageUrl'], artisan['avatarUrl'], artisan['imageUrl'], artisan['image']]);
+    final city = _firstText([artisan['city'], p['city']], 'Nablus');
+    final images = _images;
 
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -234,11 +406,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           price: price,
           quantity: _quantity,
           onAddToCart: _addToCart,
-          onBuyNow: widget.isGuest
-              ? _showGuestPrompt
-              : () => _showSnack(
-                  t('جاري الانتقال للدفع...', 'Going to checkout...'),
-                ),
+          onBuyNow: widget.isGuest ? _showGuestPrompt : _buyNow,
         ),
 
         body: CustomScrollView(
@@ -274,19 +442,45 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     // Image PageView
                     PageView.builder(
                       controller: _pageController,
-                      itemCount: _images.length,
+                      itemCount: images.isEmpty ? 1 : images.length,
                       onPageChanged: (i) => setState(() => _carouselIndex = i),
-                      itemBuilder: (_, i) => Container(
-                        color: imgBg,
-                        child: Center(
-                          child: Icon(
-                            p["icon"] as IconData? ??
-                                Icons.inventory_2_outlined,
-                            size: 100,
-                            color: accent.withValues(alpha: 0.5),
+                      itemBuilder: (_, i) {
+                        if (images.isEmpty) {
+                          return Container(
+                            color: imgBg,
+                            alignment: Alignment.center,
+                            child: Icon(Icons.inventory_2_outlined,
+                                size: 100, color: accent.withValues(alpha: 0.5)),
+                          );
+                        }
+                        final imageUrl = images[i];
+                        final isNetwork = imageUrl.startsWith('http://') ||
+                            imageUrl.startsWith('https://') ||
+                            imageUrl.startsWith('blob:') ||
+                            imageUrl.startsWith('data:');
+                        return Container(
+                          color: imgBg,
+                          child: isNetwork
+                              ? Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) => Center(
+                              child: Icon(Icons.broken_image_outlined,
+                                  size: 80, color: accent.withValues(alpha: 0.5)),
+                            ),
+                          )
+                              : Image.asset(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) => Center(
+                              child: Icon(Icons.broken_image_outlined,
+                                  size: 80, color: accent.withValues(alpha: 0.5)),
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                     // Dots indicator
                     Positioned(
@@ -296,8 +490,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
-                          _images.length,
-                          (i) => AnimatedContainer(
+                          images.isEmpty ? 1 : images.length,
+                              (i) => AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             margin: const EdgeInsets.symmetric(horizontal: 3),
                             width: i == _carouselIndex ? 18 : 6,
@@ -360,7 +554,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
-                                  p["rating"] ?? '—',
+                                  rating,
                                   style: TextStyle(
                                     color: text,
                                     fontSize: 13,
@@ -395,10 +589,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.eco, color: Colors.green, size: 14),
+                              const Icon(Icons.handyman_outlined, color: Colors.green, size: 14),
                               const SizedBox(width: 4),
                               Text(
-                                isArabic ? '95% صديق للبيئة 🌿' : '95% Eco-Friendly 🌿',
+                                t('منتج يدوي أصيل', 'Authentic Handmade'),
                                 style: GoogleFonts.cairo(
                                   color: Colors.green,
                                   fontSize: 12,
@@ -418,10 +612,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () => _showARSimulation(context),
-                            icon: const Icon(Icons.view_in_ar_rounded, color: Colors.white, size: 20),
+                            onPressed: () => _showProductPreview(context),
+                            icon: const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 20),
                             label: Text(
-                              t('جربه (AR)', 'Try (AR)'),
+                              t('معاينة المنتج', 'Preview Product'),
                               style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                             ),
                             style: ElevatedButton.styleFrom(
@@ -434,7 +628,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () {
+                            onPressed: widget.isGuest ? _showGuestPrompt : () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -443,14 +637,18 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                     isDarkMode: isDarkMode,
                                     productName: name,
                                     productPrice: price,
-                                    productIcon: p["icon"] as IconData?,
+                                    productId: p['id'].toString(),
+                                    quantity: _quantity,
+                                    productIcon: p['icon'] is IconData
+                                        ? p['icon'] as IconData
+                                        : null,
                                   ),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.support_agent, color: Colors.black87, size: 20),
                             label: Text(
-                              t('فاوض السعر', 'Negotiate'),
+                              t('فاوض السعر', 'Negotiate Price'),
                               style: GoogleFonts.cairo(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13),
                             ),
                             style: ElevatedButton.styleFrom(
@@ -471,7 +669,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                         context,
                         MaterialPageRoute(
                           builder: (_) => ArtisanProfilePage(
-                            artisan: _artisan,
+                            artisan: artisan,
                             isArabic: isArabic,
                             isDarkMode: isDarkMode,
                             isGuest: widget.isGuest,
@@ -490,14 +688,25 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                             CircleAvatar(
                               radius: 22,
                               backgroundColor: accent.withValues(alpha: 0.2),
-                              child: Text(
-                                'ف',
-                                style: TextStyle(
-                                  color: accent,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              backgroundImage: artisanImage.isEmpty
+                                  ? null
+                                  : ((artisanImage.startsWith('http://') ||
+                                  artisanImage.startsWith('https://'))
+                                  ? NetworkImage(artisanImage)
+                                  : AssetImage(artisanImage))
+                              as ImageProvider<Object>,
+                              child: artisanImage.isEmpty
+                                  ? Text(
+                                (isArabic ? artisanNameAr : artisanNameEn)
+                                    .trim()
+                                    .isEmpty
+                                    ? '?'
+                                    : (isArabic ? artisanNameAr : artisanNameEn)
+                                    .trim()[0]
+                                    .toUpperCase(),
+                                style: TextStyle(color: accent, fontSize: 18, fontWeight: FontWeight.bold),
+                              )
+                                  : null,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -505,7 +714,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    t(_artisan["nameAr"], _artisan["nameEn"]),
+                                    t(artisanNameAr.isEmpty ? artisanNameEn : artisanNameAr, artisanNameEn),
                                     style: TextStyle(
                                       color: text,
                                       fontSize: 14,
@@ -514,7 +723,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    t(_artisan["craftAr"], _artisan["craftEn"]),
+                                    t(artisanCraftAr.isEmpty ? artisanCraftEn : artisanCraftAr, artisanCraftEn),
                                     style: TextStyle(
                                       color: accent,
                                       fontSize: 12,
@@ -532,7 +741,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
-                                  _artisan["rating"],
+                                  artisanRating,
                                   style: TextStyle(
                                     color: text,
                                     fontSize: 12,
@@ -567,22 +776,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        _Chip(
-                          label: t('تطريز', 'Embroidery'),
-                          accent: accent,
-                          surface: surface,
-                          border: border,
-                          text: text,
-                        ),
-                        _Chip(
-                          label: t('مستلزمات المنزل', 'Home Décor'),
-                          accent: accent,
-                          surface: surface,
-                          border: border,
-                          text: text,
-                        ),
-                      ],
+                      children: (categories.isEmpty ? <String>['Handmade'] : categories)
+                          .map((category) => _Chip(
+                        label: _localizedValue(category),
+                        accent: accent,
+                        surface: surface,
+                        border: border,
+                        text: text,
+                      ))
+                          .toList(),
                     ),
 
                     const SizedBox(height: 20),
@@ -598,16 +800,42 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      t(
-                        'قطعة يدوية فريدة مصنوعة بعناية فائقة من قِبَل حرفيين محليين موثوقين. تجمع بين الأصالة والجمال وتُعبّر عن الهوية الثقافية الفلسطينية الأصيلة. مثالية كهدية أو للاستخدام اليومي.',
-                        'A unique handmade piece crafted with exceptional care by trusted local artisans. It blends authenticity and beauty, reflecting genuine Palestinian cultural identity. Perfect as a gift or for everyday use.',
-                      ),
+                      t(descriptionAr.isEmpty ? descriptionEn : descriptionAr, descriptionEn),
                       style: TextStyle(
                         color: dim,
                         fontSize: 13.5,
                         height: 1.65,
                       ),
                     ),
+
+                    if (materials.isNotEmpty || colors.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      if (materials.isNotEmpty) ...[
+                        Text(t('الخامات', 'Materials'),
+                            style: TextStyle(color: text, fontSize: 14, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: materials
+                              .map((value) => _Chip(label: _localizedValue(value), accent: accent, surface: surface, border: border, text: text))
+                              .toList(),
+                        ),
+                      ],
+                      if (colors.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Text(t('الألوان', 'Colors'),
+                            style: TextStyle(color: text, fontSize: 14, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: colors
+                              .map((value) => _Chip(label: _localizedValue(value), accent: accent, surface: surface, border: border, text: text))
+                              .toList(),
+                        ),
+                      ],
+                    ],
 
                     const SizedBox(height: 20),
 
@@ -654,7 +882,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                           _InfoRow(
                             icon: Icons.location_on_outlined,
                             label: t('الشحن من', 'Ships from'),
-                            value: t('نابلس، فلسطين', 'Nablus, Palestine'),
+                            value: isArabic ? '$city، فلسطين' : '$city, Palestine',
                             text: text,
                             dim: dim,
                             accent: accent,
@@ -707,7 +935,117 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     );
   }
 
-  void _showARSimulation(BuildContext context) {
+  void _showProductPreview(BuildContext context) {
+    if (_images.isEmpty) {
+      _showSnack(t('لا توجد صورة لمعاينتها', 'No product image to preview'));
+      return;
+    }
+    var selected = 0;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog.fullscreen(
+          backgroundColor: const Color(0xFF080D15),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        icon: const Icon(Icons.close, color: Colors.white),
+                      ),
+                      Expanded(
+                        child: Text(
+                          t('معاينة المنتج', 'Product Preview'),
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cairo(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 48),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: InteractiveViewer(
+                    minScale: 0.8,
+                    maxScale: 5,
+                    boundaryMargin: const EdgeInsets.all(80),
+                    child: Center(child: _previewImage(_images[selected])),
+                  ),
+                ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+                  color: const Color(0xFF151E2B),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.pinch_outlined, color: Color(0xFFD4A017), size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            t('قرّب بإصبعين واسحب لفحص التفاصيل', 'Pinch to zoom and drag to inspect details'),
+                            style: GoogleFonts.cairo(color: Colors.white70, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                      if (_images.length > 1) ...[
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 64,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            shrinkWrap: true,
+                            itemCount: _images.length,
+                            separatorBuilder: (_, __) => const SizedBox(width: 8),
+                            itemBuilder: (_, index) => GestureDetector(
+                              onTap: () => setDialogState(() => selected = index),
+                              child: Container(
+                                width: 64,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: selected == index ? accent : Colors.white24,
+                                    width: selected == index ? 2 : 1,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: _previewImage(_images[index], fit: BoxFit.cover),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _previewImage(String source, {BoxFit fit = BoxFit.contain}) {
+    final isNetwork = source.startsWith('http://') || source.startsWith('https://') ||
+        source.startsWith('data:') || source.startsWith('blob:');
+    final fallback = Icon(Icons.inventory_2_outlined, size: 100, color: accent);
+    return isNetwork
+        ? Image.network(source, fit: fit, errorBuilder: (_, __, ___) => fallback)
+        : Image.asset(source, fit: fit, errorBuilder: (_, __, ___) => fallback);
+  }
+
+  // Kept only to avoid breaking old hot-reload frames; it is no longer used.
+  void _showLegacyARSimulation(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) {
@@ -747,10 +1085,25 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                           ),
                         ],
                       ),
-                      child: Icon(
-                        widget.product['icon'] as IconData? ?? Icons.inventory_2_outlined,
+                      child: _images.isNotEmpty
+                          ? ClipRRect(
+                        borderRadius: BorderRadius.circular(80),
+                        child: Image.network(
+                          _images.first,
+                          width: 150,
+                          height: 150,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.inventory_2_outlined,
+                            size: 120,
+                            color: Color(0xFFD4A017),
+                          ),
+                        ),
+                      )
+                          : const Icon(
+                        Icons.inventory_2_outlined,
                         size: 120,
-                        color: const Color(0xFFD4A017),
+                        color: Color(0xFFD4A017),
                       ),
                     ),
                     const SizedBox(height: 30),

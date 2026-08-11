@@ -84,6 +84,10 @@ class CustomOrderRequest {
   final bool contractSigned;
   final DateTime? contractSignedAt;
 
+  // Persisted execution progress from backend
+  final String? progressStage;
+  final int progressPercent;
+
   const CustomOrderRequest({
     required this.id,
     required this.templateId,
@@ -100,6 +104,8 @@ class CustomOrderRequest {
     this.updatedAt,
     this.contractSigned = false,
     this.contractSignedAt,
+    this.progressStage,
+    this.progressPercent = 0,
   });
 
   CustomOrderRequest copyWith({
@@ -109,6 +115,8 @@ class CustomOrderRequest {
     DateTime? updatedAt,
     bool? contractSigned,
     DateTime? contractSignedAt,
+    String? progressStage,
+    int? progressPercent,
   }) => CustomOrderRequest(
     id: id,
     templateId: templateId,
@@ -125,6 +133,8 @@ class CustomOrderRequest {
     updatedAt: updatedAt ?? DateTime.now(),
     contractSigned: contractSigned ?? this.contractSigned,
     contractSignedAt: contractSignedAt ?? this.contractSignedAt,
+    progressStage: progressStage ?? this.progressStage,
+    progressPercent: progressPercent ?? this.progressPercent,
   );
 
   bool get isPendingArtisan => status == 'pending_artisan';

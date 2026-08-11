@@ -66,6 +66,30 @@ class CustomOrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Load only one artisan's templates for customer browsing.
+  /// This intentionally does not touch _requests.
+  Future<void> loadTemplatesForArtisan(String artisanId) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final tData = await CustomOrderService.getTemplatesByArtisan(artisanId);
+
+      _templates.removeWhere((t) => t.artisanId == artisanId);
+      _templates.addAll(
+        tData.map(
+              (t) => _templateFromJson(Map<String, dynamic>.from(t)),
+        ),
+      );
+    } catch (e) {
+      _error = e.toString();
+    }
+
+    _loading = false;
+    notifyListeners();
+  }
+
   /// Call this from the customer shell after login to load real data
   Future<void> loadForCustomer(String customerId) async {
     _loading = true;
@@ -102,21 +126,88 @@ class CustomOrderProvider extends ChangeNotifier {
   }
 
   CustomOrderRequest _requestFromJson(Map<String, dynamic> r) {
-    final template = r['template'] ?? {};
-    final customer = r['customer'] ?? {};
+    final templateRaw = r['template'];
+    final template = templateRaw is Map
+        ? Map<String, dynamic>.from(templateRaw)
+        : <String, dynamic>{};
+
+    final customerRaw = r['customer'];
+    final customer = customerRaw is Map
+        ? Map<String, dynamic>.from(customerRaw)
+        : <String, dynamic>{};
+
+    final artisanRaw = r['artisan'];
+    final artisan = artisanRaw is Map
+        ? Map<String, dynamic>.from(artisanRaw)
+        : <String, dynamic>{};
+
+    ArtisanResponse? parsedResponse;
+    final responseRaw = r['artisanResponse'];
+
+    if (responseRaw is Map) {
+      final response = Map<String, dynamic>.from(responseRaw);
+
+      final breakdownRaw = response['breakdown'];
+      final breakdown = breakdownRaw is List
+          ? breakdownRaw.map((row) {
+        final m = row is Map
+            ? Map<String, dynamic>.from(row)
+            : <String, dynamic>{};
+
+        return PriceRow(
+          labelAr: (m['label_ar'] ?? m['labelAr'] ?? '').toString(),
+          labelEn: (m['label_en'] ?? m['labelEn'] ?? '').toString(),
+          amount: double.tryParse((m['amount'] ?? 0).toString()) ?? 0,
+        );
+      }).toList()
+          : <PriceRow>[];
+
+      final tasksRaw = response['tasks'];
+      final tasks = tasksRaw is List
+          ? tasksRaw.map((e) => e.toString()).toList()
+          : <String>[];
+
+      final deliveryRaw =
+          response['deliveryDate'] ?? response['delivery_date'];
+
+      final deliveryDate =
+          DateTime.tryParse(deliveryRaw?.toString() ?? '') ?? DateTime.now();
+
+      parsedResponse = ArtisanResponse(
+        breakdown: breakdown,
+        tasks: tasks,
+        deliveryDate: deliveryDate,
+        notesAr:
+        (response['notesAr'] ?? response['notes_ar'] ?? '').toString(),
+        notesEn:
+        (response['notesEn'] ?? response['notes_en'] ?? '').toString(),
+      );
+    }
+
     return CustomOrderRequest(
-      id: r['id'],
-      templateId: r['templateId'],
-      templateTitleAr: template['titleAr'] ?? '',
-      templateTitleEn: template['titleEn'] ?? '',
-      customerId: r['customerId'],
-      customerName: customer['name'] ?? '',
-      artisanId: r['artisanId'],
-      artisanName: '',
-      status: r['status'],
+      id: (r['id'] ?? '').toString(),
+      templateId: (r['templateId'] ?? '').toString(),
+      templateTitleAr: (template['titleAr'] ?? '').toString(),
+      templateTitleEn: (template['titleEn'] ?? '').toString(),
+      customerId: (r['customerId'] ?? '').toString(),
+      customerName: (customer['name'] ?? '').toString(),
+      artisanId: (r['artisanId'] ?? '').toString(),
+      artisanName: (artisan['name'] ?? '').toString(),
+      status: (r['status'] ?? 'pending_artisan').toString(),
       filledFields: Map<String, dynamic>.from(r['filledFields'] ?? {}),
-      createdAt: DateTime.parse(r['createdAt']),
-      contractSigned: r['contractSigned'] ?? false,
+      artisanResponse: parsedResponse,
+      createdAt:
+      DateTime.tryParse((r['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      updatedAt: r['updatedAt'] == null
+          ? null
+          : DateTime.tryParse(r['updatedAt'].toString()),
+      contractSigned: r['contractSigned'] == true,
+      contractSignedAt: r['contractSignedAt'] == null
+          ? null
+          : DateTime.tryParse(r['contractSignedAt'].toString()),
+      progressStage: r['progressStage']?.toString(),
+      progressPercent:
+      int.tryParse((r['progressPercent'] ?? 0).toString()) ?? 0,
     );
   }
 
@@ -320,47 +411,110 @@ class CustomOrderProvider extends ChangeNotifier {
     required String customerName,
   }) async {
     _loading = true;
+    _error = null;
     notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 800));
 
-    final req = CustomOrderRequest(
-      id: 'req-${DateTime.now().millisecondsSinceEpoch}',
-      templateId: template.id,
-      templateTitleAr: template.titleAr,
-      templateTitleEn: template.titleEn,
-      customerId: customerId,
-      customerName: customerName,
-      artisanId: template.artisanId,
-      artisanName: template.artisanName,
-      status: 'pending_artisan',
-      filledFields: filledFields,
-      createdAt: DateTime.now(),
-    );
+    try {
+      final saved = await CustomOrderService.submitRequest(
+        templateId: template.id,
+        filledFields: filledFields,
+      );
 
-    _requests.insert(0, req);
-    _loading = false;
-    notifyListeners();
-    return req;
+      if (saved == null) {
+        throw Exception('Failed to submit custom order request');
+      }
+
+      final req = CustomOrderRequest(
+        id: (saved['id'] ?? '').toString(),
+        templateId: (saved['templateId'] ?? template.id).toString(),
+        templateTitleAr: template.titleAr,
+        templateTitleEn: template.titleEn,
+        customerId: (saved['customerId'] ?? customerId).toString(),
+        customerName: customerName,
+        artisanId: (saved['artisanId'] ?? template.artisanId).toString(),
+        artisanName: template.artisanName,
+        status: (saved['status'] ?? 'pending_artisan').toString(),
+        filledFields: Map<String, dynamic>.from(
+          saved['filledFields'] ?? filledFields,
+        ),
+        createdAt: DateTime.tryParse(
+          (saved['createdAt'] ?? '').toString(),
+        ) ??
+            DateTime.now(),
+        updatedAt: saved['updatedAt'] == null
+            ? null
+            : DateTime.tryParse(saved['updatedAt'].toString()),
+        contractSigned: saved['contractSigned'] == true,
+        contractSignedAt: saved['contractSignedAt'] == null
+            ? null
+            : DateTime.tryParse(saved['contractSignedAt'].toString()),
+      );
+
+      _requests.removeWhere((r) => r.id == req.id);
+      _requests.insert(0, req);
+
+      _loading = false;
+      notifyListeners();
+      return req;
+    } catch (e) {
+      _error = e.toString();
+      _loading = false;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> customerAccept(String requestId) async {
     _loading = true;
+    _error = null;
     notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 700));
-    _updateStatus(requestId, 'in_progress');
+
+    final ok = await CustomOrderService.updateRequestStatus(
+      requestId,
+      'in_progress',
+    );
+
+    if (ok) {
+      _updateStatus(requestId, 'in_progress');
+    } else {
+      _error = 'Failed to accept custom order';
+    }
+
     _loading = false;
     notifyListeners();
   }
 
   Future<void> customerReject(String requestId) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    _updateStatus(requestId, 'rejected');
+    _error = null;
+
+    final ok = await CustomOrderService.updateRequestStatus(
+      requestId,
+      'rejected',
+    );
+
+    if (ok) {
+      _updateStatus(requestId, 'rejected');
+    } else {
+      _error = 'Failed to reject custom order';
+    }
+
     notifyListeners();
   }
 
   Future<void> customerCancel(String requestId) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    _updateStatus(requestId, 'cancelled');
+    _error = null;
+
+    final ok = await CustomOrderService.updateRequestStatus(
+      requestId,
+      'cancelled',
+    );
+
+    if (ok) {
+      _updateStatus(requestId, 'cancelled');
+    } else {
+      _error = 'Failed to cancel custom order';
+    }
+
     notifyListeners();
   }
 
@@ -374,31 +528,92 @@ class CustomOrderProvider extends ChangeNotifier {
     required String notesEn,
   }) async {
     _loading = true;
+    _error = null;
     notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 800));
 
-    final idx = _requests.indexWhere((r) => r.id == requestId);
-    if (idx != -1) {
-      final response = ArtisanResponse(
-        breakdown: breakdown,
-        tasks: tasks,
-        deliveryDate: deliveryDate,
-        notesAr: notesAr,
-        notesEn: notesEn,
-      );
-      _requests[idx] = _requests[idx].copyWith(
-        status: 'pending_customer',
-        artisanResponse: response,
-        updatedAt: DateTime.now(),
-      );
+    final ok = await CustomOrderService.artisanRespond(
+      requestId: requestId,
+      breakdown: breakdown.map((row) => row.toJson()).toList(),
+      tasks: tasks,
+      deliveryDate: deliveryDate.toIso8601String(),
+      notesAr: notesAr,
+      notesEn: notesEn,
+    );
+
+    if (ok) {
+      final idx = _requests.indexWhere((r) => r.id == requestId);
+
+      if (idx != -1) {
+        final response = ArtisanResponse(
+          breakdown: breakdown,
+          tasks: tasks,
+          deliveryDate: deliveryDate,
+          notesAr: notesAr,
+          notesEn: notesEn,
+        );
+
+        _requests[idx] = _requests[idx].copyWith(
+          status: 'pending_customer',
+          artisanResponse: response,
+          updatedAt: DateTime.now(),
+        );
+      }
+    } else {
+      _error = 'Failed to respond to custom order';
     }
+
     _loading = false;
     notifyListeners();
   }
 
+  Future<bool> artisanUpdateProgress({
+    required String requestId,
+    required String progressStage,
+    required int progressPercent,
+  }) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+
+    final ok = await CustomOrderService.updateRequestProgress(
+      requestId: requestId,
+      progressStage: progressStage,
+      progressPercent: progressPercent,
+    );
+
+    if (ok) {
+      final i = _requests.indexWhere((r) => r.id == requestId);
+
+      if (i != -1) {
+        _requests[i] = _requests[i].copyWith(
+          progressStage: progressStage,
+          progressPercent: progressPercent,
+          updatedAt: DateTime.now(),
+        );
+      }
+    } else {
+      _error = 'Failed to update custom order progress';
+    }
+
+    _loading = false;
+    notifyListeners();
+    return ok;
+  }
+
   Future<void> artisanUpdateStatus(String requestId, String status) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    _updateStatus(requestId, status);
+    _error = null;
+
+    final ok = await CustomOrderService.updateRequestStatus(
+      requestId,
+      status,
+    );
+
+    if (ok) {
+      _updateStatus(requestId, status);
+    } else {
+      _error = 'Failed to update custom order status';
+    }
+
     notifyListeners();
   }
   Future<void> deleteAllTemplatesForArtisan(String artisanId) async {
@@ -424,31 +639,32 @@ class CustomOrderProvider extends ChangeNotifier {
   // ── Sign Contract ──────────────────────────────────────────────────────
   Future<void> signContract(String requestId) async {
     _loading = true;
+    _error = null;
     notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 500));
 
-    final i = _requests.indexWhere((r) => r.id == requestId);
-    if (i != -1) {
-      _requests[i] = _requests[i].copyWith(
-        contractSigned: true,
-        contractSignedAt: DateTime.now(),
-        status: 'in_progress',
-        updatedAt: DateTime.now(),
-      );
+    final ok = await CustomOrderService.signContract(requestId);
+
+    if (ok) {
+      final i = _requests.indexWhere((r) => r.id == requestId);
+      if (i != -1) {
+        _requests[i] = _requests[i].copyWith(
+          contractSigned: true,
+          contractSignedAt: DateTime.now(),
+          status: 'in_progress',
+          updatedAt: DateTime.now(),
+        );
+      }
+    } else {
+      _error = 'Failed to sign custom order contract';
     }
+
     _loading = false;
     notifyListeners();
   }
 
   // ── Payment Simulation ──────────────────────────────────────────────────
   Future<void> simulatePayment(String requestId) async {
-    _loading = true;
-    notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 1000));
-    // Payment successful — mark contract signed
     await signContract(requestId);
-    _loading = false;
-    notifyListeners();
   }
 }
 

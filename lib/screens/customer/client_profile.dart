@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
 import '../../services/api_service.dart';
+import '../../services/session_service.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
   final bool isArabic;
@@ -277,11 +278,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                           },
                           child: _isSaving
                               ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                      color: Colors.black, strokeWidth: 2),
-                                )
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                color: Colors.black, strokeWidth: 2),
+                          )
                               : Text(
                             t('حفظ', 'Save'),
                             style: const TextStyle(
@@ -647,28 +648,39 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   void _showLogoutDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: surfaceColor,
         title: Text(
           t('تسجيل الخروج', 'Logout'),
           style: TextStyle(color: primaryTextColor),
         ),
         content: Text(
-          t('هل أنت متأكد من رغبتك في تسجيل الخروج؟', 'Are you sure you want to logout?'),
+          t(
+            'هل أنت متأكد من رغبتك في تسجيل الخروج؟',
+            'Are you sure you want to logout?',
+          ),
           style: TextStyle(color: primaryTextColor),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               t('إلغاء', 'Cancel'),
               style: TextStyle(color: primaryTextColor),
             ),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pushReplacementNamed(context, '/');
+            onPressed: () async {
+              await SessionService.clearSession();
+
+              if (!mounted) return;
+
+              Navigator.pop(dialogContext);
+
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/',
+                    (route) => false,
+              );
             },
             child: Text(
               t('تسجيل الخروج', 'Logout'),

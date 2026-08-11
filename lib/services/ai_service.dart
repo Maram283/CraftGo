@@ -1,8 +1,39 @@
 ﻿import 'package:flutter/foundation.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'api_service.dart';
 
 class AiService {
+  static Future<Map<String, dynamic>?> enhanceProductImage({
+    required Uint8List imageBytes,
+    required String mimeType,
+    required String preset,
+    required String productName,
+  }) async {
+    try {
+      final response = await ApiService.post('/ai/enhance-product-image', body: {
+        'imageBase64': base64Encode(imageBytes),
+        'mimeType': mimeType,
+        'preset': preset,
+        'productName': productName,
+      });
+      if (response.statusCode != 200) {
+        debugPrint('AI Studio failed: ${response.statusCode} ${response.body}');
+        return null;
+      }
+      final data = Map<String, dynamic>.from(jsonDecode(response.body));
+      final encoded = data['imageBase64']?.toString();
+      if (encoded == null || encoded.isEmpty) return null;
+      return {
+        'bytes': base64Decode(encoded),
+        'mimeType': data['mimeType']?.toString() ?? 'image/png',
+      };
+    } catch (e) {
+      debugPrint('AI Studio Error: $e');
+      return null;
+    }
+  }
+
   // Generate professional apology letter using Gemini AI
   static Future<String?> generateApology({
     required String craftsmanName,

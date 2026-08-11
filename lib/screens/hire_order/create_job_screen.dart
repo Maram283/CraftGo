@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
 import 'hire_order_provider.dart';
+import '../../services/session_service.dart';
 import '../../widgets/location_picker_screen.dart';
 
 class CreateJobScreen extends StatefulWidget {
@@ -619,12 +621,16 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
       _showError(t('يرجى كتابة وصف العمل', 'Please write a job description'));
       return;
     }
-    if (_selectedLocation == null && _landmarkController.text.trim().isEmpty) {
-      _showError(t('يرجى تحديد موقع على الخريطة أو إضافة تفاصيل الموقع', 'Please pick a location on the map or add location details'));
+    if (_selectedLocation == null) {
+      _showError(t('يرجى تحديد الموقع على الخريطة', 'Please pick a location on the map'));
       return;
     }
     if (_startDate == null || _endDate == null) {
       _showError(t('يرجى اختيار تواريخ البدء والانتهاء', 'Please select start and end dates'));
+      return;
+    }
+    if (_endDate!.isBefore(_startDate!)) {
+      _showError(t('تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء', 'End date must be after the start date'));
       return;
     }
 
@@ -636,11 +642,30 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      // Here you would call the provider to create the job
-      // final prov = context.read<HireOrderProvider>();
-      // await prov.createJob(...);
+      final session = await SessionService.getSession();
+      final customerId = (session['userId'] ?? '').toString();
+      final customerName = (session['name'] ?? '').toString();
 
-      await Future.delayed(const Duration(seconds: 1));
+      if (customerId.isEmpty) {
+        throw Exception(t('يرجى تسجيل الدخول مجدداً', 'Please sign in again'));
+      }
+
+      final prov = context.read<HireOrderProvider>();
+      await prov.createJob(
+        customerId: customerId,
+        customerName: customerName,
+        artisanId: widget.artisanId,
+        artisanName: widget.artisanName,
+        jobDescription: _descController.text.trim(),
+        location: fullAddress,
+        locationLat: _selectedLocation!.latitude,
+        locationLng: _selectedLocation!.longitude,
+        startDate: _startDate!,
+        endDate: _endDate!,
+        dailyHours: _dailyHours,
+        materials: List<MaterialItem>.from(_materials),
+        toolsRequired: List<String>.from(_tools),
+      );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -652,7 +677,8 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
       );
       Navigator.pop(context);
     } catch (e) {
-      _showError(t('حدث خطأ، حاول مرة أخرى', 'An error occurred, please try again'));
+      final message = e.toString().replaceFirst('Exception: ', '');
+      _showError(message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

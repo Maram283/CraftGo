@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../services/products_service.dart';
 
 class AiChatbotScreen extends StatefulWidget {
   final bool isArabic;
@@ -7,6 +8,8 @@ class AiChatbotScreen extends StatefulWidget {
   final String? productName;
   final double? productPrice;
   final IconData? productIcon;
+  final String productId;
+  final int quantity;
 
   const AiChatbotScreen({
     super.key,
@@ -15,6 +18,8 @@ class AiChatbotScreen extends StatefulWidget {
     this.productName,
     this.productPrice,
     this.productIcon,
+    required this.productId,
+    this.quantity = 1,
   });
 
   @override
@@ -22,100 +27,117 @@ class AiChatbotScreen extends StatefulWidget {
 }
 
 class _AiChatbotScreenState extends State<AiChatbotScreen> {
-  final TextEditingController _controller = TextEditingController();
+  final _controller = TextEditingController();
+  final _scrollController = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
   bool _isTyping = false;
 
-  Color get bg =>
-      widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
-  Color get surface =>
-      widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get bg => widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+  Color get surface => widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
   Color get text => widget.isDarkMode ? Colors.white : Colors.black87;
   Color get dim => widget.isDarkMode ? Colors.white70 : Colors.black54;
-  Color get border => widget.isDarkMode
-      ? Colors.white.withValues(alpha: 0.1)
-      : Colors.black.withValues(alpha: 0.1);
+  Color get border => widget.isDarkMode ? Colors.white12 : Colors.black12;
   Color get accent => const Color(0xFFD4A017);
-
+  double get originalPrice => widget.productPrice ?? 0;
   String t(String ar, String en) => widget.isArabic ? ar : en;
 
   @override
   void initState() {
     super.initState();
-    // Initial greeting from Crafty
-    if (widget.productName != null) {
-      _messages.add({
-        'isUser': false,
-        'text': widget.isArabic
-            ? 'مرحباً! أنا Crafty 🤖 مساعدك الذكي. لقد لاحظت أنك مهتم بـ "${widget.productName}" وسعره الحالي هو ${widget.productPrice?.toStringAsFixed(0)} دينار. هل ترغب في التفاوض على السعر أو تقديم عرض؟ 💸'
-            : 'Hello! I am Crafty 🤖 your smart assistant. I noticed you are interested in "${widget.productName}" priced at ${widget.productPrice?.toStringAsFixed(0)} JD. Would you like to negotiate the price or make an offer? 💸',
-      });
-    } else {
-      _messages.add({
-        'isUser': false,
-        'text': widget.isArabic
-            ? 'مرحباً! أنا Crafty 🤖، مساعدك الذكي في CraftGo. كيف يمكنني مساعدتك اليوم؟ (مثال: اقترح لي هدية، كيف أسعر منتجي؟)'
-            : 'Hello! I am Crafty 🤖, your smart assistant in CraftGo. How can I help you today? (e.g., Suggest a gift, How to price my product?)',
-      });
-    }
+    _messages.add({
+      'isUser': false,
+      'text': widget.productName == null
+          ? t('مرحباً! أنا Crafty. كيف أساعدك؟', 'Hello! I am Crafty. How can I help?')
+          : t(
+        'أهلاً! سأساعدك بتجهيز عرض منطقي لـ «${widget.productName}». السعر الحالي ${originalPrice.toStringAsFixed(0)} دينار. اختر عرضاً سريعاً أو اكتب السعر.',
+        'Hi! I will help you prepare a fair offer for “${widget.productName}”. The current price is ${originalPrice.toStringAsFixed(0)} JD. Choose a quick offer or type an amount.',
+      ),
+    });
   }
 
-  void _sendMessage() {
-    if (_controller.text.trim().isEmpty) return;
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
+  void _quickOffer(int discount) {
+    final offer = originalPrice * (1 - discount / 100);
+    _controller.text = t('أقترح ${offer.toStringAsFixed(0)} دينار', 'I offer ${offer.toStringAsFixed(0)} JD');
+    _sendMessage();
+  }
+
+  double? _extractAmount(String input) {
+    final match = RegExp(r'(\d+(?:[\.,]\d+)?)').firstMatch(input);
+    return match == null ? null : double.tryParse(match.group(1)!.replaceAll(',', '.'));
+  }
+
+  Future<void> _sendMessage() async {
     final userText = _controller.text.trim();
+    if (userText.isEmpty || _isTyping) return;
     setState(() {
       _messages.add({'isUser': true, 'text': userText});
       _controller.clear();
       _isTyping = true;
     });
+    _scrollToBottom();
 
-    // Simulate AI response
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      setState(() {
-        _isTyping = false;
-        String response = widget.isArabic
-            ? 'هذا سؤال رائع! يعتمد التسعير الذكي على حساب تكلفة المواد (مثلاً 10 دنانير) وإضافة قيمة وقتك (مثلاً 5 ساعات × 3 دنانير). بناءً على السوق، أنصحك بسعر بين 35 و 45 دينار.'
-            : 'Great question! Smart pricing depends on material costs (e.g. 10 JD) plus your time (e.g. 5 hours × 3 JD). Based on market trends, I suggest a price between 35 and 45 JD.';
-
-        // Negotiation logic if we have product context
-        if (widget.productPrice != null) {
-          // Extract digits
-          final RegExp regExp = RegExp(r'\d+');
-          final Match? match = regExp.firstMatch(userText);
-          if (match != null) {
-            final double? offeredPrice = double.tryParse(match.group(0)!);
-            if (offeredPrice != null) {
-              final double minAcceptablePrice = widget.productPrice! * 0.8; // 20% max discount
-              if (offeredPrice >= minAcceptablePrice && offeredPrice < widget.productPrice!) {
-                response = widget.isArabic
-                    ? 'هذا عرض ممتاز ومناسب جداً! 🤝 وافقت على بيع المنتج لك بسعر ${offeredPrice.toStringAsFixed(0)} دينار بدلاً من ${widget.productPrice?.toStringAsFixed(0)} دينار. تمت إضافة المنتج بسعره الجديد إلى سلتك بنجاح! 🎉'
-                    : 'That is a great offer! 🤝 I agree to sell it to you for ${offeredPrice.toStringAsFixed(0)} JD instead of ${widget.productPrice?.toStringAsFixed(0)} JD. The product has been successfully added to your cart with the new price! 🎉';
-              } else if (offeredPrice >= widget.productPrice!) {
-                response = widget.isArabic
-                    ? 'السعر المعروض مساوٍ أو أكبر من السعر الحالي! يمكنك شراء المنتج مباشرة أو تقديم عرض للحصول على خصم. 😊'
-                    : 'The offered price is equal to or greater than the current price! You can purchase it directly or make an offer for a discount. 😊';
-              } else {
-                final suggestedPrice = (widget.productPrice! * 0.85).toStringAsFixed(0);
-                response = widget.isArabic
-                    ? 'هذا السعر منخفض جداً بالنسبة لعمل يدوي متميز يتطلب الكثير من الجهد والوقت! 😔 هل يمكنك تقديم عرض أفضل؟ ما رأيك بـ $suggestedPrice دينار؟'
-                    : 'This price is too low for a premium handmade piece that requires time and effort! 😔 Can you offer a better price? How about $suggestedPrice JD?';
-              }
-            }
-          } else {
-            response = widget.isArabic
-                ? 'لم أستطع تحديد السعر الذي تقترحه. يرجى كتابة الرقم مباشرة (مثال: "هل يمكنني الحصول عليه بـ 38 دينار؟")'
-                : 'I couldn\'t detect the price you offered. Please type the number directly (e.g., "Can I have it for 38 JD?")';
-          }
-        } else if (userText.contains('هدية') || userText.contains('gift')) {
-          response = widget.isArabic
-              ? 'بناءً على تصفحك، أنصحك بقطعة فخار يدوية من "محمد العمري" أو صندوق خشبي محفور من "أحمد الحداد". هل تريدني أن أرسل لك الروابط؟'
-              : 'Based on your browsing, I recommend a handmade pottery piece from "Mohammad" or a carved wooden box from "Ahmad". Shall I send you the links?';
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+    final offered = _extractAmount(userText);
+    String response;
+    if (originalPrice > 0 && offered != null) {
+      final minimumFair = originalPrice * 0.80;
+      final strongOffer = originalPrice * 0.90;
+      if (offered >= originalPrice) {
+        response = t(
+          'العرض يساوي السعر الحالي أو يزيد عنه. الشراء المباشر أنسب، أو جرّب ${strongOffer.toStringAsFixed(0)} دينار.',
+          'That is equal to or above the listed price. Buy directly, or try ${strongOffer.toStringAsFixed(0)} JD.',
+        );
+      } else if (offered < minimumFair) {
+        response = t(
+          'عرضك ${offered.toStringAsFixed(0)} دينار منخفض لقطعة يدوية. العرض الأقرب للقبول هو ${strongOffer.toStringAsFixed(0)} دينار.',
+          'Your ${offered.toStringAsFixed(0)} JD offer is low for a handmade item. A stronger offer is ${strongOffer.toStringAsFixed(0)} JD.',
+        );
+      } else {
+        try {
+          await ProductsService.createOffer(
+            productId: widget.productId,
+            quantity: widget.quantity,
+            offeredPrice: offered,
+            message: userText,
+          );
+          response = t(
+            'تم إرسال عرضك ${offered.toStringAsFixed(0)} دينار للحرفي ✅ ستصلك نتيجة القبول أو الرفض أو عرض مضاد في طلباتك.',
+            'Your ${offered.toStringAsFixed(0)} JD offer was sent to the artisan ✅ You will see an acceptance, rejection, or counter-offer in My Orders.',
+          );
+        } catch (e) {
+          response = t('تعذر إرسال العرض: $e', 'Could not send the offer: $e');
         }
+      }
+    } else if (originalPrice > 0) {
+      response = t('اكتب رقم العرض مثل: 25 دينار.', 'Type an offer amount, for example: 25 JD.');
+    } else {
+      response = t('اذكر نوع المنتج والميزانية لأساعدك.', 'Tell me the product type and budget so I can help.');
+    }
+    setState(() {
+      _isTyping = false;
+      _messages.add({'isUser': false, 'text': response});
+    });
+    _scrollToBottom();
 
-        _messages.add({'isUser': false, 'text': response});
-      });
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+        );
+      }
     });
   }
 
@@ -127,138 +149,112 @@ class _AiChatbotScreenState extends State<AiChatbotScreen> {
         backgroundColor: bg,
         appBar: AppBar(
           backgroundColor: surface,
+          foregroundColor: text,
           elevation: 0,
-          leading: IconButton(
-            icon: Icon(
-              widget.isArabic ? Icons.arrow_back_ios : Icons.arrow_back_ios_new,
-              color: text,
-            ),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: Row(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6A1B9A), Colors.purpleAccent],
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Crafty AI',
-                style: GoogleFonts.playfairDisplay(
-                  color: accent,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                ),
-              ),
+              Text('Crafty AI', style: GoogleFonts.cairo(color: accent, fontSize: 19, fontWeight: FontWeight.bold)),
+              Text(t('مساعد التفاوض', 'Price negotiation assistant'), style: GoogleFonts.cairo(color: dim, fontSize: 10)),
             ],
           ),
         ),
         body: Column(
           children: [
+            if (widget.productName != null) _productSummary(),
+            if (originalPrice > 0) _quickOffers(),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.all(16),
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                 itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  final msg = _messages[index];
-                  final isUser = msg['isUser'];
-                  return _buildMessageBubble(msg['text'], isUser);
+                itemBuilder: (_, index) {
+                  final message = _messages[index];
+                  return _messageBubble(message['text'] as String, message['isUser'] == true);
                 },
               ),
             ),
-            if (_isTyping)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                child: Row(
-                  children: [
-                    const Icon(Icons.auto_awesome, color: Colors.purpleAccent, size: 16),
-                    const SizedBox(width: 8),
-                    Text(
-                      t('Crafty يكتب...', 'Crafty is typing...'),
-                      style: GoogleFonts.cairo(color: dim, fontStyle: FontStyle.italic),
-                    ),
-                  ],
-                ),
-              ),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: surface,
-                border: Border(top: BorderSide(color: border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      style: TextStyle(color: text),
-                      decoration: InputDecoration(
-                        hintText: t('اكتب رسالتك...', 'Type a message...'),
-                        hintStyle: TextStyle(color: dim),
-                        filled: true,
-                        fillColor: bg,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      ),
-                      onSubmitted: (_) => _sendMessage(),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: _sendMessage,
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: accent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.send, color: Colors.black, size: 20),
-                    ),
-                  ),
-                ],
-              ),
+            if (_isTyping) Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Row(children: [
+                const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD4A017))),
+                const SizedBox(width: 8),
+                Text(t('Crafty يحلل العرض...', 'Crafty is reviewing the offer...'), style: GoogleFonts.cairo(color: dim, fontSize: 12)),
+              ]),
             ),
+            _composer(),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMessageBubble(String textStr, bool isUser) {
-    return Align(
-      alignment: isUser
-          ? (widget.isArabic ? Alignment.centerLeft : Alignment.centerRight)
-          : (widget.isArabic ? Alignment.centerRight : Alignment.centerLeft),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
-        decoration: BoxDecoration(
-          color: isUser ? accent : surface,
-          borderRadius: BorderRadius.circular(16).copyWith(
-            bottomLeft: (isUser && !widget.isArabic) || (!isUser && widget.isArabic) ? const Radius.circular(0) : const Radius.circular(16),
-            bottomRight: (isUser && widget.isArabic) || (!isUser && !widget.isArabic) ? const Radius.circular(0) : const Radius.circular(16),
-          ),
-          border: isUser ? null : Border.all(color: const Color(0xFF6A1B9A).withValues(alpha: 0.3)),
+  Widget _productSummary() => Container(
+    margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+    child: Row(children: [
+      Container(width: 46, height: 46, decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)), child: Icon(widget.productIcon ?? Icons.inventory_2_outlined, color: accent)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(widget.productName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+        Text(t('السعر الحالي', 'Current price'), style: GoogleFonts.cairo(color: dim, fontSize: 11)),
+      ])),
+      Text('${originalPrice.toStringAsFixed(0)} JD', style: GoogleFonts.cairo(color: accent, fontWeight: FontWeight.bold, fontSize: 16)),
+    ]),
+  );
+
+  Widget _quickOffers() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(t('عروض سريعة', 'Quick offers'), style: GoogleFonts.cairo(color: dim, fontSize: 11)),
+      const SizedBox(height: 7),
+      Row(children: [5, 10, 15].map((discount) => Expanded(child: Padding(
+        padding: EdgeInsetsDirectional.only(end: discount == 15 ? 0 : 8),
+        child: OutlinedButton(
+          onPressed: () => _quickOffer(discount),
+          style: OutlinedButton.styleFrom(side: BorderSide(color: accent.withValues(alpha: .7)), foregroundColor: accent, padding: const EdgeInsets.symmetric(vertical: 9)),
+          child: Text('-$discount%  ${(originalPrice * (1 - discount / 100)).toStringAsFixed(0)} JD', style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.bold)),
         ),
-        child: Text(
-          textStr,
-          style: GoogleFonts.cairo(
-            color: isUser ? Colors.black : text,
-            fontSize: 14,
-            height: 1.5,
-          ),
+      ))).toList()),
+    ]),
+  );
+
+  Widget _composer() => Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+    decoration: BoxDecoration(color: surface, border: Border(top: BorderSide(color: border))),
+    child: Row(children: [
+      Expanded(child: TextField(
+        controller: _controller,
+        keyboardType: originalPrice > 0 ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+        style: GoogleFonts.cairo(color: text),
+        onSubmitted: (_) => _sendMessage(),
+        decoration: InputDecoration(
+          hintText: t('اكتب عرضك بالدينار...', 'Enter your offer in JD...'),
+          hintStyle: GoogleFonts.cairo(color: dim, fontSize: 12),
+          filled: true,
+          fillColor: bg,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
         ),
+      )),
+      const SizedBox(width: 10),
+      IconButton.filled(onPressed: _isTyping ? null : _sendMessage, style: IconButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.black), icon: const Icon(Icons.send_rounded)),
+    ]),
+  );
+
+  Widget _messageBubble(String value, bool isUser) => Align(
+    alignment: isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .82),
+      decoration: BoxDecoration(
+        color: isUser ? accent : surface,
+        borderRadius: BorderRadius.circular(16),
+        border: isUser ? null : Border.all(color: const Color(0xFFB82BEA).withValues(alpha: .35)),
       ),
-    );
-  }
+      child: Text(value, style: GoogleFonts.cairo(color: isUser ? Colors.black : text, height: 1.5, fontSize: 13)),
+    ),
+  );
 }

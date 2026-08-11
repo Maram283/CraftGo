@@ -5,6 +5,8 @@ import '../../services/api_service.dart';
 import '../../services/customer_service.dart';
 import 'order_confirmation_screen.dart';
 import '../../widgets/location_picker_screen.dart';
+import '../../services/products_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CartScreen — سلة الشراء
@@ -615,10 +617,22 @@ class _CartScreenState extends State<CartScreen> {
         'interactionId': i.interactionId,
       }).toList();
 
-      final responseData = await CustomerService.checkout(orderItems, _deliveryAddress, _paymentMethod);
+      final responseData = await ProductsService.createCheckoutOrders(
+        items: List<Map<String, dynamic>>.from(orderItems),
+        deliveryAddress: _deliveryAddress,
+      );
 
       if (responseData != null && responseData['success'] == true) {
         final List<Map<String, dynamic>> orders = List<Map<String, dynamic>>.from(responseData['orders'] ?? []);
+        final checkout = await ProductsService.startProductCheckout(
+          orders.map((o) => o['id'].toString()).toList(),
+        );
+        final opened = await launchUrl(
+          Uri.parse(checkout['checkoutUrl'].toString()),
+          mode: LaunchMode.externalApplication,
+          webOnlyWindowName: '_blank',
+        );
+        if (!opened) throw Exception('Could not open Stripe Checkout');
 
         setState(() {
           _items.clear();

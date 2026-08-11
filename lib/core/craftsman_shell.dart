@@ -112,6 +112,7 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   late bool _isArabic;
   late bool _isDarkMode;
   String _craftsmanId = '';
+  int _dashboardRefreshKey = 0;
 
   @override
   void initState() {
@@ -341,6 +342,7 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
 
   List<Widget> get _pages => [
     CraftsmanDashboard(
+      key: ValueKey('craftsman-dashboard-$_dashboardRefreshKey'),
       isArabic: _isArabic,
       isDarkMode: _isDarkMode,
       onToggleLanguage: _toggleLanguage,
@@ -558,7 +560,15 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   void _onTabTapped(int index) {
     // Pending artisans may explore every interface.
     // Protected actions inside preview pages remain disabled until approval.
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+
+      // Refresh Home every time it is selected by recreating only the
+      // CraftsmanDashboard. Its initState will fetch the latest stats.
+      if (index == 0) {
+        _dashboardRefreshKey++;
+      }
+    });
   }
 
   Future<void> _showLockedFeatureSheet() async {

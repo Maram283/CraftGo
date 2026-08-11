@@ -1,6 +1,18 @@
 // lib/features/hire_order/screens/location_picker_screen.dart
+//
+// FREE MAP VERSION:
+// Uses OpenStreetMap tiles through flutter_map.
+// No Google Maps API key or Google Cloud billing is required.
+//
+// NOTE:
+// We keep google_maps_flutter's LatLng ONLY as the public data type for
+// initialLocation so the rest of the existing CraftGo screens do not need
+// to be changed. The map itself is NOT Google Maps.
+
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart' as osm;
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:geocoding/geocoding.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -23,10 +35,8 @@ class LocationPickerScreen extends StatefulWidget {
 }
 
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
-  // ── Nablus, West Bank as default location ──────────────────────────────
   static const LatLng _defaultLocation = LatLng(32.2211, 35.2544);
 
-  late GoogleMapController _mapController;
   late LatLng _selectedLocation;
   String _selectedAddress = '';
   bool _isLoading = false;
@@ -36,19 +46,29 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     super.initState();
     _selectedLocation = widget.initialLocation ?? _defaultLocation;
     _selectedAddress = widget.initialAddress ?? '';
+
     if (_selectedAddress.isEmpty) {
       _getAddressFromCoords(_selectedLocation);
     }
   }
 
-  // ── FIXED: Removed localeIdentifier ──────────────────────────────────
+  osm.LatLng get _osmSelectedLocation => osm.LatLng(
+    _selectedLocation.latitude,
+    _selectedLocation.longitude,
+  );
+
   Future<void> _getAddressFromCoords(LatLng position) async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
+
     try {
       final placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
       );
+
+      if (!mounted) return;
+
       if (placemarks.isNotEmpty) {
         final p = placemarks.first;
         final parts = [
@@ -57,30 +77,47 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           p.locality,
           p.administrativeArea,
           p.country,
-        ].where((s) => s != null && s.isNotEmpty).toList();
+        ].where((s) => s != null && s!.trim().isNotEmpty).toList();
+
         setState(() {
-          _selectedAddress = parts.join(', ');
+          _selectedAddress = parts.isNotEmpty
+              ? parts.join(', ')
+              : '${position.latitude.toStringAsFixed(6)}, '
+              '${position.longitude.toStringAsFixed(6)}';
+        });
+      } else {
+        setState(() {
+          _selectedAddress =
+          '${position.latitude.toStringAsFixed(6)}, '
+              '${position.longitude.toStringAsFixed(6)}';
         });
       }
-    } catch (e) {
-      setState(() {
-        _selectedAddress = widget.isArabic
-            ? '${_selectedLocation.latitude}, ${_selectedLocation.longitude}'
-            : '${_selectedLocation.latitude}, ${_selectedLocation.longitude}';
-      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _selectedAddress =
+          '${position.latitude.toStringAsFixed(6)}, '
+              '${position.longitude.toStringAsFixed(6)}';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
-    setState(() => _isLoading = false);
   }
 
-  void _onMapCreated(GoogleMapController controller) {
-    _mapController = controller;
-  }
+  void _onTap(osm.LatLng point) {
+    final selected = LatLng(point.latitude, point.longitude);
 
-  void _onTap(LatLng position) {
     setState(() {
-      _selectedLocation = position;
+      _selectedLocation = selected;
+      _selectedAddress =
+      '${selected.latitude.toStringAsFixed(6)}, '
+          '${selected.longitude.toStringAsFixed(6)}';
     });
-    _getAddressFromCoords(position);
+
+    _getAddressFromCoords(selected);
   }
 
   void _confirmLocation() {
@@ -134,7 +171,10 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                 hintStyle: GoogleFonts.cairo(
                   color: widget.isDarkMode ? Colors.white54 : Colors.black54,
                 ),
-                prefixIcon: Icon(Icons.search, color: const Color(0xFFD4A017)),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: Color(0xFFD4A017),
+                ),
                 filled: true,
                 fillColor: widget.isDarkMode
                     ? Colors.white.withValues(alpha: 0.04)
@@ -142,25 +182,29 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
-                    color: widget.isDarkMode ? Colors.white12 : Colors.black12,
+                    color:
+                    widget.isDarkMode ? Colors.white12 : Colors.black12,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFD4A017), width: 2),
+                  borderSide: const BorderSide(
+                    color: Color(0xFFD4A017),
+                    width: 2,
+                  ),
                 ),
               ),
               style: TextStyle(
                 color: widget.isDarkMode ? Colors.white : Colors.black87,
               ),
-              onSubmitted: (query) {
+              onSubmitted: (_) {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
                       widget.isArabic
-                          ? 'قريباً: البحث عن المواقع باستخدام Google Places'
-                          : 'Coming soon: Location search with Google Places',
+                          ? 'البحث بالاسم غير مفعّل حالياً، اضغط على الخريطة لتحديد الموقع.'
+                          : 'Name search is not enabled yet. Tap the map to choose a location.',
                     ),
                     backgroundColor: const Color(0xFFD4A017),
                     behavior: SnackBarBehavior.floating,
@@ -176,7 +220,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     onPressed: () => Navigator.pop(ctx),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(
-                        color: widget.isDarkMode ? Colors.white24 : Colors.black12,
+                        color:
+                        widget.isDarkMode ? Colors.white24 : Colors.black12,
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -186,7 +231,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     child: Text(
                       widget.isArabic ? 'إلغاء' : 'Cancel',
                       style: TextStyle(
-                        color: widget.isDarkMode ? Colors.white : Colors.black87,
+                        color:
+                        widget.isDarkMode ? Colors.white : Colors.black87,
                       ),
                     ),
                   ),
@@ -195,9 +241,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                 Expanded(
                   flex: 2,
                   child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                    },
+                    onPressed: () => Navigator.pop(ctx),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFD4A017),
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -206,7 +250,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                       ),
                     ),
                     child: Text(
-                      widget.isArabic ? 'بحث' : 'Search',
+                      widget.isArabic ? 'إغلاق' : 'Close',
                       style: const TextStyle(
                         color: Colors.black,
                         fontWeight: FontWeight.bold,
@@ -225,15 +269,22 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection:
+      widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8),
+        backgroundColor: widget.isDarkMode
+            ? const Color(0xFF0D1420)
+            : const Color(0xFFF5F6F8),
         appBar: AppBar(
-          backgroundColor: widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8),
+          backgroundColor: widget.isDarkMode
+              ? const Color(0xFF0D1420)
+              : const Color(0xFFF5F6F8),
           elevation: 0,
           leading: IconButton(
             icon: Icon(
-              widget.isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
+              widget.isArabic
+                  ? Icons.arrow_forward_ios
+                  : Icons.arrow_back_ios,
               color: widget.isDarkMode ? Colors.white : Colors.black87,
             ),
             onPressed: () => Navigator.pop(context),
@@ -247,18 +298,23 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.search, color: Color(0xFFD4A017)),
+              icon: const Icon(
+                Icons.search,
+                color: Color(0xFFD4A017),
+              ),
               onPressed: _searchLocation,
             ),
           ],
         ),
         body: Column(
           children: [
-            // ── Address bar ──────────────────────────────────────────────
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: BoxDecoration(
-                color: widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white,
+                color: widget.isDarkMode
+                    ? const Color(0xFF1C2431)
+                    : Colors.white,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.04),
@@ -269,16 +325,26 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.location_on, color: const Color(0xFFD4A017), size: 20),
+                  const Icon(
+                    Icons.location_on,
+                    color: Color(0xFFD4A017),
+                    size: 20,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _isLoading
                         ? const SizedBox(
                       height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFFD4A017),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFFD4A017),
+                          ),
+                        ),
                       ),
                     )
                         : Text(
@@ -289,79 +355,107 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                           : 'Tap on the map to select location',
                       style: GoogleFonts.cairo(
                         color: _selectedAddress.isNotEmpty
-                            ? (widget.isDarkMode ? Colors.white : Colors.black87)
-                            : (widget.isDarkMode ? Colors.white54 : Colors.black54),
+                            ? (widget.isDarkMode
+                            ? Colors.white
+                            : Colors.black87)
+                            : (widget.isDarkMode
+                            ? Colors.white54
+                            : Colors.black54),
                         fontSize: 14,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (_selectedAddress.isNotEmpty)
-                    GestureDetector(
-                      onTap: _confirmLocation,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFD4A017),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          widget.isArabic ? 'تأكيد' : 'Confirm',
-                          style: GoogleFonts.cairo(
-                            color: Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _confirmLocation,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD4A017),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        widget.isArabic ? 'تأكيد' : 'Confirm',
+                        style: GoogleFonts.cairo(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
                         ),
                       ),
                     ),
+                  ),
                 ],
               ),
             ),
-            // ── Map ──────────────────────────────────────────────────────
             Expanded(
-              child: GoogleMap(
-                onMapCreated: _onMapCreated,
-                initialCameraPosition: CameraPosition(
-                  target: _selectedLocation,
-                  zoom: 14,
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: _osmSelectedLocation,
+                  initialZoom: 14,
+                  minZoom: 3,
+                  maxZoom: 19,
+                  onTap: (_, point) => _onTap(point),
                 ),
-                onTap: _onTap,
-                markers: {
-                  Marker(
-                    markerId: const MarkerId('selected_location'),
-                    position: _selectedLocation,
-                    infoWindow: InfoWindow(
-                      title: widget.isArabic ? 'الموقع المحدد' : 'Selected Location',
-                      snippet: _selectedAddress.isNotEmpty ? _selectedAddress : null,
-                    ),
-                    icon: BitmapDescriptor.defaultMarkerWithHue(
-                      BitmapDescriptor.hueRed,
-                    ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'craftgo',
+                    maxNativeZoom: 19,
                   ),
-                },
-                zoomControlsEnabled: true,
-                myLocationButtonEnabled: false,
-                mapType: MapType.normal,
-                compassEnabled: true,
-                tiltGesturesEnabled: false,
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: _osmSelectedLocation,
+                        width: 52,
+                        height: 52,
+                        child: const Icon(
+                          Icons.location_pin,
+                          color: Color(0xFFD4A017),
+                          size: 48,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black38,
+                              blurRadius: 5,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SimpleAttributionWidget(
+                    source: const Text('OpenStreetMap contributors'),
+                    backgroundColor: Colors.white70,
+                  ),
+                ],
               ),
             ),
-            // ── Bottom info ──────────────────────────────────────────────
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
-                color: widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white,
+                color: widget.isDarkMode
+                    ? const Color(0xFF1C2431)
+                    : Colors.white,
                 border: Border(
                   top: BorderSide(
-                    color: widget.isDarkMode ? Colors.white12 : Colors.black12,
+                    color:
+                    widget.isDarkMode ? Colors.white12 : Colors.black12,
                   ),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.touch_app, color: const Color(0xFFD4A017), size: 18),
+                  const Icon(
+                    Icons.touch_app,
+                    color: Color(0xFFD4A017),
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -369,7 +463,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                           ? 'اسحب الخريطة أو اضغط لتحديد موقع دقيق'
                           : 'Drag or tap the map to select a precise location',
                       style: GoogleFonts.cairo(
-                        color: widget.isDarkMode ? Colors.white70 : Colors.black54,
+                        color: widget.isDarkMode
+                            ? Colors.white70
+                            : Colors.black54,
                         fontSize: 12,
                       ),
                     ),

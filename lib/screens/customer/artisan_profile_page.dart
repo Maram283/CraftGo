@@ -59,7 +59,7 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
     super.dispose();
   }
 
-  List<dynamic> _realProducts = [];
+  List<Map<String, dynamic>> _realProducts = [];
   List<dynamic> _realReviews = [];
   List<Map<String, dynamic>> _events = [];
   Map<String, dynamic> _profileData = {};
@@ -100,11 +100,10 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
 
         if (productsRes.statusCode == 200) {
           final decoded = jsonDecode(productsRes.body);
-          if (decoded is Map) {
-            _realProducts = (decoded['products'] as List?) ?? [];
-          } else if (decoded is List) {
-            _realProducts = decoded;
-          }
+          _realProducts = _extractProducts(decoded)
+              .where(_isPublicProduct)
+              .map(_normalizeProduct)
+              .toList();
         }
 
         if (reviewsRes.statusCode == 200) {
@@ -201,6 +200,120 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
       debugPrint('Error fetching artisan data: $e');
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  List<Map<String, dynamic>> _extractProducts(dynamic decoded) {
+    dynamic rawList;
+    if (decoded is List) {
+      rawList = decoded;
+    } else if (decoded is Map) {
+      rawList = decoded['products'] ?? decoded['Products'] ?? decoded['items'];
+      final data = decoded['data'];
+      if (rawList == null && data is List) rawList = data;
+      if (rawList == null && data is Map) {
+        rawList = data['products'] ?? data['Products'] ?? data['items'];
+      }
+    }
+
+    if (rawList is! List) return <Map<String, dynamic>>[];
+    return rawList
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  bool _isPublicProduct(Map<String, dynamic> product) {
+    final value = product['isPublic'] ?? product['public'] ?? product['is_public'];
+    if (value == null) return true;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final normalized = value.toString().trim().toLowerCase();
+    return normalized == 'true' || normalized == '1' || normalized == 'public';
+  }
+
+  String _firstText(Iterable<dynamic> values, [String fallback = '']) {
+    for (final value in values) {
+      final text = value?.toString().trim() ?? '';
+      if (text.isNotEmpty && text.toLowerCase() != 'null') return text;
+    }
+    return fallback;
+  }
+
+  String _productImageUrl(Map<String, dynamic> product) {
+    final direct = _firstText([
+      product['imageUrl'],
+      product['imageURL'],
+      product['image'],
+      product['productImage'],
+      product['thumbnailUrl'],
+      product['thumbnail'],
+    ]);
+    if (direct.isNotEmpty) return direct;
+
+    final images = product['images'] ?? product['Images'];
+    if (images is List && images.isNotEmpty) {
+      final first = images.first;
+      if (first is Map) {
+        return _firstText([
+          first['url'],
+          first['imageUrl'],
+          first['secure_url'],
+          first['path'],
+        ]);
+      }
+      return _firstText([first]);
+    }
+    return '';
+  }
+
+  Map<String, dynamic> _normalizeProduct(Map<String, dynamic> raw) {
+    final titleAr = _firstText([
+      raw['titleAr'],
+      raw['nameAr'],
+      raw['title'],
+      raw['name'],
+      raw['productName'],
+    ], t('منتج يدوي', 'Handmade Product'));
+    final titleEn = _firstText([
+      raw['titleEn'],
+      raw['nameEn'],
+      raw['title'],
+      raw['name'],
+      raw['productName'],
+      titleAr,
+    ], 'Handmade Product');
+    final imageUrl = _productImageUrl(raw);
+    final price = double.tryParse(
+      (raw['price'] ?? raw['productPrice'] ?? raw['amount'] ?? 0)
+          .toString(),
+    ) ??
+        0.0;
+
+    // Keep every original backend field and add the aliases used by the
+    // profile card and ProductDetailsPage.
+    return <String, dynamic>{
+      ...raw,
+      'titleAr': titleAr,
+      'titleEn': titleEn,
+      'title': _firstText([raw['title'], titleEn]),
+      'nameAr': titleAr,
+      'nameEn': titleEn,
+      'name': _firstText([raw['name'], titleEn]),
+      'imageUrl': imageUrl,
+      'image': _firstText([raw['image'], imageUrl]),
+      'price': price,
+      'isPublic': true,
+      // ProductDetailsPage needs the real owner information. The
+      // craftsman-products endpoint does not always repeat it per product,
+      // so pass the profile that is already loaded on this page.
+      'artisan': raw['artisan'] ??
+          raw['Artisan'] ??
+          raw['craftsman'] ??
+          raw['Craftsman'] ??
+          raw['User'] ??
+          raw['user'] ??
+          _profileData,
+    };
   }
 
   void _toggleFollow() async {
@@ -525,6 +638,23 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
     final completedOrders =
         stats['completedOrders'] ?? a['completedOrders'] ?? a['jobs'] ?? 0;
     final followersCount = a['followersCount'] ?? 0;
+    final avatarUrl = _firstText([
+      a['profileImage'],
+      a['profileImageUrl'],
+      a['avatarUrl'],
+      a['avatar'],
+      a['imageUrl'],
+      a['image'],
+    ]);
+    final avatarIsNetwork = avatarUrl.startsWith('http://') ||
+        avatarUrl.startsWith('https://') ||
+        avatarUrl.startsWith('data:') ||
+        avatarUrl.startsWith('blob:');
+    final ImageProvider<Object>? avatarProvider = avatarUrl.isEmpty
+        ? null
+        : avatarIsNetwork
+        ? NetworkImage(avatarUrl) as ImageProvider<Object>
+        : AssetImage(avatarUrl) as ImageProvider<Object>;
 
     // Get list of event dates for the calendar dots.
     final eventDates = _events.map((e) => e["date"] as DateTime).toList();
@@ -712,12 +842,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                           child: CircleAvatar(
                             radius: 42,
                             backgroundColor: _gold.withValues(alpha: 0.2),
-                            backgroundImage: (a["image"] != null &&
-                                (a["image"] as String).isNotEmpty)
-                                ? AssetImage(a["image"] as String)
-                                : null,
-                            child: (a["image"] == null ||
-                                (a["image"] as String).isEmpty)
+                            backgroundImage: avatarProvider,
+                            child: avatarUrl.isEmpty
                                 ? Text(
                               name.isNotEmpty ? name[0] : '?',
                               style: TextStyle(
@@ -1092,7 +1218,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                           separatorBuilder: (_, __) => const SizedBox(width: 12),
                           itemBuilder: (_, i) {
                             final item = _realProducts[i];
-                            return GestureDetector(
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(16),
                               onTap: () {
                                 Navigator.push(
                                   context,
@@ -1107,10 +1234,10 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                                 );
                               },
                               child: _ProductCard(
-                                nameAr: item["name"] ?? item["nameAr"] ?? "Product",
-                                nameEn: item["nameEn"] ?? item["name"] ?? "Product",
+                                nameAr: item['titleAr'].toString(),
+                                nameEn: item['titleEn'].toString(),
                                 price: double.tryParse(item["price"]?.toString() ?? '0') ?? 0.0,
-                                icon: Icons.shopping_bag_outlined,
+                                imageUrl: item['imageUrl']?.toString() ?? '',
                                 isArabic: isArabic,
                                 isDarkMode: isDarkMode,
                                 accent: _gold,
@@ -1808,16 +1935,16 @@ class _OfferType extends StatelessWidget {
 
 class _ProductCard extends StatelessWidget {
   final String nameAr, nameEn;
+  final String imageUrl;
   final double price;
-  final IconData icon;
   final bool isArabic, isDarkMode;
   final Color accent, surface, border, text, dim;
 
   const _ProductCard({
     required this.nameAr,
     required this.nameEn,
+    required this.imageUrl,
     required this.price,
-    required this.icon,
     required this.isArabic,
     required this.isDarkMode,
     required this.accent,
@@ -1839,15 +1966,32 @@ class _ProductCard extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.10),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+              child: imageUrl.isEmpty
+                  ? _ProductImageFallback(accent: accent)
+                  : Image.network(
+                imageUrl,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+                  return Container(
+                    color: accent.withValues(alpha: 0.08),
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (_, __, ___) =>
+                    _ProductImageFallback(accent: accent),
               ),
-              child: Icon(icon, size: 36, color: accent.withValues(alpha: 0.6)),
             ),
           ),
           Padding(
@@ -1878,6 +2022,25 @@ class _ProductCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProductImageFallback extends StatelessWidget {
+  final Color accent;
+  const _ProductImageFallback({required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: accent.withValues(alpha: 0.10),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.shopping_bag_outlined,
+        size: 36,
+        color: accent.withValues(alpha: 0.6),
       ),
     );
   }

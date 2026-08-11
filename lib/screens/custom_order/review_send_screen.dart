@@ -42,28 +42,59 @@ class _ReviewSendScreenState extends State<ReviewSendScreen> {
   Color get gold => const Color(0xFFD4A017);
 
   void _sendRequest() async {
+    if (_isSubmitting) return;
+
     setState(() => _isSubmitting = true);
 
-    final prov = context.read<CustomOrderProvider>();
-    await prov.submitRequest(
-      template: widget.template,
-      filledFields: widget.filledFields,
-      customerId: 'customer-demo', // TODO: Replace with actual user ID
-      customerName: 'أحمد محمد', // TODO: Replace with actual user name
-    );
+    try {
+      final prov = context.read<CustomOrderProvider>();
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      await prov.submitRequest(
+        template: widget.template,
+        filledFields: widget.filledFields,
+        customerId: '',
+        customerName: '',
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(t('✅ تم إرسال طلبك بنجاح!', '✅ Your request was sent successfully!')),
-        backgroundColor: Colors.green,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      if (!mounted) return;
 
-    Navigator.popUntil(context, (route) => route.isFirst);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              '✅ تم إرسال طلبك بنجاح!',
+              '✅ Your request was sent successfully!',
+            ),
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.popUntil(context, (route) => route.isFirst);
+    } catch (e) {
+      debugPrint('❌ SEND CUSTOM REQUEST ERROR: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'فشل إرسال الطلب: $e',
+              'Failed to send request: $e',
+            ),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override

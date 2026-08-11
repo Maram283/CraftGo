@@ -10,7 +10,7 @@ import 'custom_order_provider.dart';
 import 'custom_order_template.dart';
 import 'custom_order_form_screen.dart';
 
-class BrowseTemplatesScreen extends StatelessWidget {
+class BrowseTemplatesScreen extends StatefulWidget {
   final bool isArabic;
   final bool isDarkMode;
   final String? artisanId;
@@ -24,59 +24,136 @@ class BrowseTemplatesScreen extends StatelessWidget {
     this.artisanName,
   });
 
-  String t(String ar, String en) => isArabic ? ar : en;
+  @override
+  State<BrowseTemplatesScreen> createState() =>
+      _BrowseTemplatesScreenState();
+}
 
-  Color get bg => isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
-  Color get surf => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-  Color get text => isDarkMode ? Colors.white : Colors.black87;
-  Color get sub => isDarkMode ? Colors.white60 : Colors.black54;
-  Color get bord => isDarkMode ? Colors.white12 : Colors.black12;
+class _BrowseTemplatesScreenState extends State<BrowseTemplatesScreen> {
+  String t(String ar, String en) => widget.isArabic ? ar : en;
+
+  Color get bg =>
+      widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+
+  Color get surf =>
+      widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+
+  Color get text =>
+      widget.isDarkMode ? Colors.white : Colors.black87;
+
+  Color get sub =>
+      widget.isDarkMode ? Colors.white60 : Colors.black54;
+
   Color get gold => const Color(0xFFD4A017);
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final id = widget.artisanId;
+
+      if (id != null && id.trim().isNotEmpty) {
+        context
+            .read<CustomOrderProvider>()
+            .loadTemplatesForArtisan(id);
+      }
+    });
+  }
+
+  Future<void> _reload() async {
+    final id = widget.artisanId;
+
+    if (id != null && id.trim().isNotEmpty) {
+      await context
+          .read<CustomOrderProvider>()
+          .loadTemplatesForArtisan(id);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<CustomOrderProvider>();
-    final templates = artisanId != null
-        ? prov.templatesFor(artisanId!)
+
+    final templates = widget.artisanId != null
+        ? prov.templatesFor(widget.artisanId!)
         : prov.templates;
 
     return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection:
+      widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
         appBar: AppBar(
           backgroundColor: bg,
           elevation: 0,
           leading: IconButton(
-            icon: Icon(isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios, color: text),
+            icon: Icon(
+              widget.isArabic
+                  ? Icons.arrow_forward_ios
+                  : Icons.arrow_back_ios,
+              color: text,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            artisanName != null
-                ? t('قوالب $artisanName', '$artisanName\'s Templates')
-                : t('الطلبات المخصصة', 'Custom Order Templates'),
-            style: GoogleFonts.arefRuqaa(color: text, fontWeight: FontWeight.bold, fontSize: 18),
+            widget.artisanName != null
+                ? t(
+              'قوالب ${widget.artisanName}',
+              "${widget.artisanName}'s Templates",
+            )
+                : t(
+              'الطلبات المخصصة',
+              'Custom Order Templates',
+            ),
+            style: GoogleFonts.arefRuqaa(
+              color: text,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
           ),
         ),
         body: prov.isLoading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4A017)))
-            : templates.isEmpty
-            ? _emptyState(context)
-            : ListView.builder(
-          padding: const EdgeInsets.all(20),
-          physics: const BouncingScrollPhysics(),
-          itemCount: templates.length,
-          itemBuilder: (_, i) => _TemplateCard(
-            template: templates[i],
-            isArabic: isArabic,
-            isDarkMode: isDarkMode,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CustomOrderFormScreen(
-                  isArabic: isArabic,
-                  isDarkMode: isDarkMode,
-                  template: templates[i],
+            ? const Center(
+          child: CircularProgressIndicator(
+            color: Color(0xFFD4A017),
+          ),
+        )
+            : RefreshIndicator(
+          onRefresh: _reload,
+          color: gold,
+          child: templates.isEmpty
+              ? ListView(
+            physics:
+            const AlwaysScrollableScrollPhysics(),
+            children: [
+              SizedBox(
+                height:
+                MediaQuery.of(context).size.height * 0.68,
+                child: _emptyState(),
+              ),
+            ],
+          )
+              : ListView.builder(
+            padding: const EdgeInsets.all(20),
+            physics:
+            const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            itemCount: templates.length,
+            itemBuilder: (_, i) => _TemplateCard(
+              template: templates[i],
+              isArabic: widget.isArabic,
+              isDarkMode: widget.isDarkMode,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      CustomOrderFormScreen(
+                        isArabic: widget.isArabic,
+                        isDarkMode: widget.isDarkMode,
+                        template: templates[i],
+                      ),
                 ),
               ),
             ),
@@ -86,20 +163,36 @@ class BrowseTemplatesScreen extends StatelessWidget {
     );
   }
 
-  Widget _emptyState(BuildContext context) => Center(
+  Widget _emptyState() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.palette_outlined, size: 64, color: sub),
+        Icon(
+          Icons.palette_outlined,
+          size: 64,
+          color: sub,
+        ),
         const SizedBox(height: 16),
         Text(
-          t('لا توجد قوالب متاحة', 'No templates available'),
-          style: TextStyle(color: sub, fontSize: 16),
+          t(
+            'لا توجد قوالب متاحة',
+            'No templates available',
+          ),
+          style: TextStyle(
+            color: sub,
+            fontSize: 16,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          t('لم ينشئ هذا الحرفي أي قوالب بعد', 'This artisan hasn\'t created any templates yet'),
-          style: TextStyle(color: sub, fontSize: 13),
+          t(
+            'لم ينشئ هذا الحرفي أي قوالب بعد',
+            "This artisan hasn't created any templates yet",
+          ),
+          style: TextStyle(
+            color: sub,
+            fontSize: 13,
+          ),
         ),
       ],
     ),

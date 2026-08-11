@@ -79,6 +79,13 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   bool _isLoadingProfile = true;
   String? _profileError;
 
+  Map<String, dynamic>? _aiInsights;
+  bool _isLoadingAiInsights = true;
+  String? _aiInsightsError;
+
+  double _releasedHireEarnings = 0;
+  int _completedHireOrders = 0;
+
   Map<String, dynamic> get _stats {
     final raw = _profile?['stats'];
     return raw is Map
@@ -87,7 +94,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   }
 
   double get _earnings =>
-      double.tryParse((_stats['earnings'] ?? 0).toString()) ?? 0;
+      (double.tryParse((_stats['earnings'] ?? 0).toString()) ?? 0) +
+          _releasedHireEarnings;
 
   double? get _rating {
     final raw = _stats['rating'];
@@ -96,7 +104,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   }
 
   int get _completedOrders =>
-      int.tryParse((_stats['completedOrders'] ?? 0).toString()) ?? 0;
+      (int.tryParse((_stats['completedOrders'] ?? 0).toString()) ?? 0) +
+          _completedHireOrders;
 
   int get _views =>
       int.tryParse((_stats['views'] ?? 0).toString()) ?? 0;
@@ -323,6 +332,106 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
         };
         _isLoadingProfile = false;
         _profileError = error.toString();
+      });
+    }
+  }
+
+  Future<void> _fetchHireEarnings() async {
+    if (widget.craftsmanId.trim().isEmpty) return;
+
+    try {
+      final response = await ApiService.get(
+        '/payments/artisan/${widget.craftsmanId}/earnings',
+      );
+      if (response.statusCode != 200) return;
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) return;
+
+      final available =
+          double.tryParse((decoded['available'] ?? 0).toString()) ?? 0;
+      final rawTransactions = decoded['transactions'];
+      final completedCount = rawTransactions is List
+          ? rawTransactions.where((item) {
+        return item is Map && item['escrowStatus'] == 'released';
+      }).length
+          : 0;
+
+      if (!mounted) return;
+      setState(() {
+        _releasedHireEarnings = available;
+        _completedHireOrders = completedCount;
+      });
+    } catch (error) {
+      debugPrint('Hire earnings error: $error');
+    }
+  }
+
+  Future<void> _loadUnifiedDashboardData() async {
+    await Future.wait([
+      _fetchCraftsmanProfile(),
+      _fetchHireEarnings(),
+    ]);
+
+    if (!mounted) return;
+    await _fetchAiInsights();
+  }
+
+  Future<void> _fetchAiInsights() async {
+    if (widget.craftsmanId.trim().isEmpty || widget.isPending) {
+      if (!mounted) return;
+      setState(() {
+        _aiInsights = null;
+        _isLoadingAiInsights = false;
+        _aiInsightsError = null;
+      });
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingAiInsights = true;
+        _aiInsightsError = null;
+      });
+    }
+
+    try {
+      final response = await ApiService.post(
+        '/ai/artisan-dashboard-insights',
+        body: {
+          'language': isArabic ? 'ar' : 'en',
+          'metrics': {
+            'earnings': _earnings,
+            'completedOrders': _completedOrders,
+            'views': _views,
+            'rating': _rating,
+            'hireEarnings': _releasedHireEarnings,
+            'hireCompletedOrders': _completedHireOrders,
+          },
+        },
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception('AI insights request failed: ${response.statusCode}');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        throw const FormatException('Invalid AI insights response');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _aiInsights = Map<String, dynamic>.from(decoded);
+        _isLoadingAiInsights = false;
+        _aiInsightsError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _aiInsights = null;
+        _isLoadingAiInsights = false;
+        _aiInsightsError = error.toString();
       });
     }
   }
@@ -1388,7 +1497,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
       parent: _fadeController,
       curve: Curves.easeOut,
     );
-    _fetchCraftsmanProfile();
+    _loadUnifiedDashboardData();
     _fetchDashboardExhibitions();
     _fetchDashboardStories();
   }
@@ -1678,98 +1787,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                   const SizedBox(height: 24),
 
                   // ── AI Insights ──────────────────────────────────────
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: surfaceColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.3),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.auto_awesome,
-                                color: accent,
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                t(
-                                  'رؤى الذكاء الاصطناعي',
-                                  'AI Insights',
-                                ),
-                                style: GoogleFonts.cairo(
-                                  color: primaryTextColor,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
-                        Icon(
-                          Icons.insights_outlined,
-                          color: secondaryTextColor.withValues(alpha: 0.65),
-                          size: 42,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          t(
-                            'لا توجد بيانات كافية للتحليل بعد',
-                            'Not enough data for analysis yet',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.cairo(
-                            color: primaryTextColor,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          t(
-                            'ستظهر الرؤى هنا بعد إضافة منتجات وبدء استقبال المشاهدات والطلبات والتقييمات الحقيقية.',
-                            'Insights will appear here after you add products and begin receiving real views, orders, and ratings.',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.cairo(
-                            color: secondaryTextColor,
-                            fontSize: 12.5,
-                            height: 1.55,
-                          ),
-                        ),
-                        if (_profileError != null) ...[
-                          const SizedBox(height: 12),
-                          TextButton.icon(
-                            onPressed: _fetchCraftsmanProfile,
-                            icon: Icon(Icons.refresh_rounded, color: accent),
-                            label: Text(
-                              t('إعادة المحاولة', 'Retry'),
-                              style: GoogleFonts.cairo(
-                                color: accent,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  _buildAiInsightsCard(),
                   const SizedBox(height: 24),
 
                   // ── Stories ─────────────────────────────────────────
@@ -1793,6 +1811,301 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildAiInsightsCard() {
+    final data = _aiInsights;
+    final summary = (data?['summary'] ?? '').toString().trim();
+    final label = (data?['performanceLabel'] ?? '').toString().trim();
+
+    final highlights = data?['highlights'] is List
+        ? List<dynamic>.from(data!['highlights'])
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .take(3)
+        .toList()
+        : <String>[];
+
+    final recommendations = data?['recommendations'] is List
+        ? List<dynamic>.from(data!['recommendations'])
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .take(3)
+        .toList()
+        : <String>[];
+
+    final metrics = data?['metrics'] is Map
+        ? Map<String, dynamic>.from(data!['metrics'])
+        : <String, dynamic>{};
+
+    final source = (data?['source'] ?? '').toString();
+    final isGroq = source == 'groq';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: accent.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.auto_awesome, color: accent, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  t('رؤى الذكاء الاصطناعي', 'AI Insights'),
+                  style: GoogleFonts.cairo(
+                    color: primaryTextColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (!_isLoadingAiInsights && data != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: (isGroq ? Colors.green : accent)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    isGroq ? 'Groq AI' : t('بيانات حقيقية', 'Real Data'),
+                    style: GoogleFonts.cairo(
+                      color: isGroq ? Colors.green : accent,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (_isLoadingAiInsights)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 22),
+                child: CircularProgressIndicator(color: accent, strokeWidth: 2.5),
+              ),
+            )
+          else if (_aiInsightsError != null)
+            Column(
+              children: [
+                Center(
+                  child: Icon(
+                    Icons.cloud_off_outlined,
+                    color: secondaryTextColor,
+                    size: 38,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: Text(
+                    t(
+                      'تعذر تحميل التحليل حالياً',
+                      'Could not load AI insights right now',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      color: primaryTextColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _fetchAiInsights,
+                    icon: Icon(Icons.refresh_rounded, color: accent),
+                    label: Text(
+                      t('إعادة المحاولة', 'Retry'),
+                      style: GoogleFonts.cairo(
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else if (data == null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(
+                    t(
+                      'ستظهر الرؤى بعد تفعيل الحساب وبدء استقبال بيانات حقيقية.',
+                      'Insights will appear after the account is active and real data is collected.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      color: secondaryTextColor,
+                      fontSize: 12.5,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+                if (label.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: accent.withValues(alpha: 0.25)),
+                    ),
+                    child: Text(
+                      label,
+                      style: GoogleFonts.cairo(
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                if (summary.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    summary,
+                    style: GoogleFonts.cairo(
+                      color: primaryTextColor,
+                      fontSize: 13,
+                      height: 1.6,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (metrics.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildMetricTile(
+                          t('المشاهدات', 'Views'),
+                          _viewsText,
+                          accent,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildMetricTile(
+                          t('الطلبات', 'Completed'),
+                          _completedText,
+                          Colors.green,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildMetricTile(
+                          t('الأرباح', 'Earnings'),
+                          _earningsText,
+                          Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (highlights.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    t('أبرز النتائج', 'Highlights'),
+                    style: GoogleFonts.cairo(
+                      color: primaryTextColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...highlights.map(
+                        (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.auto_graph_rounded, color: accent, size: 17),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: GoogleFonts.cairo(
+                                color: secondaryTextColor,
+                                fontSize: 12,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (recommendations.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    t('اقتراحات لتحسين الأداء', 'Recommended Actions'),
+                    style: GoogleFonts.cairo(
+                      color: primaryTextColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...recommendations.map(
+                        (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.lightbulb_outline_rounded,
+                            color: accent,
+                            size: 17,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: GoogleFonts.cairo(
+                                color: secondaryTextColor,
+                                fontSize: 12,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Align(
+                  alignment: isArabic ? Alignment.centerLeft : Alignment.centerRight,
+                  child: IconButton(
+                    tooltip: t('تحديث التحليل', 'Refresh insights'),
+                    onPressed: _fetchAiInsights,
+                    icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
+                  ),
+                ),
+              ],
+        ],
       ),
     );
   }

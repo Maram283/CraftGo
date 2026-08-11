@@ -47,6 +47,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool _isLoadingVerifications = true;
   String? _verificationError;
   final Set<String> _processingProfiles = <String>{};
+  List<Map<String, dynamic>> _paymentTransactions = [];
+  Map<String, dynamic> _paymentTotals = {
+    'gross': 0,
+    'admin': 0,
+    'artisan': 0,
+    'held': 0,
+  };
+  bool _isLoadingPayments = true;
+  String? _paymentsError;
 
   @override
   void initState() {
@@ -63,7 +72,64 @@ class _AdminDashboardState extends State<AdminDashboard> {
     ];
 
     _loadPendingArtisans();
+    _loadPaymentOverview();
   }
+
+  Future<void> _loadPaymentOverview() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingPayments = true;
+        _paymentsError = null;
+      });
+    }
+
+    try {
+      final response = await ApiService.get('/payments/admin/transactions');
+      final decoded = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : <String, dynamic>{};
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 && decoded is Map) {
+        final rawTransactions = decoded['transactions'];
+        final rawTotals = decoded['totals'];
+        setState(() {
+          _paymentTransactions = rawTransactions is List
+              ? rawTransactions
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+              : <Map<String, dynamic>>[];
+          _paymentTotals = rawTotals is Map
+              ? Map<String, dynamic>.from(rawTotals)
+              : <String, dynamic>{};
+        });
+      } else {
+        setState(() {
+          _paymentsError = widget.isArabic
+              ? 'تعذر تحميل المعاملات المالية.'
+              : 'Could not load payment transactions.';
+        });
+      }
+    } catch (error) {
+      debugPrint('Admin payments error: $error');
+      if (!mounted) return;
+      setState(() {
+        _paymentsError = widget.isArabic
+            ? 'تعذر الاتصال بالخادم.'
+            : 'Could not connect to the payment service.';
+      });
+    } finally {
+      if (mounted) setState(() => _isLoadingPayments = false);
+    }
+  }
+
+  double _amount(dynamic value) =>
+      double.tryParse(value?.toString() ?? '') ?? 0;
+
+  String _money(dynamic value) =>
+      '${_amount(value).toStringAsFixed(2)} JOD';
 
   Future<void> _loadPendingArtisans() async {
     if (mounted) {
@@ -270,12 +336,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 children: [
                   _buildStatCard(
                     title: widget.isArabic ? "ودائع الضمان" : "Escrow Deposits",
-                    value: "14,350 JOD",
+                    value: _isLoadingPayments
+                        ? '...'
+                        : _money(_paymentTotals['held']),
                     icon: Icons.lock_clock_outlined,
                   ),
                   _buildStatCard(
                     title: widget.isArabic ? "عمولة النظام" : "Platform Income",
-                    value: "1,435 JOD",
+                    value: _isLoadingPayments
+                        ? '...'
+                        : _money(_paymentTotals['admin']),
                     icon: Icons.account_balance_outlined,
                   ),
                   _buildStatCard(
@@ -290,6 +360,57 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ),
                 ],
               ),
+              const SizedBox(height: 35),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.isArabic
+                          ? 'أحدث معاملات الضمان'
+                          : 'Recent Escrow Transactions',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.arefRuqaa(
+                        color: primaryTextColor,
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: _loadPaymentOverview,
+                    icon: const Icon(
+                      Icons.refresh,
+                      color: Color(0xFFD4A017),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 15),
+              if (_isLoadingPayments)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(
+                      color: Color(0xFFD4A017),
+                    ),
+                  ),
+                )
+              else if (_paymentsError != null)
+                _buildPaymentsMessage(_paymentsError!, isError: true)
+              else if (_paymentTransactions.isEmpty)
+                  _buildPaymentsMessage(
+                    widget.isArabic
+                        ? 'لا توجد معاملات مالية حتى الآن.'
+                        : 'No payment transactions yet.',
+                  )
+                else
+                  ..._paymentTransactions
+                      .take(5)
+                      .map(_buildPaymentTransactionCard),
               const SizedBox(height: 35),
 
               // Section 1: Verification Requests
@@ -437,6 +558,146 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentsMessage(String message, {bool isError = false}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: (isError ? Colors.redAccent : const Color(0xFFD4A017))
+            .withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: (isError ? Colors.redAccent : cardBorderColor)
+              .withValues(alpha: 0.45),
+        ),
+      ),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: primaryTextColor),
+      ),
+    );
+  }
+
+  Widget _buildPaymentTransactionCard(Map<String, dynamic> transaction) {
+    final customer = transaction['customer'] is Map
+        ? Map<String, dynamic>.from(transaction['customer'])
+        : <String, dynamic>{};
+    final artisan = transaction['artisan'] is Map
+        ? Map<String, dynamic>.from(transaction['artisan'])
+        : <String, dynamic>{};
+    final escrowStatus = (transaction['escrowStatus'] ?? 'unpaid').toString();
+    final released = escrowStatus == 'released';
+    final held = escrowStatus == 'held';
+    final statusColor = released
+        ? Colors.green
+        : held
+        ? const Color(0xFFD4A017)
+        : Colors.grey;
+    final statusLabel = released
+        ? (widget.isArabic ? 'تم التحرير' : 'Released')
+        : held
+        ? (widget.isArabic ? 'محجوز' : 'Held')
+        : escrowStatus;
+    final id = (transaction['hireRequestId'] ?? '').toString();
+    final shortId = id.length > 8 ? id.substring(0, 8).toUpperCase() : id;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: widget.isDarkMode
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.black.withValues(alpha: 0.02),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cardBorderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: Color(0xFFD4A017),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Hire #$shortId',
+                  style: TextStyle(
+                    color: primaryTextColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${customer['name'] ?? '—'}  →  ${artisan['name'] ?? '—'}',
+            style: TextStyle(color: secondaryTextColor, fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          const Divider(color: Colors.white12),
+          const SizedBox(height: 8),
+          _paymentRow(
+            widget.isArabic ? 'إجمالي الطلب' : 'Order total',
+            _money(transaction['grossAmount']),
+          ),
+          _paymentRow(
+            widget.isArabic ? 'حصة الحرفي' : 'Artisan share',
+            _money(transaction['artisanAmount']),
+          ),
+          _paymentRow(
+            widget.isArabic ? 'عمولة CraftGo' : 'CraftGo commission',
+            _money(transaction['adminCommission']),
+            highlight: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _paymentRow(String label, String value, {bool highlight = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: secondaryTextColor, fontSize: 12)),
+          Text(
+            value,
+            style: TextStyle(
+              color: highlight ? const Color(0xFFD4A017) : primaryTextColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+        ],
       ),
     );
   }
