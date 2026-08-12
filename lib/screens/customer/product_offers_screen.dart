@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/products_service.dart';
+import '../../services/api_service.dart';
 
 class ProductOffersScreen extends StatefulWidget {
   final bool isArabic;
@@ -23,6 +27,11 @@ class _ProductOffersScreenState extends State<ProductOffersScreen> {
   String? _error;
   List<Map<String, dynamic>> _offers = [];
 
+  Timer? _paymentPollTimer;
+  String? _pendingSessionId;
+  bool _checkingPayment = false;
+  int _paymentPollAttempts = 0;
+
   Color get bg => widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
   Color get surface => widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
   Color get text => widget.isDarkMode ? Colors.white : Colors.black87;
@@ -34,6 +43,71 @@ class _ProductOffersScreenState extends State<ProductOffersScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _paymentPollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startPaymentStatusPolling(String sessionId) {
+    _paymentPollTimer?.cancel();
+    _pendingSessionId = sessionId;
+    _paymentPollAttempts = 0;
+
+    // Check immediately, then keep checking while Stripe is open.
+    _checkPaymentStatus();
+
+    _paymentPollTimer = Timer.periodic(
+      const Duration(seconds: 2),
+          (_) => _checkPaymentStatus(),
+    );
+  }
+
+  Future<void> _checkPaymentStatus() async {
+    final sessionId = _pendingSessionId;
+    if (sessionId == null || _checkingPayment) return;
+
+    // Stop after about 4 minutes. Manual refresh will still work afterwards.
+    _paymentPollAttempts++;
+    if (_paymentPollAttempts > 120) {
+      _paymentPollTimer?.cancel();
+      _paymentPollTimer = null;
+      return;
+    }
+
+    _checkingPayment = true;
+    try {
+      final response =
+      await ApiService.get('/payments/products/status/$sessionId');
+
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final body = jsonDecode(response.body);
+
+        if (body is Map && body['paid'] == true) {
+          _paymentPollTimer?.cancel();
+          _paymentPollTimer = null;
+          _pendingSessionId = null;
+
+          await _load();
+
+          if (mounted) {
+            _message(
+              t(
+                'تم الدفع بنجاح والمبلغ محفوظ في الضمان ✅',
+                'Payment successful — money is held in Escrow ✅',
+              ),
+            );
+          }
+        }
+      }
+    } catch (_) {
+      // Stripe may still be open or the backend may still be processing.
+      // Keep polling silently.
+    } finally {
+      _checkingPayment = false;
+    }
   }
 
   Future<void> _load() async {
@@ -99,15 +173,40 @@ class _ProductOffersScreenState extends State<ProductOffersScreen> {
         deliveryAddress: address,
       );
       final order = Map<String, dynamic>.from(created['order'] as Map);
-      final checkout = await ProductsService.startProductCheckout([order['id'].toString()]);
+      final checkout =
+      await ProductsService.startProductCheckout([order['id'].toString()]);
+
+      final checkoutUrl = checkout['checkoutUrl']?.toString() ?? '';
+      final sessionId = checkout['sessionId']?.toString() ?? '';
+
+      if (checkoutUrl.isEmpty || sessionId.isEmpty) {
+        throw Exception('Invalid Stripe Checkout response');
+      }
+
+      // Start watching this Stripe session before opening the new tab.
+      // Once Stripe redirects to our success endpoint, the backend marks
+      // the order as paid and changes the offer status to "paid".
+      _startPaymentStatusPolling(sessionId);
+
       final opened = await launchUrl(
-        Uri.parse(checkout['checkoutUrl'].toString()),
+        Uri.parse(checkoutUrl),
         mode: LaunchMode.externalApplication,
         webOnlyWindowName: '_blank',
       );
-      if (!opened) throw Exception('Could not open Stripe Checkout');
-      _message(t('تم فتح صفحة الدفع التجريبية', 'Stripe Test Checkout opened'));
-      await _load();
+
+      if (!opened) {
+        _paymentPollTimer?.cancel();
+        _paymentPollTimer = null;
+        _pendingSessionId = null;
+        throw Exception('Could not open Stripe Checkout');
+      }
+
+      _message(
+        t(
+          'أكملي الدفع في Stripe ثم ارجعي إلى CraftGo',
+          'Complete payment in Stripe, then return to CraftGo',
+        ),
+      );
     } catch (e) {
       _message(e.toString(), error: true);
     }

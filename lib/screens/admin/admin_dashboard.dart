@@ -54,6 +54,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
     'artisan': 0,
     'held': 0,
   };
+  Map<String, dynamic> _userCounts = {
+    'craftsmen': 0,
+    'activeClients': 0,
+  };
   bool _isLoadingPayments = true;
   String? _paymentsError;
 
@@ -94,6 +98,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (response.statusCode == 200 && decoded is Map) {
         final rawTransactions = decoded['transactions'];
         final rawTotals = decoded['totals'];
+        final rawUserCounts = decoded['userCounts'];
         setState(() {
           _paymentTransactions = rawTransactions is List
               ? rawTransactions
@@ -104,6 +109,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
           _paymentTotals = rawTotals is Map
               ? Map<String, dynamic>.from(rawTotals)
               : <String, dynamic>{};
+          _userCounts = rawUserCounts is Map
+              ? Map<String, dynamic>.from(rawUserCounts)
+              : <String, dynamic>{'craftsmen': 0, 'activeClients': 0};
         });
       } else {
         setState(() {
@@ -350,12 +358,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ),
                   _buildStatCard(
                     title: widget.isArabic ? "حسابات الحرفيين" : "Craftsmen count",
-                    value: "124",
+                    value: _isLoadingPayments
+                        ? '...'
+                        : '${_userCounts['craftsmen'] ?? 0}',
                     icon: Icons.engineering_outlined,
                   ),
                   _buildStatCard(
                     title: widget.isArabic ? "الزبائن النشطين" : "Active Clients",
-                    value: "830",
+                    value: _isLoadingPayments
+                        ? '...'
+                        : '${_userCounts['activeClients'] ?? 0}',
                     icon: Icons.people_outline,
                   ),
                 ],
@@ -603,8 +615,25 @@ class _AdminDashboardState extends State<AdminDashboard> {
         : held
         ? (widget.isArabic ? 'محجوز' : 'Held')
         : escrowStatus;
-    final id = (transaction['hireRequestId'] ?? '').toString();
+    final isReadyMade = transaction['transactionType'] == 'ready_made';
+    final id = (isReadyMade
+        ? transaction['orderId']
+        : transaction['hireRequestId'] ?? transaction['id'])
+        .toString();
     final shortId = id.length > 8 ? id.substring(0, 8).toUpperCase() : id;
+    final product = transaction['product'] is Map
+        ? Map<String, dynamic>.from(transaction['product'])
+        : <String, dynamic>{};
+    final productName = (product['titleEn'] ?? product['titleAr'] ?? 'Ready-Made Product').toString();
+    final transactionTitle = isReadyMade
+        ? '${widget.isArabic ? 'منتج' : 'Product'} #$shortId'
+        : '${widget.isArabic ? 'عمل موقعي' : 'Hire'} #$shortId';
+    final paymentStatus = (transaction['paymentStatus'] ?? 'created').toString();
+    final commissionRate = transaction['adminCommissionRate'] ?? 10;
+    final createdAt = (transaction['createdAt'] ?? '').toString();
+    final stripeReference = (transaction['stripePaymentIntentId'] ??
+        transaction['stripeCheckoutSessionId'] ?? '')
+        .toString();
 
     return Container(
       width: double.infinity,
@@ -629,7 +658,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Hire #$shortId',
+                  transactionTitle,
                   style: TextStyle(
                     color: primaryTextColor,
                     fontWeight: FontWeight.bold,
@@ -661,6 +690,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
             '${customer['name'] ?? '—'}  →  ${artisan['name'] ?? '—'}',
             style: TextStyle(color: secondaryTextColor, fontSize: 13),
           ),
+          if (isReadyMade) ...[
+            const SizedBox(height: 6),
+            Text(
+              productName,
+              style: const TextStyle(
+                color: Color(0xFFD4A017),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           const Divider(color: Colors.white12),
           const SizedBox(height: 8),
@@ -673,10 +713,28 @@ class _AdminDashboardState extends State<AdminDashboard> {
             _money(transaction['artisanAmount']),
           ),
           _paymentRow(
-            widget.isArabic ? 'عمولة CraftGo' : 'CraftGo commission',
+            '${widget.isArabic ? 'عمولة CraftGo' : 'CraftGo commission'} ($commissionRate%)',
             _money(transaction['adminCommission']),
             highlight: true,
           ),
+          const SizedBox(height: 8),
+          const Divider(color: Colors.white12),
+          _paymentRow(
+            widget.isArabic ? 'حالة الدفع' : 'Payment status',
+            paymentStatus,
+          ),
+          if (createdAt.isNotEmpty)
+            _paymentRow(
+              widget.isArabic ? 'تاريخ المعاملة' : 'Transaction date',
+              createdAt.length >= 10 ? createdAt.substring(0, 10) : createdAt,
+            ),
+          if (stripeReference.isNotEmpty)
+            _paymentRow(
+              widget.isArabic ? 'مرجع Stripe' : 'Stripe reference',
+              stripeReference.length > 14
+                  ? '${stripeReference.substring(0, 14)}…'
+                  : stripeReference,
+            ),
         ],
       ),
     );

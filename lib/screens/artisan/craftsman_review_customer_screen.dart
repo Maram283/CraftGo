@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:convert';
+import '../../services/api_service.dart';
 
 class CraftsmanReviewCustomerScreen extends StatefulWidget {
   final bool isArabic;
   final bool isDarkMode;
   final String customerName;
+  final String orderId;
 
   const CraftsmanReviewCustomerScreen({
     super.key,
     required this.isArabic,
     required this.isDarkMode,
     required this.customerName,
+    required this.orderId,
   });
 
   @override
@@ -35,7 +39,7 @@ class _CraftsmanReviewCustomerScreenState extends State<CraftsmanReviewCustomerS
     super.dispose();
   }
 
-  void _submitReview() {
+  Future<void> _submitReview() async {
     if (_rating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -49,20 +53,76 @@ class _CraftsmanReviewCustomerScreenState extends State<CraftsmanReviewCustomerS
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator(color: Color(0xFFD4A017))),
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(color: Color(0xFFD4A017)),
+      ),
     );
 
-    Future.delayed(const Duration(seconds: 1), () {
+    try {
+      final response = await ApiService.post(
+        '/reviews/customer',
+        body: {
+          'orderId': widget.orderId,
+          'rating': _rating,
+          'commentAr': widget.isArabic ? _commentController.text : '',
+          'commentEn': widget.isArabic ? '' : _commentController.text,
+        },
+      );
+
+      dynamic body = <String, dynamic>{};
+      if (response.body.isNotEmpty) {
+        try {
+          body = jsonDecode(response.body);
+        } catch (_) {}
+      }
+
       if (!mounted) return;
-      Navigator.pop(context); // Close loading
-      Navigator.pop(context); // Close review screen
+      Navigator.pop(context); // loading
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        Navigator.pop(context, _rating); // return rating to orders screen
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('تم تقييم الزبون بنجاح!', 'Customer rated successfully!')),
+            backgroundColor: Colors.green,
+          ),
+        );
+        return;
+      }
+
+      if (response.statusCode == 409) {
+        final existing = body is Map ? body['review'] : null;
+        final existingRating = existing is Map ? existing['rating'] : null;
+        Navigator.pop(context, existingRating ?? _rating);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('تم تقييم هذا الزبون مسبقًا', 'Customer already rated for this order')),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      final message = body is Map
+          ? (body['error'] ?? body['message'] ?? 'Failed to submit review').toString()
+          : 'Failed to submit review';
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(t('تم تقييم الزبون بنجاح!', 'Customer rated successfully!')),
-          backgroundColor: Colors.green,
+          content: Text(message),
+          backgroundColor: Colors.redAccent,
         ),
       );
-    });
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context); // loading
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t('تعذر إرسال التقييم', 'Could not submit review')),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   @override

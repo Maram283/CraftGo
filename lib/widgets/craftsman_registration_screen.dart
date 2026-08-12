@@ -42,14 +42,14 @@ class _CraftsmanRegistrationScreenState
 
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
-      TextEditingController();
+  TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _experienceController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
   final List<TextEditingController> _otpControllers =
-      List.generate(4, (_) => TextEditingController());
+  List.generate(4, (_) => TextEditingController());
   final List<FocusNode> _otpFocusNodes = List.generate(4, (_) => FocusNode());
 
   final List<String> _clayOptionsAr = [
@@ -144,7 +144,7 @@ class _CraftsmanRegistrationScreenState
         craftCategory: categoryEn,
         experience: experience,
         specializations: _selectedClays.isNotEmpty ? _selectedClays : null,
-        );
+      );
 
       if (generatedBio != null && generatedBio.isNotEmpty) {
         setState(() {
@@ -199,9 +199,9 @@ class _CraftsmanRegistrationScreenState
 
   String _getPasswordStrengthText() {
     if (_passwordStrength == 0) return "";
-    if (_passwordStrength <= 0.25) return isArabic ? "ط¶ط¹ظٹظپط©" : "Weak";
-    if (_passwordStrength <= 0.75) return isArabic ? "ظ…طھظˆط³ط·ط©" : "Medium";
-    return isArabic ? "ظ‚ظˆظٹط©" : "Strong";
+    if (_passwordStrength <= 0.25) return isArabic ? "ضعيفة" : "Weak";
+    if (_passwordStrength <= 0.75) return isArabic ? "متوسطة" : "Medium";
+    return isArabic ? "قوية" : "Strong";
   }
 
   // Colors mapping
@@ -237,62 +237,69 @@ class _CraftsmanRegistrationScreenState
       // Step 1: Basic Info
       if (_nameController.text.trim().isEmpty) {
         _showError(isArabic
-            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط§ظ„ط§ط³ظ… ط§ظ„ط±ط¨ط§ط¹ظٹ'
+            ? 'الرجاء إدخال الاسم الكامل'
             : 'Please enter your full name');
         return;
       }
       if (_phoneController.text.trim().isEmpty ||
           _phoneController.text.trim().length < 9) {
         _showError(isArabic
-            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط±ظ‚ظ… ظ‡ط§طھظپ طµط­ظٹط­'
+            ? 'الرجاء إدخال رقم هاتف صحيح'
             : 'Please enter a valid phone number');
         return;
       }
       if (_emailController.text.trim().isEmpty ||
           !_emailController.text.contains('@')) {
         _showError(isArabic
-            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط¨ط±ظٹط¯ ط¥ظ„ظƒطھط±ظˆظ†ظٹ طµط­ظٹط­'
+            ? 'الرجاء إدخال بريد إلكتروني صحيح'
             : 'Please enter a valid email');
         return;
       }
       if (_selectedCity == null) {
         _showError(
-            isArabic ? 'ط§ظ„ط±ط¬ط§ط، ط§ط®طھظٹط§ط± ط§ظ„ظ…ط¯ظٹظ†ط©' : 'Please select your city');
+            isArabic ? 'الرجاء اختيار المدينة' : 'Please select your city');
         return;
       }
       if (_passwordController.text.length < 8) {
         _showError(isArabic
-            ? 'ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط± ظٹط¬ط¨ ط£ظ† طھظƒظˆظ† 8 ط£ط­ط±ظپ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„'
+            ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'
             : 'Password must be at least 8 characters');
         return;
       }
       // Must contain at least one letter AND one number
       final hasLetter =
-          RegExp(r'[a-zA-Zط€-غ؟]').hasMatch(_passwordController.text);
+      RegExp(r'[a-zA-Zط€-غ؟]').hasMatch(_passwordController.text);
       final hasDigit = RegExp(r'[0-9]').hasMatch(_passwordController.text);
       if (!hasLetter || !hasDigit) {
         _showError(isArabic
-            ? 'ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط± ظٹط¬ط¨ ط£ظ† طھط­طھظˆظٹ ط¹ظ„ظ‰ ط­ط±ظˆظپ ظˆط£ط±ظ‚ط§ظ… ظ…ط¹ط§ظ‹'
+            ? 'كلمة المرور يجب أن تحتوي على حروف وأرقام'
             : 'Password must contain both letters and numbers');
         return;
       }
       if (_passwordController.text != _confirmPasswordController.text) {
         _showError(
-            isArabic ? 'ظƒظ„ظ…طھط§ ط§ظ„ظ…ط±ظˆط± ط؛ظٹط± ظ…طھط·ط§ط¨ظ‚طھظٹظ†' : 'Passwords do not match');
+            isArabic ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match');
         return;
       }
-      // Send real OTP via Email
+      // Send real OTP via Email with timeout + clear feedback.
       _showAiCheckingDialog(
         title:
-            isArabic ? 'ط¬ط§ط±ظٹ ط¥ط±ط³ط§ظ„ ط§ظ„ط±ظ…ط²...' : 'Sending verification code...',
+        isArabic ? 'جاري إرسال الرمز...' : 'Sending verification code...',
         subtitle: isArabic
-            ? 'ط³ظٹطµظ„ ط§ظ„ط±ظ…ط² ط¥ظ„ظ‰ ط¨ط±ظٹط¯ظƒ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ'
+            ? 'سيصل الرمز إلى بريدك الإلكتروني'
             : 'The code will be sent to your email',
       );
 
-      final success = await AuthService.sendOtp(
-        _emailController.text.trim(),
-      );
+      bool success = false;
+      try {
+        success = await AuthService.sendOtp(
+          _emailController.text.trim(),
+        ).timeout(const Duration(seconds: 15));
+      } on TimeoutException {
+        success = false;
+      } catch (_) {
+        success = false;
+      }
 
       if (!mounted) return;
       Navigator.pop(context); // dismiss dialog
@@ -300,23 +307,35 @@ class _CraftsmanRegistrationScreenState
       if (!success) {
         _showError(
           isArabic
-              ? 'ظپط´ظ„ ط¥ط±ط³ط§ظ„ ط±ظ…ط² ط§ظ„طھط­ظ‚ظ‚. طھط£ظƒط¯ظٹ ظ…ظ† ط§ظ„ط§طھطµط§ظ„ ظˆط­ط§ظˆظ„ظٹ ظ…ط±ط© ط£ط®ط±ظ‰.'
-              : 'Failed to send verification code. Please try again.',
+              ? 'تعذر إرسال رمز التحقق. تحققي من البريد والاتصال ثم حاولي مرة أخرى.'
+              : 'Could not send the verification code. Check your email and connection, then try again.',
         );
         return;
       }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم إرسال رمز التحقق إلى ${_emailController.text.trim()}'
+                : 'Verification code sent to ${_emailController.text.trim()}',
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } else if (_currentStep == 1) {
       // Step 2: Verify OTP
       final enteredOtp = _otpControllers.map((c) => c.text).join();
       if (enteredOtp.length < 4) {
         _showError(isArabic
-            ? 'ط§ظ„ط±ط¬ط§ط، ط¥ط¯ط®ط§ظ„ ط§ظ„ط±ظ…ط² ط§ظ„ظ…ظƒظˆظ† ظ…ظ† 4 ط£ط±ظ‚ط§ظ…'
+            ? 'الرجاء إدخال رمز التحقق المكوّن من 4 أرقام'
             : 'Please enter the 4-digit OTP');
         return;
       }
 
       _showAiCheckingDialog(
-        title: isArabic ? 'ط¬ط§ط±ظٹ ط§ظ„طھط­ظ‚ظ‚...' : 'Verifying...',
+        title: isArabic ? 'جاري التحقق...' : 'Verifying...',
         subtitle: '',
       );
 
@@ -331,7 +350,7 @@ class _CraftsmanRegistrationScreenState
       if (!success) {
         _showError(
           isArabic
-              ? 'ط±ظ…ط² ط§ظ„طھط­ظ‚ظ‚ ط؛ظٹط± طµط­ظٹط­ ط£ظˆ ظ…ظ†طھظ‡ظٹ ط§ظ„طµظ„ط§ط­ظٹط©'
+              ? 'رمز التحقق غير صحيح أو منتهي الصلاحية'
               : 'Invalid or expired verification code',
         );
         return;
@@ -357,7 +376,7 @@ class _CraftsmanRegistrationScreenState
       final result = await AiService.validateBio(
         bio: _bioController.text.trim(),
         craftCategory: craftCategory,
-        );
+      );
       if (!mounted) return;
       Navigator.pop(context); // dismiss AI checking dialog
 
@@ -385,7 +404,7 @@ class _CraftsmanRegistrationScreenState
       _showAiCheckingDialog(
           title: isArabic ? 'ط¬ط§ط±ظٹ ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨...' : 'Creating account...',
           subtitle:
-              isArabic ? 'ظ†ط­ظپط¸ ط¨ظٹط§ظ†ط§طھظƒ ط¨ط£ظ…ط§ظ†' : 'Saving your data securely');
+          isArabic ? 'ظ†ط­ظپط¸ ط¨ظٹط§ظ†ط§طھظƒ ط¨ط£ظ…ط§ظ†' : 'Saving your data securely');
       final result = await AuthService.signup(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
@@ -434,7 +453,7 @@ class _CraftsmanRegistrationScreenState
             selectedCategory: widget.selectedCategory,
           ),
         ),
-        (route) => false,
+            (route) => false,
       );
     }
   }
@@ -546,7 +565,7 @@ class _CraftsmanRegistrationScreenState
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                 ),
                 child: Text(
                   isArabic ? 'طھط¹ط¯ظٹظ„ ط§ظ„ظ†ط¨ط°ط©' : 'Edit Bio',
@@ -608,7 +627,7 @@ class _CraftsmanRegistrationScreenState
               // Top Bar
               Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -623,7 +642,7 @@ class _CraftsmanRegistrationScreenState
                       children: [
                         _topBarButton(
                           icon: Icons.language,
-                          label: isArabic ? "EN" : "ط¹ط±ط¨ظٹ",
+                          label: isArabic ? "EN" : "عربي",
                           onTap: toggleLanguage,
                         ),
                         const SizedBox(width: 10),
@@ -643,7 +662,7 @@ class _CraftsmanRegistrationScreenState
               // Progress Indicator
               Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                 child: Row(
                   children: List.generate(_totalSteps, (index) {
                     return Expanded(
@@ -712,7 +731,7 @@ class _CraftsmanRegistrationScreenState
                               const SizedBox(height: 15),
 
                               Text(
-                                isArabic ? "ط­ط³ط§ط¨ ط¬ط¯ظٹط¯" : "Create Account",
+                                isArabic ? "حساب جديد" : "Create Account",
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.arefRuqaa(
                                   color: primaryTextColor,
@@ -723,7 +742,7 @@ class _CraftsmanRegistrationScreenState
                               const SizedBox(height: 5),
                               Text(
                                 isArabic
-                                    ? "ظ„ظ„ط§ظ†ط¶ظ…ط§ظ… ظƒط­ط±ظپظٹ ظپظٹ ظ…ط¬ط§ظ„: $catTitle"
+                                    ? "للانضمام كحرفي في مجال: $catTitle"
                                     : "Join as a craftsman in: $catTitle",
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -752,12 +771,12 @@ class _CraftsmanRegistrationScreenState
                                           side: BorderSide(color: borderColor),
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
-                                                BorderRadius.circular(30),
+                                            BorderRadius.circular(30),
                                           ),
                                         ),
                                         onPressed: _prevStep,
                                         child: Text(
-                                          isArabic ? "ط§ظ„ط³ط§ط¨ظ‚" : "Back",
+                                          isArabic ? "السابق" : "Back",
                                           style: TextStyle(
                                               color: primaryTextColor),
                                         ),
@@ -793,16 +812,16 @@ class _CraftsmanRegistrationScreenState
                                           shadowColor: Colors.transparent,
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
-                                                BorderRadius.circular(30),
+                                            BorderRadius.circular(30),
                                           ),
                                         ),
                                         onPressed: _nextStep,
                                         child: Text(
                                           _currentStep == _totalSteps - 1
                                               ? (isArabic
-                                                  ? "ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨"
-                                                  : "Sign Up")
-                                              : (isArabic ? "ط§ظ„طھط§ظ„ظٹ" : "Next"),
+                                              ? "إنشاء الحساب"
+                                              : "Sign Up")
+                                              : (isArabic ? "التالي" : "Next"),
                                           style: TextStyle(
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
@@ -825,10 +844,10 @@ class _CraftsmanRegistrationScreenState
                                   children: [
                                     Text(
                                       isArabic
-                                          ? "ظ„ط¯ظٹظƒ ط­ط³ط§ط¨ ط¨ط§ظ„ظپط¹ظ„طں"
+                                          ? "لديك حساب بالفعل؟"
                                           : "Already have an account?",
                                       style:
-                                          TextStyle(color: secondaryTextColor),
+                                      TextStyle(color: secondaryTextColor),
                                     ),
                                     TextButton(
                                       onPressed: () {
@@ -837,18 +856,18 @@ class _CraftsmanRegistrationScreenState
                                           MaterialPageRoute(
                                             builder: (context) =>
                                                 CraftsmanLoginScreen(
-                                              selectedCategory: widget.selectedCategory,
-                                              heroTag: 'craft-icon-${widget.selectedCategory['titleEn']}',
-                                              isArabic: isArabic,
-                                              isDarkMode: isDarkMode,
-                                              onToggleLanguage: toggleLanguage,
-                                              onToggleTheme: toggleTheme,
-                                            ),
+                                                  selectedCategory: widget.selectedCategory,
+                                                  heroTag: 'craft-icon-${widget.selectedCategory['titleEn']}',
+                                                  isArabic: isArabic,
+                                                  isDarkMode: isDarkMode,
+                                                  onToggleLanguage: toggleLanguage,
+                                                  onToggleTheme: toggleTheme,
+                                                ),
                                           ),
                                         );
                                       },
                                       child: Text(
-                                        isArabic ? "طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„" : "Login",
+                                        isArabic ? "تسجيل الدخول" : "Login",
                                         style: const TextStyle(
                                           color: Color(0xFFD4A017),
                                           fontWeight: FontWeight.bold,
@@ -892,23 +911,23 @@ class _CraftsmanRegistrationScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle(isArabic ? "ط§ظ„ط¨ظٹط§ظ†ط§طھ ط§ظ„ط£ط³ط§ط³ظٹط©" : "Basic Info"),
+        _buildSectionTitle(isArabic ? "البيانات الأساسية" : "Basic Info"),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "ط§ظ„ط§ط³ظ… ط§ظ„ط±ط¨ط§ط¹ظٹ" : "Full Name",
+          label: isArabic ? "الاسم الكامل" : "Full Name",
           icon: Icons.person_outline,
           controller: _nameController,
         ),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ" : "Phone Number",
+          label: isArabic ? "رقم الهاتف" : "Phone Number",
           icon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
           controller: _phoneController,
         ),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ" : "Email",
+          label: isArabic ? "البريد الإلكتروني" : "Email",
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
           controller: _emailController,
@@ -917,7 +936,7 @@ class _CraftsmanRegistrationScreenState
         _buildCitySelector(),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±" : "Password",
+          label: isArabic ? "كلمة المرور" : "Password",
           icon: Icons.lock_outline,
           isPassword: true,
           controller: _passwordController,
@@ -954,7 +973,7 @@ class _CraftsmanRegistrationScreenState
           ),
         const SizedBox(height: 15),
         _buildTextField(
-          label: isArabic ? "طھط£ظƒظٹط¯ ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±" : "Confirm Password",
+          label: isArabic ? "تأكيد كلمة المرور" : "Confirm Password",
           icon: Icons.lock_reset_outlined,
           isPassword: true,
           controller: _confirmPasswordController,
@@ -968,7 +987,7 @@ class _CraftsmanRegistrationScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle(
-            isArabic ? "طھط£ظƒظٹط¯ ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ" : "Verify Email"),
+            isArabic ? "تأكيد البريد الإلكتروني" : "Verify Email"),
         const SizedBox(height: 15),
         Text(
           isArabic
@@ -1005,7 +1024,7 @@ class _CraftsmanRegistrationScreenState
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide:
-                          const BorderSide(color: Color(0xFFD4A017), width: 2),
+                      const BorderSide(color: Color(0xFFD4A017), width: 2),
                     ),
                   ),
                   onChanged: (value) {
@@ -1015,8 +1034,8 @@ class _CraftsmanRegistrationScreenState
                         _otpControllers[index].text = value[value.length - 1];
                         _otpControllers[index].selection =
                             TextSelection.fromPosition(
-                          TextPosition(offset: 1),
-                        );
+                              TextPosition(offset: 1),
+                            );
                       }
                       // ط§ظ†طھظ‚ظ„ ظ„ظ„ط®ط§ظ†ط© ط§ظ„طھط§ظ„ظٹط© طھظ„ظ‚ط§ط¦ظٹط§ظ‹
                       if (index < 3) {
@@ -1042,26 +1061,26 @@ class _CraftsmanRegistrationScreenState
           child: TextButton(
             onPressed: _otpCountdown == 0
                 ? () async {
-                    // Resend OTP logic
-                    _showAiCheckingDialog(
-                        title: isArabic ? 'ط¥ط¹ط§ط¯ط© ط§ظ„ط¥ط±ط³ط§ظ„...' : 'Resending...',
-                        subtitle: '');
-                    final success =
-                        await AuthService.sendOtp(_emailController.text.trim());
-                    if (!mounted) return;
-                    Navigator.pop(context);
-                    if (success) {
-                      _startOtpTimer();
-                    } else {
-                      _showError(isArabic ? 'ظپط´ظ„ ط§ظ„ط¥ط±ط³ط§ظ„' : 'Failed to send');
-                    }
-                  }
+              // Resend OTP logic
+              _showAiCheckingDialog(
+                  title: isArabic ? 'ط¥ط¹ط§ط¯ط© ط§ظ„ط¥ط±ط³ط§ظ„...' : 'Resending...',
+                  subtitle: '');
+              final success =
+              await AuthService.sendOtp(_emailController.text.trim());
+              if (!mounted) return;
+              Navigator.pop(context);
+              if (success) {
+                _startOtpTimer();
+              } else {
+                _showError(isArabic ? 'ظپط´ظ„ ط§ظ„ط¥ط±ط³ط§ظ„' : 'Failed to send');
+              }
+            }
                 : null,
             child: Text(
               _otpCountdown > 0
                   ? (isArabic
-                      ? "ط¥ط¹ط§ط¯ط© ط§ظ„ط¥ط±ط³ط§ظ„ ط¨ط¹ط¯ ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}"
-                      : "Resend code in ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}")
+                  ? "ط¥ط¹ط§ط¯ط© ط§ظ„ط¥ط±ط³ط§ظ„ ط¨ط¹ط¯ ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}"
+                  : "Resend code in ${(_otpCountdown ~/ 60).toString().padLeft(2, '0')}:${(_otpCountdown % 60).toString().padLeft(2, '0')}")
                   : (isArabic ? "ط¥ط¹ط§ط¯ط© ط¥ط±ط³ط§ظ„ ط§ظ„ط±ظ…ط²" : "Resend Code"),
               style: TextStyle(
                 color: _otpCountdown > 0
@@ -1118,7 +1137,7 @@ class _CraftsmanRegistrationScreenState
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child:
-                      Icon(Icons.remove, color: secondaryTextColor, size: 24),
+                  Icon(Icons.remove, color: secondaryTextColor, size: 24),
                 ),
               ),
               Container(
@@ -1150,7 +1169,7 @@ class _CraftsmanRegistrationScreenState
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child:
-                      const Icon(Icons.add, color: Color(0xFFD4A017), size: 24),
+                  const Icon(Icons.add, color: Color(0xFFD4A017), size: 24),
                 ),
               ),
             ],
@@ -1165,7 +1184,7 @@ class _CraftsmanRegistrationScreenState
           maxLength: 500,
           decoration: InputDecoration(
             labelText:
-                isArabic ? "ظ†ط¨ط°ط© ط¹ظ†ظƒ ظˆط¹ظ† ط£ط¹ظ…ط§ظ„ظƒ" : "Bio & Work Description",
+            isArabic ? "ظ†ط¨ط°ط© ط¹ظ†ظƒ ظˆط¹ظ† ط£ط¹ظ…ط§ظ„ظƒ" : "Bio & Work Description",
             labelStyle: TextStyle(color: secondaryTextColor),
             prefixIcon: Icon(Icons.info_outline, color: secondaryTextColor),
             alignLabelWithHint: true,
@@ -1180,7 +1199,7 @@ class _CraftsmanRegistrationScreenState
               borderSide: const BorderSide(color: Color(0xFFD4A017), width: 2),
             ),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           ),
         ),
         const SizedBox(height: 8),
@@ -1246,8 +1265,8 @@ class _CraftsmanRegistrationScreenState
                         _isGeneratingBio
                             ? (isArabic ? 'ط¬ط§ط±ظٹ ط§ظ„ط¥ظ†ط´ط§ط،...' : 'Generating...')
                             : _bioSuggestions.isEmpty
-                                ? (isArabic ? 'ط¥ظ†ط´ط§ط، ظ†ط¨ط°ط© ط§ط­طھط±ط§ظپظٹط© âœ¨' : 'âœ¨ Generate Professional Bio')
-                                : (isArabic ? 'ط§ظ‚طھط±ط§ط­ ط¢ط®ط± ًں”„' : 'ًں”„ Try Another'),
+                            ? (isArabic ? 'ط¥ظ†ط´ط§ط، ظ†ط¨ط°ط© ط§ط­طھط±ط§ظپظٹط© âœ¨' : 'âœ¨ Generate Professional Bio')
+                            : (isArabic ? 'ط§ظ‚طھط±ط§ط­ ط¢ط®ط± ًں”„' : 'ًں”„ Try Another'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -1273,11 +1292,11 @@ class _CraftsmanRegistrationScreenState
                       InkWell(
                         onTap: _currentBioIndex > 0
                             ? () {
-                                setState(() {
-                                  _currentBioIndex--;
-                                  _bioController.text = _bioSuggestions[_currentBioIndex];
-                                });
-                              }
+                          setState(() {
+                            _currentBioIndex--;
+                            _bioController.text = _bioSuggestions[_currentBioIndex];
+                          });
+                        }
                             : null,
                         borderRadius: const BorderRadius.horizontal(left: Radius.circular(20)),
                         child: Padding(
@@ -1302,11 +1321,11 @@ class _CraftsmanRegistrationScreenState
                       InkWell(
                         onTap: _currentBioIndex < _bioSuggestions.length - 1
                             ? () {
-                                setState(() {
-                                  _currentBioIndex++;
-                                  _bioController.text = _bioSuggestions[_currentBioIndex];
-                                });
-                              }
+                          setState(() {
+                            _currentBioIndex++;
+                            _bioController.text = _bioSuggestions[_currentBioIndex];
+                          });
+                        }
                             : null,
                         borderRadius: const BorderRadius.horizontal(right: Radius.circular(20)),
                         child: Padding(
@@ -1385,10 +1404,10 @@ class _CraftsmanRegistrationScreenState
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide:
-                    const BorderSide(color: Color(0xFFD4A017), width: 2),
+                const BorderSide(color: Color(0xFFD4A017), width: 2),
               ),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             ),
           ),
         if (titleEn == "Pottery & Ceramics")
@@ -1414,7 +1433,7 @@ class _CraftsmanRegistrationScreenState
                       style: TextStyle(
                         color: isSelected ? Colors.black : primaryTextColor,
                         fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.normal,
+                        isSelected ? FontWeight.bold : FontWeight.normal,
                         fontSize: 13,
                       ),
                     ),
@@ -1435,7 +1454,7 @@ class _CraftsmanRegistrationScreenState
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
                         color:
-                            isSelected ? const Color(0xFFD4A017) : borderColor,
+                        isSelected ? const Color(0xFFD4A017) : borderColor,
                       ),
                     ),
                   );
@@ -1446,7 +1465,7 @@ class _CraftsmanRegistrationScreenState
                 TextFormField(
                   controller: _otherClayController,
                   textDirection:
-                      isArabic ? TextDirection.rtl : TextDirection.ltr,
+                  isArabic ? TextDirection.rtl : TextDirection.ltr,
                   style: TextStyle(color: primaryTextColor),
                   decoration: InputDecoration(
                     labelText: isArabic
@@ -1454,7 +1473,7 @@ class _CraftsmanRegistrationScreenState
                         : "Please specify other types",
                     labelStyle: TextStyle(color: secondaryTextColor),
                     prefixIcon:
-                        Icon(Icons.edit_outlined, color: secondaryTextColor),
+                    Icon(Icons.edit_outlined, color: secondaryTextColor),
                     filled: true,
                     fillColor: inputFillColor,
                     enabledBorder: OutlineInputBorder(
@@ -1464,7 +1483,7 @@ class _CraftsmanRegistrationScreenState
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide:
-                          const BorderSide(color: Color(0xFFD4A017), width: 2),
+                      const BorderSide(color: Color(0xFFD4A017), width: 2),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20, vertical: 16),
@@ -1483,7 +1502,7 @@ class _CraftsmanRegistrationScreenState
                   : "Metals you work with?",
               labelStyle: TextStyle(color: secondaryTextColor),
               prefixIcon:
-                  Icon(Icons.diamond_outlined, color: secondaryTextColor),
+              Icon(Icons.diamond_outlined, color: secondaryTextColor),
               filled: true,
               fillColor: inputFillColor,
               enabledBorder: OutlineInputBorder(
@@ -1493,10 +1512,10 @@ class _CraftsmanRegistrationScreenState
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide:
-                    const BorderSide(color: Color(0xFFD4A017), width: 2),
+                const BorderSide(color: Color(0xFFD4A017), width: 2),
               ),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             ),
           ),
       ],
@@ -1568,7 +1587,7 @@ class _CraftsmanRegistrationScreenState
   Future<void> _pickAndUploadPortfolioImages() async {
     try {
       final List<XFile> pickedImages =
-          await _imagePicker.pickMultiImage(imageQuality: 80);
+      await _imagePicker.pickMultiImage(imageQuality: 80);
 
       if (pickedImages.isEmpty) return;
 
@@ -1629,7 +1648,7 @@ class _CraftsmanRegistrationScreenState
               ? "طھط­ظ…ظٹظ„ طµظˆط± ط£ط¹ظ…ط§ظ„ظƒ ط¥ظ„ط²ط§ظ…ظٹ ظ„ط¨ط¯ط، ط§ط³طھظ‚ط¨ط§ظ„ ط§ظ„ط·ظ„ط¨ط§طھ. ط£ظ…ط§ طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ظپظ‡ظٹ ط§ط®طھظٹط§ط±ظٹط© ظˆطھط³ط§ط¹ط¯ظƒ ظپظ‚ط· ظپظٹ ط§ظ„ط­طµظˆظ„ ط¹ظ„ظ‰ ط´ط§ط±ط© آ«ط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©آ» ظ„ط²ظٹط§ط¯ط© ط«ظ‚ط© ط§ظ„ط²ط¨ط§ط¦ظ†."
               : "Uploading portfolio samples is required to start receiving orders. The National ID is optional and only needed to earn the \"Trusted Hands\" verification badge.",
           style:
-              TextStyle(color: secondaryTextColor, fontSize: 13, height: 1.5),
+          TextStyle(color: secondaryTextColor, fontSize: 13, height: 1.5),
         ),
         const SizedBox(height: 16),
 
@@ -1710,7 +1729,7 @@ class _CraftsmanRegistrationScreenState
                       ? "طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ط§ط®طھظٹط§ط±ظٹط© â€” طھظ…ظ†ط­ظƒ ط´ط§ط±ط© \u00abط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©\u00bb ط¹ظ†ط¯ ط§ظ„ظ…ظˆط§ظپظ‚ط© ط¹ظ„ظٹظ‡ط§."
                       : "ID is optional â€” submitting it earns you the \"Trusted Hands\" badge after admin approval.",
                   style:
-                      const TextStyle(color: Color(0xFFD4A017), fontSize: 12),
+                  const TextStyle(color: Color(0xFFD4A017), fontSize: 12),
                 ),
               ),
             ],
@@ -1865,7 +1884,7 @@ class _CraftsmanRegistrationScreenState
           return Dialog(
             backgroundColor: inputFillColor,
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -2054,7 +2073,7 @@ class _CraftsmanRegistrationScreenState
             borderSide: const BorderSide(color: Color(0xFFD4A017), width: 2),
           ),
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         ),
       );
     }
@@ -2096,10 +2115,10 @@ class _CraftsmanRegistrationScreenState
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide:
-                      const BorderSide(color: Color(0xFFD4A017), width: 2),
+                  const BorderSide(color: Color(0xFFD4A017), width: 2),
                 ),
                 contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               ),
             );
           },
@@ -2217,33 +2236,33 @@ class _CraftsmanRegistrationScreenState
   void _showCityPickerSheet() {
     final List<String> cities = isArabic
         ? [
-            "ظ†ط§ط¨ظ„ط³",
-            "ط±ط§ظ… ط§ظ„ظ„ظ‡",
-            "ط§ظ„ط®ظ„ظٹظ„",
-            "ط¬ظ†ظٹظ†",
-            "ط¨ظٹطھ ظ„ط­ظ…",
-            "ط·ظˆظ„ظƒط±ظ…",
-            "ط£ط±ظٹط­ط§",
-            "ظ‚ظ„ظ‚ظٹظ„ظٹط©",
-            "ط³ظ„ظپظٹطھ",
-            "ط·ظˆط¨ط§ط³",
-            "ط؛ط²ط©",
-            "ط§ظ„ظ‚ط¯ط³"
-          ]
+      "ظ†ط§ط¨ظ„ط³",
+      "ط±ط§ظ… ط§ظ„ظ„ظ‡",
+      "ط§ظ„ط®ظ„ظٹظ„",
+      "ط¬ظ†ظٹظ†",
+      "ط¨ظٹطھ ظ„ط­ظ…",
+      "ط·ظˆظ„ظƒط±ظ…",
+      "ط£ط±ظٹط­ط§",
+      "ظ‚ظ„ظ‚ظٹظ„ظٹط©",
+      "ط³ظ„ظپظٹطھ",
+      "ط·ظˆط¨ط§ط³",
+      "ط؛ط²ط©",
+      "ط§ظ„ظ‚ط¯ط³"
+    ]
         : [
-            "Nablus",
-            "Ramallah",
-            "Hebron",
-            "Jenin",
-            "Bethlehem",
-            "Tulkarm",
-            "Jericho",
-            "Qalqilya",
-            "Salfit",
-            "Tubas",
-            "Gaza",
-            "Jerusalem"
-          ];
+      "Nablus",
+      "Ramallah",
+      "Hebron",
+      "Jenin",
+      "Bethlehem",
+      "Tulkarm",
+      "Jericho",
+      "Qalqilya",
+      "Salfit",
+      "Tubas",
+      "Gaza",
+      "Jerusalem"
+    ];
 
     showModalBottomSheet(
       context: context,
@@ -2290,7 +2309,7 @@ class _CraftsmanRegistrationScreenState
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor:
-                            const Color(0xFFD4A017).withValues(alpha: 0.15),
+                        const Color(0xFFD4A017).withValues(alpha: 0.15),
                         foregroundColor: const Color(0xFFD4A017),
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -2303,52 +2322,52 @@ class _CraftsmanRegistrationScreenState
                       onPressed: localLocating
                           ? null
                           : () {
-                              setModalState(() => localLocating = true);
-                              final nav = Navigator.of(context);
-                              final messenger = ScaffoldMessenger.of(context);
-                              Future.delayed(const Duration(milliseconds: 1500),
-                                  () {
-                                if (!mounted) return;
-                                if (nav.canPop()) {
-                                  nav.pop();
-                                  setState(() {
-                                    _selectedCity =
-                                        isArabic ? "ظ†ط§ط¨ظ„ط³" : "Nablus";
-                                  });
-                                  messenger.showSnackBar(
-                                    SnackBar(
-                                      backgroundColor: const Color(0xFF4CAF50),
-                                      content: Text(
-                                        isArabic
-                                            ? "طھظ… طھط­ط¯ظٹط¯ ظ…ظˆظ‚ط¹ظƒ طھظ„ظ‚ط§ط¦ظٹط§ظ‹: ظ†ط§ط¨ظ„ط³"
-                                            : "Location resolved automatically: Nablus",
-                                        style: GoogleFonts.cairo(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold),
-                                      ),
+                        setModalState(() => localLocating = true);
+                        final nav = Navigator.of(context);
+                        final messenger = ScaffoldMessenger.of(context);
+                        Future.delayed(const Duration(milliseconds: 1500),
+                                () {
+                              if (!mounted) return;
+                              if (nav.canPop()) {
+                                nav.pop();
+                                setState(() {
+                                  _selectedCity =
+                                  isArabic ? "ظ†ط§ط¨ظ„ط³" : "Nablus";
+                                });
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: const Color(0xFF4CAF50),
+                                    content: Text(
+                                      isArabic
+                                          ? "طھظ… طھط­ط¯ظٹط¯ ظ…ظˆظ‚ط¹ظƒ طھظ„ظ‚ط§ط¦ظٹط§ظ‹: ظ†ط§ط¨ظ„ط³"
+                                          : "Location resolved automatically: Nablus",
+                                      style: GoogleFonts.cairo(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold),
                                     ),
-                                  );
-                                }
-                              });
-                            },
+                                  ),
+                                );
+                              }
+                            });
+                      },
                       icon: localLocating
                           ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation(
-                                      Color(0xFFD4A017))),
-                            )
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation(
+                                Color(0xFFD4A017))),
+                      )
                           : const Icon(Icons.gps_fixed),
                       label: Text(
                         localLocating
                             ? (isArabic
-                                ? "ط¬ط§ط±ظٹ طھط­ط¯ظٹط¯ ط§ظ„ظ…ظˆظ‚ط¹..."
-                                : "Detecting Location...")
+                            ? "ط¬ط§ط±ظٹ طھط­ط¯ظٹط¯ ط§ظ„ظ…ظˆظ‚ط¹..."
+                            : "Detecting Location...")
                             : (isArabic
-                                ? "طھط­ط¯ظٹط¯ طھظ„ظ‚ط§ط¦ظٹ ط¹ط¨ط± GPS"
-                                : "Auto-detect via GPS"),
+                            ? "طھط­ط¯ظٹط¯ طھظ„ظ‚ط§ط¦ظٹ ط¹ط¨ط± GPS"
+                            : "Auto-detect via GPS"),
                         style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -2378,7 +2397,7 @@ class _CraftsmanRegistrationScreenState
                         shrinkWrap: false,
                         physics: const BouncingScrollPhysics(),
                         gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 3,
                           childAspectRatio: 2.2,
                           crossAxisSpacing: 10,
@@ -2401,7 +2420,7 @@ class _CraftsmanRegistrationScreenState
                               decoration: BoxDecoration(
                                 color: isSel
                                     ? const Color(0xFFD4A017)
-                                        .withValues(alpha: 0.15)
+                                    .withValues(alpha: 0.15)
                                     : inputFillColor,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(

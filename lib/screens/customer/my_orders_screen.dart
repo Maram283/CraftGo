@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'dart:convert';
+import 'dart:async';
 import '../../services/api_service.dart';
 import '../../app_state.dart';
 import '../custom_order/custom_order_provider.dart';
@@ -29,11 +30,14 @@ class MyOrdersScreen extends StatefulWidget {
 }
 
 class _MyOrdersScreenState extends State<MyOrdersScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
+  Timer? _autoRefreshTimer;
+  bool _isFetching = false;
 
   List<dynamic> _cartItems = [];
   List<dynamic> _standardOrders = [];
+  List<dynamic> _productOffers = [];
   bool _isLoading = true;
   bool _hasError = false;
 
@@ -43,6 +47,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 5, vsync: this);
 
     // Wait until Provider/AppState are available, then load everything from backend.
@@ -51,13 +56,31 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         _fetchData();
       }
     });
+
+    // Stripe Checkout opens outside the Flutter app. Keep this screen synced
+    // so a paid order appears automatically without Ctrl+R.
+    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) _fetchData(silent: true);
+    });
   }
 
-  Future<void> _fetchData() async {
-    setState(() {
-      _isLoading = true;
-      _hasError = false;
-    });
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _fetchData(silent: true);
+    }
+  }
+
+  Future<void> _fetchData({bool silent = false}) async {
+    if (_isFetching) return;
+    _isFetching = true;
+
+    if (!silent && mounted) {
+      setState(() {
+        _isLoading = true;
+        _hasError = false;
+      });
+    }
     try {
       // IMPORTANT: Custom orders are stored in CustomOrderProvider, not in
       // /orders/customer. Reload them from the backend so an artisan bid
@@ -114,6 +137,48 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         setState(() => _hasError = true);
       }
 
+      // Load product price-negotiation offers for the current customer.
+      // A craftsman's counter-offer has status == 'countered' and must appear
+      // in the Awaiting tab so the customer can review it.
+      final offersRes = await ApiService.get('/product-offers/customer');
+      if (offersRes.statusCode == 200) {
+        final offersBody = jsonDecode(offersRes.body);
+        final List<dynamic> rawOffers = offersBody is Map && offersBody['offers'] is List
+            ? List<dynamic>.from(offersBody['offers'])
+            : offersBody is List
+            ? List<dynamic>.from(offersBody)
+            : <dynamic>[];
+
+        _productOffers = rawOffers.map((raw) {
+          final m = Map<String, dynamic>.from(raw as Map);
+          final product = m['product'] is Map
+              ? Map<String, dynamic>.from(m['product'] as Map)
+              : <String, dynamic>{};
+          final craftsman = m['craftsman'] is Map
+              ? Map<String, dynamic>.from(m['craftsman'] as Map)
+              : <String, dynamic>{};
+
+          m['_kind'] = 'product_offer';
+          m['nameAr'] = product['titleAr'] ?? product['titleEn'] ?? product['title'] ?? '—';
+          m['nameEn'] = product['titleEn'] ?? product['titleAr'] ?? product['title'] ?? '—';
+          m['artisan'] = craftsman['name'] ?? '';
+          m['imageUrl'] = product['imageUrl'] ?? '';
+          m['quantity'] = m['quantity'] ?? 1;
+
+          // For a countered offer, show the artisan's latest counter price.
+          // Otherwise keep the customer's offered/list price as a fallback.
+          m['price'] = m['counterUnitPrice'] ??
+              m['acceptedUnitPrice'] ??
+              m['offeredUnitPrice'] ??
+              m['originalUnitPrice'] ??
+              0;
+
+          return m;
+        }).toList();
+      } else {
+        debugPrint('Could not load product offers: ${offersRes.statusCode} ${offersRes.body}');
+      }
+
       final interactionsRes = await ApiService.get('/interactions');
       if (interactionsRes.statusCode == 200) {
         final data = jsonDecode(interactionsRes.body);
@@ -126,7 +191,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       debugPrint('Error fetching orders/cart: $e');
       setState(() => _hasError = true);
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      _isFetching = false;
+      if (mounted) {
+        setState(() {
+          if (!silent) _isLoading = false;
+        });
+      }
     }
   }
 
@@ -256,6 +326,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
 
   @override
   void dispose() {
+    _autoRefreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     super.dispose();
   }
@@ -706,6 +778,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       ...customRequests.where((r) => r.status == 'pending_customer'),
       ...hireRequests.where((r) => r.status == 'pending_customer'),
       ..._standardOrders.where((r) => r['status'] == 'ready'),
+      // Product negotiations answered by the artisan with a counter-offer.
+      ..._productOffers.where((r) => r['status'] == 'countered'),
     ];
 
     final inProgress = [
@@ -1103,6 +1177,21 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   }
 
   void _navigateToDetail(BuildContext context, dynamic item) {
+    // Product price-negotiation cards are managed by ProductOffersScreen,
+    // where the customer can accept/reject the artisan counter-offer.
+    if (item is Map && item['_kind'] == 'product_offer') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductOffersScreen(
+            isArabic: widget.isArabic,
+            isDarkMode: widget.isDarkMode,
+          ),
+        ),
+      ).then((_) => _fetchData());
+      return;
+    }
+
     // Convert to a map for the OrderDetailScreen
     Map<String, dynamic> orderMap;
 
@@ -1246,6 +1335,7 @@ class _RequestCard extends StatelessWidget {
       'pending': t('قيد الانتظار', 'Pending'),
       'pending_artisan': t('في انتظار الرد', 'Awaiting Response'),
       'pending_customer': t('بانتظار موافقتك', 'Awaiting Your Approval'),
+      'countered': t('عرض مضاد', 'Counter Offer'),
       'accepted': t('مقبول', 'Accepted'),
       'in_progress': t('قيد التنفيذ', 'In Progress'),
       'completed': t('مكتمل', 'Completed'),
@@ -1261,6 +1351,7 @@ class _RequestCard extends StatelessWidget {
       'pending': Colors.orange,
       'pending_artisan': Colors.orange,
       'pending_customer': Colors.blue,
+      'countered': Colors.blue,
       'accepted': Colors.teal,
       'in_progress': const Color(0xFFD4A017),
       'completed': Colors.green,
@@ -1273,12 +1364,16 @@ class _RequestCard extends StatelessWidget {
   String get _typeLabel {
     if (item is CustomOrderRequest) return t('طلب مخصص', 'Custom Order');
     if (item is HireRequest) return t('عمل في الموقع', 'On-Site Work');
+    if (item is Map && item['_kind'] == 'product_offer') {
+      return t('مفاصلة سعر', 'Price Negotiation');
+    }
     return t('منتج جاهز', 'Ready-Made');
   }
 
   Color get _typeColor {
     if (item is CustomOrderRequest) return Colors.purple;
     if (item is HireRequest) return Colors.teal;
+    if (item is Map && item['_kind'] == 'product_offer') return Colors.blue;
     return const Color(0xFFD4A017);
   }
 
@@ -1401,7 +1496,7 @@ class _RequestCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${_price.toStringAsFixed(0)} JOD',
+                  '${_price.toStringAsFixed(2)} JOD',
                   style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 InkWell(

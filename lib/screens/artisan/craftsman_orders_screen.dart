@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'dart:convert';
 import '../../services/products_service.dart';
+import '../../services/api_service.dart';
 import '../custom_order/custom_order_provider.dart';
 import '../custom_order/custom_order_request.dart';
 import '../hire_order/hire_order_provider.dart';
@@ -42,6 +44,8 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
   List<Map<String, dynamic>> _productOrders = [];
   bool _loadingOrders = true;
   List<Map<String, dynamic>> _productOffers = [];
+
+  final Map<String, int> _customerReviewRatings = {};
 
   // ── Colors ──────────────────────────────────────────────────────────────────
   Color get bg =>
@@ -106,7 +110,45 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
         _productOrders = orders.map((o) => Map<String, dynamic>.from(o)).toList();
         _loadingOrders = false;
       });
+      await _loadCustomerReviewStates();
     }
+  }
+
+  Future<void> _loadCustomerReviewStates() async {
+    final completedIds = _productOrders
+        .where((o) {
+      final status = (o['status'] ?? '').toString();
+      return status == 'completed' || status == 'delivered';
+    })
+        .map((o) => o['id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toList();
+
+    for (final orderId in completedIds) {
+      try {
+        final response =
+        await ApiService.get('/reviews/customer/order/$orderId');
+
+        if (response.statusCode == 200 && response.body.isNotEmpty) {
+          final body = jsonDecode(response.body);
+          if (body is Map && body['reviewed'] == true) {
+            final review = body['review'];
+            final rawRating = review is Map ? review['rating'] : null;
+            final rating = rawRating is num
+                ? rawRating.toInt()
+                : int.tryParse(rawRating?.toString() ?? '');
+
+            if (rating != null) {
+              _customerReviewRatings[orderId] = rating;
+            }
+          } else {
+            _customerReviewRatings.remove(orderId);
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (mounted) setState(() {});
   }
 
   Future<void> _updateProductOrderStatus(String orderId, String status) async {
@@ -192,18 +234,29 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
       .where((o) => (o['status'] ?? 'pending').toString() == 'pending')
       .toList();
 
+  // Once the artisan accepts a paid ready-made order, it is already an
+  // approved active order. Show both `accepted` and `in_progress` in the
+  // In Progress tab so the order does not disappear after Accept.
   List<Map<String, dynamic>> get _readyProductOrders => _productOrders
-      .where((o) => (o['status'] ?? '').toString() == 'accepted')
+      .where((o) => (o['status'] ?? '').toString() == 'ready')
       .toList();
 
   List<Map<String, dynamic>> get _inProgressProductOrders => _productOrders
-      .where((o) => (o['status'] ?? '').toString() == 'in_progress')
+      .where((o) {
+    final status = (o['status'] ?? '').toString();
+    return status == 'accepted' || status == 'in_progress';
+  })
       .toList();
 
   List<Map<String, dynamic>> get _doneProductOrders => _productOrders
       .where((o) {
     final status = (o['status'] ?? '').toString();
-    return status == 'ready' || status == 'completed' || status == 'cancelled';
+
+    // `ready` is not finished yet. It belongs only in the Ready tab until
+    // the customer confirms receipt and the order becomes completed/delivered.
+    return status == 'completed' ||
+        status == 'delivered' ||
+        status == 'cancelled';
   })
       .toList();
 
@@ -505,6 +558,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                       isArabic: widget.isArabic,
                       isDarkMode: widget.isDarkMode,
                       customerName: request.customerName,
+                      orderId: request.id.toString(),
                     ),
                   ),
                 );
@@ -679,6 +733,7 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                 isArabic: widget.isArabic,
                 isDarkMode: widget.isDarkMode,
                 customerName: requests[i].customerName,
+                orderId: requests[i].id.toString(),
               ),
             ),
           );
@@ -911,28 +966,107 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                     ),
                   ),
                 )
-              else if (status == 'in_progress')
-                  ElevatedButton(
-                    onPressed: () =>
-                        _updateProductOrderStatus(orderId, 'ready'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+              else if (status == 'completed')
+                  _customerReviewRatings[orderId] != null
+                      ? Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: Colors.green.withValues(alpha: 0.55),
                       ),
                     ),
-                    child: Text(
-                      t('إكمال التوصيل', 'Complete'),
-                      style: const TextStyle(
-                        color: Colors.white,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 17,
+                          color: Colors.green,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          t(
+                            'تم التقييم ${_customerReviewRatings[orderId]}/5',
+                            'Rated ${_customerReviewRatings[orderId]}/5',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                      : OutlinedButton.icon(
+                    onPressed: () async {
+                      final rating = await Navigator.push<int>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CraftsmanReviewCustomerScreen(
+                            isArabic: widget.isArabic,
+                            isDarkMode: widget.isDarkMode,
+                            customerName: customerName,
+                            orderId: orderId,
+                          ),
+                        ),
+                      );
+
+                      if (rating != null && mounted) {
+                        setState(() {
+                          _customerReviewRatings[orderId] = rating;
+                        });
+                      }
+
+                      await _loadAllOrders();
+                    },
+                    icon: Icon(Icons.star, size: 17, color: gold),
+                    label: Text(
+                      t('تقييم الزبون', 'Rate Customer'),
+                      style: TextStyle(
+                        color: text,
+                        fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
                     ),
-                  ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: border),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  )
+                else if (status == 'in_progress')
+                    ElevatedButton(
+                      onPressed: () =>
+                          _updateProductOrderStatus(orderId, 'ready'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        t('إكمال التوصيل', 'Complete'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
             ],
           ),
         ],

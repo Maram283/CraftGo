@@ -946,6 +946,39 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  // ── Ready-Made Price Helpers ─────────────────────────────────────────────
+  double _number(dynamic value, [double fallback = 0]) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? fallback;
+  }
+
+  double get _readyMadeUnitPrice {
+    // For negotiated Product Offers, totalAmount is the authoritative amount
+    // charged by Stripe. For normal orders, fall back to unitPrice/price.
+    final quantity = _number(widget.order['quantity'], 1);
+    final totalAmount = _number(widget.order['totalAmount']);
+
+    if (totalAmount > 0 && quantity > 0) {
+      return totalAmount / quantity;
+    }
+
+    return _number(
+      widget.order['unitPrice'],
+      _number(widget.order['price']),
+    );
+  }
+
+  double get _readyMadeSubtotal {
+    final quantity = _number(widget.order['quantity'], 1);
+    final totalAmount = _number(widget.order['totalAmount']);
+
+    if (totalAmount > 0) return totalAmount;
+    return _readyMadeUnitPrice * quantity;
+  }
+
+  String _money(double value) =>
+      '${value.toStringAsFixed(value % 1 == 0 ? 0 : 2)} JOD';
+
   // ── Ready-Made Details ────────────────────────────────────────────────────
   Widget _buildReadyMadeDetails() {
     return Container(
@@ -1010,7 +1043,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Text(t('السعر للوحدة', 'Unit Price'), style: TextStyle(color: dim, fontSize: 14)),
               Text(
-                '${(widget.order['unitPrice'] ?? widget.order['price'] ?? 0).toStringAsFixed(0)} JOD',
+                _money(_readyMadeUnitPrice),
                 style: TextStyle(color: text, fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ],
@@ -1131,8 +1164,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       subtotal = hireDailyRate * hireDays;
       total = subtotal + hireMaterialCost;
     } else {
-      subtotal = (widget.order['price'] ?? 0).toDouble() * (widget.order['quantity'] ?? 1);
-      delivery = 15.0;
+      // Ready-made orders use the amount actually stored/charged for the order.
+      // Negotiated Product Offers store the agreed amount in totalAmount.
+      subtotal = _readyMadeSubtotal;
+
+      // Do not invent a fixed delivery fee here. Only display a delivery charge
+      // when the order itself contains one.
+      delivery = _number(
+        widget.order['deliveryFee'],
+        _number(widget.order['shippingFee']),
+      );
+
       total = subtotal + delivery;
     }
 
@@ -1157,10 +1199,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               '${hireMaterialCost.toStringAsFixed(0)} JOD',
             ),
           ] else
-            _buildPriceRow(t('المجموع الفرعي', 'Subtotal'), '${subtotal.toStringAsFixed(0)} JOD'),
+            _buildPriceRow(t('المجموع الفرعي', 'Subtotal'), _money(subtotal)),
           const SizedBox(height: 12),
-          if (!isCustomOrder && !isHireOrder) ...[
-            _buildPriceRow(t('التوصيل', 'Delivery'), '${delivery.toStringAsFixed(0)} JOD'),
+          if (!isCustomOrder && !isHireOrder && delivery > 0) ...[
+            _buildPriceRow(t('التوصيل', 'Delivery'), _money(delivery)),
             const SizedBox(height: 12),
           ],
           Divider(color: border),
@@ -1173,7 +1215,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 style: GoogleFonts.cairo(color: text, fontSize: 18, fontWeight: FontWeight.bold),
               ),
               Text(
-                '${total.toStringAsFixed(0)} JOD',
+                _money(total),
                 style: GoogleFonts.cairo(color: const Color(0xFF4CAF50), fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ],
