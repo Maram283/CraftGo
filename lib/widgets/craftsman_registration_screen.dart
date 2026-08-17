@@ -71,17 +71,43 @@ class _CraftsmanRegistrationScreenState
   final List<String> _selectedClays = [];
   final TextEditingController _otherClayController = TextEditingController();
 
+  final List<String> _jewelryMaterialsEn = [
+    'Gold',
+    'Silver',
+    'Stainless Steel',
+    'Brass',
+    'Copper',
+    'Beads',
+    'Resin',
+    'Other',
+  ];
+
+  final List<String> _jewelryMaterialsAr = [
+    'ذهب',
+    'فضة',
+    'ستانلس ستيل',
+    'نحاس أصفر',
+    'نحاس',
+    'خرز',
+    'ريزن',
+    'أخرى',
+  ];
+
+  final List<String> _selectedJewelryMaterials = [];
+  final TextEditingController _otherJewelryMaterialController =
+  TextEditingController();
+
   final List<String> _priceRangesAr = [
-    'ط£ظ‚ظ„ ظ…ظ† 50 â‚ھ',
-    '50 - 150 â‚ھ',
-    '150 - 300 â‚ھ',
-    'ط£ظƒط«ط± ظ…ظ† 300 â‚ھ'
+    'أقل من 50',
+    '50 - 150',
+    '150 - 300',
+    'أكثر من 300'
   ];
   final List<String> _priceRangesEn = [
-    'Under 50 â‚ھ',
-    '50 - 150 â‚ھ',
-    '150 - 300 â‚ھ',
-    'Over 300 â‚ھ'
+    'Under 50',
+    '50 - 150',
+    '150 - 300',
+    'Over 300'
   ];
   String? _selectedPriceRange;
 
@@ -124,6 +150,7 @@ class _CraftsmanRegistrationScreenState
     _experienceController.dispose();
     _bioController.dispose();
     _otherClayController.dispose();
+    _otherJewelryMaterialController.dispose();
     for (var c in _otpControllers) {
       c.dispose();
     }
@@ -132,6 +159,32 @@ class _CraftsmanRegistrationScreenState
     }
     _otpTimer?.cancel();
     super.dispose();
+  }
+
+  List<String>? _currentSpecializations() {
+    final String category = widget.selectedCategory['titleEn'] ?? '';
+
+    if (category == 'Pottery & Ceramics') {
+      final values = List<String>.from(_selectedClays);
+      if (values.contains('Other')) {
+        values.remove('Other');
+        final other = _otherClayController.text.trim();
+        if (other.isNotEmpty) values.add(other);
+      }
+      return values.isEmpty ? null : values;
+    }
+
+    if (category == 'Jewelry & Accessories') {
+      final values = List<String>.from(_selectedJewelryMaterials);
+      if (values.contains('Other')) {
+        values.remove('Other');
+        final other = _otherJewelryMaterialController.text.trim();
+        if (other.isNotEmpty) values.add(other);
+      }
+      return values.isEmpty ? null : values;
+    }
+
+    return null;
   }
 
   Future<void> _generateAIBio() async {
@@ -143,7 +196,8 @@ class _CraftsmanRegistrationScreenState
       final generatedBio = await AiService.generateBio(
         craftCategory: categoryEn,
         experience: experience,
-        specializations: _selectedClays.isNotEmpty ? _selectedClays : null,
+        specializations: _currentSpecializations(),
+        language: isArabic ? 'ar' : 'en',
       );
 
       if (generatedBio != null && generatedBio.isNotEmpty) {
@@ -268,7 +322,7 @@ class _CraftsmanRegistrationScreenState
       }
       // Must contain at least one letter AND one number
       final hasLetter =
-      RegExp(r'[a-zA-Zط€-غ؟]').hasMatch(_passwordController.text);
+      RegExp(r'[A-Za-z]').hasMatch(_passwordController.text);
       final hasDigit = RegExp(r'[0-9]').hasMatch(_passwordController.text);
       if (!hasLetter || !hasDigit) {
         _showError(isArabic
@@ -370,12 +424,29 @@ class _CraftsmanRegistrationScreenState
         return;
       }
 
+      if (widget.selectedCategory['titleEn'] == 'Jewelry & Accessories' &&
+          _selectedJewelryMaterials.isEmpty) {
+        _showError(isArabic
+            ? 'الرجاء اختيار مادة واحدة على الأقل'
+            : 'Please select at least one material');
+        return;
+      }
+
+      if (_selectedJewelryMaterials.contains('Other') &&
+          _otherJewelryMaterialController.text.trim().isEmpty) {
+        _showError(isArabic
+            ? 'الرجاء كتابة المادة الأخرى'
+            : 'Please specify the other material');
+        return;
+      }
+
       // ًں¤– AI Bio Validation
       _showAiCheckingDialog();
       final craftCategory = widget.selectedCategory['titleEn'] ?? 'Crafts';
       final result = await AiService.validateBio(
         bio: _bioController.text.trim(),
         craftCategory: craftCategory,
+        language: isArabic ? 'ar' : 'en',
       );
       if (!mounted) return;
       Navigator.pop(context); // dismiss AI checking dialog
@@ -416,7 +487,7 @@ class _CraftsmanRegistrationScreenState
         experienceYears: int.tryParse(_experienceController.text) ?? 0,
         bio: _bioController.text.trim(),
         priceRange: _selectedPriceRange,
-        specializations: _selectedClays.isNotEmpty ? _selectedClays : null,
+        specializations: _currentSpecializations(),
         trustedHands: _isIdUploaded,
         idVerificationDetails: _idVerificationDetails,
         portfolioImageUrls: _portfolioImageUrls,
@@ -683,7 +754,6 @@ class _CraftsmanRegistrationScreenState
 
               Expanded(
                 child: Scrollbar(
-                  thumbVisibility: true,
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(
@@ -1263,10 +1333,10 @@ class _CraftsmanRegistrationScreenState
                       const SizedBox(width: 8),
                       Text(
                         _isGeneratingBio
-                            ? (isArabic ? 'ط¬ط§ط±ظٹ ط§ظ„ط¥ظ†ط´ط§ط،...' : 'Generating...')
+                            ? (isArabic ? 'جاري الإنشاء...' : 'Generating...')
                             : _bioSuggestions.isEmpty
-                            ? (isArabic ? 'ط¥ظ†ط´ط§ط، ظ†ط¨ط°ط© ط§ط­طھط±ط§ظپظٹط© âœ¨' : 'âœ¨ Generate Professional Bio')
-                            : (isArabic ? 'ط§ظ‚طھط±ط§ط­ ط¢ط®ط± ًں”„' : 'ًں”„ Try Another'),
+                            ? (isArabic ? '✨ إنشاء نبذة احترافية' : '✨ Generate Professional Bio')
+                            : (isArabic ? '↻ اقتراح آخر' : '↻ Try Another'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -1348,7 +1418,7 @@ class _CraftsmanRegistrationScreenState
         ),
         const SizedBox(height: 20),
         Text(
-          isArabic ? "ظ…طھظˆط³ط· ط³ط¹ط± ط§ظ„ظ‚ط·ط¹ط© (â‚ھ)" : "Average Piece Price (â‚ھ)",
+          isArabic ? "متوسط سعر القطعة (JOD)" : "Average Piece Price (JOD)",
           style: TextStyle(color: secondaryTextColor, fontSize: 14),
         ),
         const SizedBox(height: 10),
@@ -1359,11 +1429,14 @@ class _CraftsmanRegistrationScreenState
             final enLabel = _priceRangesEn[index];
             final isSelected = _selectedPriceRange == enLabel;
             return ChoiceChip(
-              label: Text(
-                isArabic ? _priceRangesAr[index] : enLabel,
-                style: TextStyle(
-                  color: isSelected ? Colors.black : primaryTextColor,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              label: Directionality(
+                textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+                child: Text(
+                  isArabic ? _priceRangesAr[index] : enLabel,
+                  style: TextStyle(
+                    color: isSelected ? Colors.black : primaryTextColor,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  ),
                 ),
               ),
               selected: isSelected,
@@ -1493,30 +1566,106 @@ class _CraftsmanRegistrationScreenState
             ],
           ),
         if (titleEn == "Jewelry & Accessories")
-          TextFormField(
-            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-            style: TextStyle(color: primaryTextColor),
-            decoration: InputDecoration(
-              labelText: isArabic
-                  ? "ظ…ط§ ظ‡ظٹ ط§ظ„ظ…ط¹ط§ط¯ظ† ط§ظ„طھظٹ طھط¹ظ…ظ„ ط¨ظ‡ط§طں"
-                  : "Metals you work with?",
-              labelStyle: TextStyle(color: secondaryTextColor),
-              prefixIcon:
-              Icon(Icons.diamond_outlined, color: secondaryTextColor),
-              filled: true,
-              fillColor: inputFillColor,
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: borderColor),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isArabic ? "المواد التي تعمل بها" : "Materials you work with",
+                style: TextStyle(color: secondaryTextColor, fontSize: 14),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                const BorderSide(color: Color(0xFFD4A017), width: 2),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: List.generate(_jewelryMaterialsEn.length, (index) {
+                  final enLabel = _jewelryMaterialsEn[index];
+                  final isSelected = _selectedJewelryMaterials.contains(enLabel);
+                  return FilterChip(
+                    avatar: enLabel == 'Other'
+                        ? Icon(
+                      Icons.edit_outlined,
+                      size: 16,
+                      color: isSelected ? Colors.black : secondaryTextColor,
+                    )
+                        : null,
+                    label: Text(
+                      isArabic ? _jewelryMaterialsAr[index] : enLabel,
+                      style: TextStyle(
+                        color: isSelected ? Colors.black : primaryTextColor,
+                        fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontSize: 13,
+                      ),
+                    ),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedJewelryMaterials.add(enLabel);
+                        } else {
+                          _selectedJewelryMaterials.remove(enLabel);
+                          if (enLabel == 'Other') {
+                            _otherJewelryMaterialController.clear();
+                          }
+                        }
+                      });
+                    },
+                    selectedColor: const Color(0xFFD4A017),
+                    backgroundColor: inputFillColor,
+                    checkmarkColor: Colors.black,
+                    showCheckmark: enLabel != 'Other',
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: isSelected
+                            ? const Color(0xFFD4A017)
+                            : borderColor,
+                      ),
+                    ),
+                  );
+                }),
               ),
-              contentPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            ),
+              if (_selectedJewelryMaterials.contains('Other')) ...[
+                const SizedBox(height: 15),
+                TextFormField(
+                  controller: _otherJewelryMaterialController,
+                  textDirection:
+                  isArabic ? TextDirection.rtl : TextDirection.ltr,
+                  style: TextStyle(color: primaryTextColor),
+                  decoration: InputDecoration(
+                    labelText: isArabic
+                        ? "اكتب مادة أخرى"
+                        : "Specify another material",
+                    hintText: isArabic
+                        ? "مثال: أحجار طبيعية، جلد..."
+                        : "e.g. natural stones, leather...",
+                    labelStyle: TextStyle(color: secondaryTextColor),
+                    hintStyle: TextStyle(
+                      color: secondaryTextColor.withValues(alpha: 0.65),
+                    ),
+                    prefixIcon:
+                    Icon(Icons.edit_outlined, color: secondaryTextColor),
+                    filled: true,
+                    fillColor: inputFillColor,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFD4A017),
+                        width: 2,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
       ],
     );
@@ -1727,7 +1876,7 @@ class _CraftsmanRegistrationScreenState
                 child: Text(
                   isArabic
                       ? "طµظˆط±ط© ط§ظ„ظ‡ظˆظٹط© ط§ط®طھظٹط§ط±ظٹط© â€” طھظ…ظ†ط­ظƒ ط´ط§ط±ط© \u00abط£ظٹط¯ظچ ظ…ظˆط«ظˆظ‚ط©\u00bb ط¹ظ†ط¯ ط§ظ„ظ…ظˆط§ظپظ‚ط© ط¹ظ„ظٹظ‡ط§."
-                      : "ID is optional â€” submitting it earns you the \"Trusted Hands\" badge after admin approval.",
+                      : "ID is optional - submitting it earns you the \"Trusted Hands\" badge after admin approval.",
                   style:
                   const TextStyle(color: Color(0xFFD4A017), fontSize: 12),
                 ),

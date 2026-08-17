@@ -107,8 +107,8 @@ class PendingVerificationScreen extends StatelessWidget {
                       // Message
                       Text(
                         isArabic
-                            ? "شكراً لتسجيلك معنا! الإدارة تقوم حالياً بمراجعة هويتك وأعمالك. ستصلك رسالة عند تفعيل حسابك بالكامل لتتمكن من استقبال الطلبات."
-                            : "Thank you for registering! Our admins are reviewing your ID and portfolio. You will be notified once your account is fully activated.",
+                            ? "شكراً لتسجيلك معنا! الإدارة تقوم حالياً بمراجعة ملفك وأعمالك، وإذا طلبت شارة الأيدي الموثوقة فسيتم أيضاً مراجعة الهوية. ستصلك رسالة عند تفعيل الحساب."
+                            : "Thank you for registering! Our admins are reviewing your profile and portfolio. If you requested Trusted Hands, your ID will also be reviewed. You will be notified once your account is activated.",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: secondaryTextColor,
@@ -192,16 +192,18 @@ class PendingVerificationScreen extends StatelessWidget {
                                   isDarkMode: isDarkMode,
                                   onToggleLanguage: onToggleLanguage,
                                   onToggleTheme: onToggleTheme,
-                                  craftsmanName: "محمد الحرفي", // Mock Data
+                                  // The shell/dashboard load the logged-in artisan's
+                                  // real data from the current session/backend.
+                                  // Do not inject fake profile information here.
+                                  craftsmanName: '',
                                   craftsmanCategoryAr:
-                                      selectedCategory['titleAr'] ?? "حرفي",
+                                  selectedCategory['titleAr'] ?? 'حرفي',
                                   craftsmanCategoryEn:
-                                      selectedCategory['titleEn'] ??
-                                      "Craftsman",
-                                  craftsmanCity: "نابلس، فلسطين",
-                                  craftsmanBio:
-                                      "خبير في الأعمال الخشبية الكلاسيكية والمودرن.",
-                                  craftsmanExperience: "12 سنة",
+                                  selectedCategory['titleEn'] ?? 'Craftsman',
+                                  craftsmanCity: '',
+                                  craftsmanBio: '',
+                                  craftsmanExperience: '',
+                                  verificationStatus: 'pending_review',
                                   isVerified: false,
                                   isPending: true,
                                 ),

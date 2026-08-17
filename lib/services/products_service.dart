@@ -41,6 +41,7 @@ class ProductsService {
     required String category,
     required bool isPublic,
     String? imageUrl,
+    List<String> images = const <String>[],
   }) async {
     try {
       final response = await ApiService.post('/products', body: {
@@ -56,6 +57,7 @@ class ProductsService {
         'isPublic': isPublic,
         if (imageUrl != null && imageUrl.isNotEmpty)
           'imageUrl': imageUrl,
+        'images': images,
       });
 
       if (response.statusCode == 201) {

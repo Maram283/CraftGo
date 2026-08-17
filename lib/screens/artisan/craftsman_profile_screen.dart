@@ -7,6 +7,7 @@ import '../../services/craftsman_service.dart';
 import '../../services/cloudinary_service.dart';
 import '../../services/products_service.dart';
 import 'add_product_screen.dart';
+import 'craftsman_offers_screen.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
 
@@ -1065,15 +1066,50 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
 
                     // ── Products ───────────────────────────────────────────
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          t('منتجاتي', 'My Products'),
-                          style: GoogleFonts.cairo(
+                        Expanded(
+                          child: Text(
+                            t('منتجاتي', 'My Products'),
+                            style: GoogleFonts.cairo(
                               color: text,
                               fontWeight: FontWeight.bold,
-                              fontSize: 16),
+                              fontSize: 16,
+                            ),
+                          ),
                         ),
+                        TextButton(
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => CraftsmanOffersScreen(
+                                  isArabic: widget.isArabic,
+                                  isDarkMode: widget.isDarkMode,
+                                  artisanId: widget.craftsmanId,
+                                ),
+                              ),
+                            );
+
+                            // Refresh the 4-product preview after returning
+                            // in case a product was edited, hidden, or deleted.
+                            if (mounted) {
+                              await _fetchProducts();
+                            }
+                          },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            t('عرض الكل', 'View All'),
+                            style: GoogleFonts.cairo(
+                              color: accent,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
                         TextButton.icon(
                           onPressed: () async {
                             await Navigator.push(
@@ -1092,13 +1128,14 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
                               await _fetchProducts();
                             }
                           },
-                          icon: Icon(Icons.add, color: accent, size: 18),
+                          icon: Icon(Icons.add, color: accent, size: 17),
                           label: Text(
                             t('أضف منتج', 'Add Product'),
                             style: GoogleFonts.cairo(
-                                color: accent,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13),
+                              color: accent,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
                           ),
                           style: TextButton.styleFrom(
                             padding: EdgeInsets.zero,
@@ -1461,7 +1498,26 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
       );
     }
 
-    final visibleProducts = _products.take(4).toList();
+    // Profile shows only the 4 most recently added products.
+    // My Offers remains the full product-management screen.
+    final sortedProducts = List<Map<String, dynamic>>.from(_products);
+
+    sortedProducts.sort((a, b) {
+      final aDate = DateTime.tryParse(
+        (a['createdAt'] ?? a['created_at'] ?? '').toString(),
+      );
+      final bDate = DateTime.tryParse(
+        (b['createdAt'] ?? b['created_at'] ?? '').toString(),
+      );
+
+      if (aDate == null && bDate == null) return 0;
+      if (aDate == null) return 1;
+      if (bDate == null) return -1;
+
+      return bDate.compareTo(aDate);
+    });
+
+    final visibleProducts = sortedProducts.take(4).toList();
 
     return GridView.builder(
       shrinkWrap: true,
@@ -2210,7 +2266,7 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
               final appState = context.read<AppState>();
               Navigator.pop(ctx); // close dialog
               await appState.logout(); // <-- Fix: actually log out
-              
+
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(

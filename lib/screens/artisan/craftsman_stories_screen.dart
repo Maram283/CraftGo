@@ -65,7 +65,7 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
           'timeEn': _formatTime(s['createdAt']),
           'likes': s['likes'] ?? 0,
           'comments': s['commentsCount'] ?? 0,
-          'liked': false,
+          'liked': (s['likedBy'] is List) && (s['likedBy'] as List).map((e) => e.toString()).contains(widget.artisanId),
         }).toList();
         _loadingStories = false;
       });
@@ -526,93 +526,460 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
   }
 
 
-  Future<void> _showCommentsComingSoon() async {
+  String _commentTime(dynamic raw) {
+    final dt = DateTime.tryParse(raw?.toString() ?? '');
+    if (dt == null) return '';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return t('الآن', 'now');
+    if (diff.inMinutes < 60) return t('منذ ${diff.inMinutes} د', '${diff.inMinutes}m ago');
+    if (diff.inHours < 24) return t('منذ ${diff.inHours} س', '${diff.inHours}h ago');
+    return t('منذ ${diff.inDays} يوم', '${diff.inDays}d ago');
+  }
+
+  Widget _avatar({
+    String? imageUrl,
+    required String name,
+    double radius = 20,
+  }) {
+    final cleanUrl = imageUrl?.trim() ?? '';
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: accent.withValues(alpha: 0.18),
+      backgroundImage: cleanUrl.isNotEmpty ? NetworkImage(cleanUrl) : null,
+      child: cleanUrl.isEmpty
+          ? Text(
+        name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase(),
+        style: TextStyle(
+          color: accent,
+          fontWeight: FontWeight.bold,
+          fontSize: radius * 0.8,
+        ),
+      )
+          : null,
+    );
+  }
+
+  Future<void> _showComments(Map<String, dynamic> story) async {
+    final storyId = story['id']?.toString() ?? '';
+    if (storyId.isEmpty) return;
+
+    final commentController = TextEditingController();
+    List<Map<String, dynamic>> comments = [];
+    bool loading = true;
+    bool sending = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> loadComments() async {
+            final data = await StoryService.getComments(storyId);
+            if (!sheetContext.mounted) return;
+            setSheetState(() {
+              comments = data;
+              loading = false;
+            });
+          }
+
+          if (loading && comments.isEmpty) {
+            Future.microtask(loadComments);
+          }
+
+          Future<void> sendComment() async {
+            final value = commentController.text.trim();
+            if (value.isEmpty || sending) return;
+
+            setSheetState(() => sending = true);
+            final created = await StoryService.addComment(storyId, value);
+            if (!sheetContext.mounted) return;
+
+            if (created != null) {
+              commentController.clear();
+              setSheetState(() {
+                comments.insert(0, created);
+                sending = false;
+              });
+              if (mounted) {
+                setState(() {
+                  story['comments'] =
+                      (int.tryParse((story['comments'] ?? 0).toString()) ?? 0) + 1;
+                });
+              }
+            } else {
+              setSheetState(() => sending = false);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      t('تعذر إضافة التعليق', 'Could not add comment'),
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+          }
+
+          return Directionality(
+            textDirection:
+            widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: SafeArea(
+                child: Container(
+                  height: MediaQuery.of(sheetContext).size.height * 0.72,
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                    border: Border.all(color: border),
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: dim.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                        child: Row(
+                          children: [
+                            Icon(Icons.forum_outlined, color: accent),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                t('التعليقات', 'Comments'),
+                                style: GoogleFonts.cairo(
+                                  color: text,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${story['comments'] ?? 0}',
+                              style: GoogleFonts.cairo(
+                                color: dim,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, color: border),
+                      Expanded(
+                        child: loading
+                            ? Center(
+                          child: CircularProgressIndicator(color: accent),
+                        )
+                            : comments.isEmpty
+                            ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 42,
+                                  color: dim,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  t(
+                                    'لا توجد تعليقات بعد',
+                                    'No comments yet',
+                                  ),
+                                  style: GoogleFonts.cairo(
+                                    color: text,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  t(
+                                    'كوني أول من يضيف تعليقاً.',
+                                    'Be the first to leave a comment.',
+                                  ),
+                                  style: GoogleFonts.cairo(
+                                    color: dim,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                            : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: comments.length,
+                          separatorBuilder: (_, __) =>
+                          const SizedBox(height: 12),
+                          itemBuilder: (_, index) {
+                            final comment = comments[index];
+                            final name =
+                            (comment['userName'] ?? 'User').toString();
+                            final avatar =
+                            comment['profileImage']?.toString();
+                            final mine =
+                                comment['userId']?.toString() ==
+                                    widget.artisanId;
+                            return Row(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                              children: [
+                                _avatar(
+                                  imageUrl: avatar,
+                                  name: name,
+                                  radius: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(11),
+                                    decoration: BoxDecoration(
+                                      color: widget.isDarkMode
+                                          ? Colors.white.withValues(
+                                        alpha: 0.045,
+                                      )
+                                          : Colors.black.withValues(
+                                        alpha: 0.035,
+                                      ),
+                                      borderRadius:
+                                      BorderRadius.circular(14),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                name,
+                                                style:
+                                                GoogleFonts.cairo(
+                                                  color: text,
+                                                  fontSize: 12.5,
+                                                  fontWeight:
+                                                  FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              _commentTime(
+                                                comment['createdAt'],
+                                              ),
+                                              style:
+                                              GoogleFonts.cairo(
+                                                color: dim,
+                                                fontSize: 9.5,
+                                              ),
+                                            ),
+                                            if (mine) ...[
+                                              const SizedBox(width: 4),
+                                              IconButton(
+                                                tooltip: t(
+                                                  'حذف التعليق',
+                                                  'Delete comment',
+                                                ),
+                                                onPressed: () async {
+                                                  final commentId =
+                                                      comment['id']
+                                                          ?.toString() ??
+                                                          '';
+                                                  if (commentId.isEmpty) {
+                                                    return;
+                                                  }
+                                                  final deleted =
+                                                  await StoryService
+                                                      .deleteComment(
+                                                    storyId,
+                                                    commentId,
+                                                  );
+                                                  if (!sheetContext
+                                                      .mounted) {
+                                                    return;
+                                                  }
+                                                  if (deleted) {
+                                                    setSheetState(() {
+                                                      comments
+                                                          .removeAt(index);
+                                                    });
+                                                    if (mounted) {
+                                                      setState(() {
+                                                        story['comments'] =
+                                                            ((int.tryParse((story['comments'] ?? 0).toString()) ??
+                                                                0) -
+                                                                1)
+                                                                .clamp(
+                                                              0,
+                                                              999999,
+                                                            );
+                                                      });
+                                                    }
+                                                  }
+                                                },
+                                                icon: const Icon(
+                                                  Icons
+                                                      .delete_outline,
+                                                  size: 17,
+                                                  color: Colors
+                                                      .redAccent,
+                                                ),
+                                                padding:
+                                                EdgeInsets.zero,
+                                                constraints:
+                                                const BoxConstraints(),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          (comment['text'] ?? '')
+                                              .toString(),
+                                          style: GoogleFonts.cairo(
+                                            color: text,
+                                            fontSize: 12.5,
+                                            height: 1.45,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                      Divider(height: 1, color: border),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: commentController,
+                                maxLines: 3,
+                                minLines: 1,
+                                style: GoogleFonts.cairo(color: text),
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => sendComment(),
+                                decoration: InputDecoration(
+                                  hintText: t(
+                                    'اكتب تعليقاً...',
+                                    'Write a comment...',
+                                  ),
+                                  hintStyle: GoogleFonts.cairo(color: dim),
+                                  filled: true,
+                                  fillColor: widget.isDarkMode
+                                      ? Colors.white.withValues(alpha: 0.045)
+                                      : Colors.black.withValues(alpha: 0.035),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              onPressed: sending ? null : sendComment,
+                              icon: sending
+                                  ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.black,
+                                ),
+                              )
+                                  : const Icon(Icons.send_rounded),
+                              style: IconButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: Colors.black,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    commentController.dispose();
+  }
+
+  Future<void> _showCreateStoryOptions() async {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Directionality(
-        textDirection:
-        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
-        child: SafeArea(
-          child: Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: dim.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+      builder: (ctx) => SafeArea(
+        child: Container(
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                t('قصة جديدة', 'New Story'),
+                style: GoogleFonts.cairo(
+                  color: text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(height: 22),
-                Container(
-                  width: 68,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.forum_outlined,
-                    color: accent,
-                    size: 32,
-                  ),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: Icon(Icons.edit_outlined, color: accent),
+                title: Text(
+                  t('منشور نصي', 'Text Post'),
+                  style: GoogleFonts.cairo(color: text),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  t('التعليقات قريباً', 'Comments Coming Soon'),
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cairo(
-                    color: text,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _postStory();
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.photo_outlined, color: accent),
+                title: Text(
+                  t('صورة', 'Photo'),
+                  style: GoogleFonts.cairo(color: text),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  t(
-                    'نعمل على تجهيز مساحة تفاعل مرتبة تسمح بالإعجاب وإضافة التعليقات والردود.',
-                    'We are preparing a polished interaction space for likes, comments, and replies.',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cairo(
-                    color: dim,
-                    fontSize: 13,
-                    height: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: Text(
-                      t('حسناً', 'Got it'),
-                      style: GoogleFonts.cairo(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _postStory(openImagePicker: true);
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -631,7 +998,13 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
             ?.toString()
             .trim() ??
             t('حرفي', 'Artisan');
+    final time =
+        (widget.isArabic ? story['timeAr'] : story['timeEn'])
+            ?.toString()
+            .trim() ??
+            '';
     final heroTag = 'story-image-${story['id'] ?? imageUrl}';
+    final isTextOnly = imageUrl.isEmpty;
 
     Navigator.of(context).push(
       PageRouteBuilder<void>(
@@ -646,126 +1019,257 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
                 children: [
                   Positioned.fill(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(18, 72, 18, 28),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 520),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (imageUrl.isNotEmpty)
-                                Hero(
-                                  tag: heroTag,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(24),
-                                    child: AspectRatio(
-                                      aspectRatio: 4 / 5,
-                                      child: Image.network(
-                                        imageUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) => Container(
-                                          color: const Color(0xFF1C2431),
-                                          alignment: Alignment.center,
-                                          child: const Icon(
-                                            Icons.broken_image_outlined,
-                                            color: Colors.white54,
-                                            size: 52,
+                      padding: const EdgeInsets.fromLTRB(18, 76, 18, 28),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: MediaQuery.of(context).size.height - 140,
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: Column(
+                              mainAxisAlignment: isTextOnly
+                                  ? MainAxisAlignment.center
+                                  : MainAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Text-only stories get a deliberate, designed
+                                // story card instead of looking like a missing image.
+                                if (isTextOnly)
+                                  Container(
+                                    padding: const EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1C2431),
+                                      borderRadius: BorderRadius.circular(24),
+                                      border: Border.all(
+                                        color: accent.withValues(alpha: 0.28),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            _avatar(
+                                              imageUrl:
+                                              story['avatar']?.toString(),
+                                              name: author,
+                                              radius: 22,
+                                            ),
+                                            const SizedBox(width: 11),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    author,
+                                                    overflow:
+                                                    TextOverflow.ellipsis,
+                                                    style: GoogleFonts.cairo(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                      FontWeight.bold,
+                                                      fontSize: 14,
+                                                    ),
+                                                  ),
+                                                  if (time.isNotEmpty)
+                                                    Text(
+                                                      time,
+                                                      style: GoogleFonts.cairo(
+                                                        color: Colors.white54,
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                            Icon(
+                                              Icons.format_quote_rounded,
+                                              color: accent,
+                                              size: 28,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 24),
+                                        Text(
+                                          storyText,
+                                          textAlign: widget.isArabic
+                                              ? TextAlign.right
+                                              : TextAlign.left,
+                                          style: GoogleFonts.cairo(
+                                            color: Colors.white,
+                                            fontSize: 18,
+                                            height: 1.8,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 24),
+                                        Divider(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.08,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.favorite_border,
+                                              color: Colors.white70,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              '${story['likes'] ?? 0}',
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 20),
+                                            const Icon(
+                                              Icons.chat_bubble_outline,
+                                              color: Colors.white70,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              '${story['comments'] ?? 0}',
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else ...[
+                                  Hero(
+                                    tag: heroTag,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(24),
+                                      child: AspectRatio(
+                                        aspectRatio: 4 / 5,
+                                        child: Image.network(
+                                          imageUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              Container(
+                                                color: const Color(0xFF1C2431),
+                                                alignment: Alignment.center,
+                                                child: const Icon(
+                                                  Icons.broken_image_outlined,
+                                                  color: Colors.white54,
+                                                  size: 52,
+                                                ),
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (storyText.isNotEmpty) ...[
+                                    const SizedBox(height: 18),
+                                    Container(
+                                      padding: const EdgeInsets.all(18),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF1C2431),
+                                        borderRadius:
+                                        BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.1,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                ),
-                              if (storyText.isNotEmpty) ...[
-                                const SizedBox(height: 18),
-                                Container(
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1C2431),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.1),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    storyText,
-                                    textAlign: widget.isArabic
-                                        ? TextAlign.right
-                                        : TextAlign.left,
-                                    style: GoogleFonts.cairo(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      height: 1.7,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 15,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF141B26),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor:
-                                      accent.withValues(alpha: 0.2),
                                       child: Text(
-                                        author.isEmpty
-                                            ? '?'
-                                            : author.characters.first,
-                                        style: TextStyle(
-                                          color: accent,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        author,
-                                        overflow: TextOverflow.ellipsis,
+                                        storyText,
+                                        textAlign: widget.isArabic
+                                            ? TextAlign.right
+                                            : TextAlign.left,
                                         style: GoogleFonts.cairo(
                                           color: Colors.white,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          height: 1.7,
                                         ),
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.favorite_border,
-                                      color: Colors.white70,
-                                      size: 19,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${story['likes'] ?? 0}',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    const Icon(
-                                      Icons.chat_bubble_outline,
-                                      color: Colors.white70,
-                                      size: 19,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${story['comments'] ?? 0}',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
                                       ),
                                     ),
                                   ],
-                                ),
-                              ),
-                            ],
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 15,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF141B26),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        _avatar(
+                                          imageUrl:
+                                          story['avatar']?.toString(),
+                                          name: author,
+                                          radius: 18,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                author,
+                                                overflow:
+                                                TextOverflow.ellipsis,
+                                                style: GoogleFonts.cairo(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                              if (time.isNotEmpty)
+                                                Text(
+                                                  time,
+                                                  style: const TextStyle(
+                                                    color: Colors.white54,
+                                                    fontSize: 10,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.favorite_border,
+                                          color: Colors.white70,
+                                          size: 19,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${story['likes'] ?? 0}',
+                                          style: const TextStyle(
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        const Icon(
+                                          Icons.chat_bubble_outline,
+                                          color: Colors.white70,
+                                          size: 19,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${story['comments'] ?? 0}',
+                                          style: const TextStyle(
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -837,7 +1341,7 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(
-            onPressed: () => _postStory(),
+            onPressed: _showCreateStoryOptions,
             icon: const Icon(Icons.add, color: Colors.black),
             label: Text(
               t('إنشاء أول قصة', 'Create First Story'),
@@ -896,7 +1400,7 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _postStory(),
+          onPressed: _showCreateStoryOptions,
           icon: const Icon(Icons.add),
           label: Text(
             t('قصة جديدة', 'New Story'),
@@ -938,23 +1442,7 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
                       icon: Icons.camera_alt_outlined,
                       label: t('صورة', 'Photo'),
                     ),
-                    _storyCircle(
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              t(
-                                'رفع الفيديو غير مفعّل حالياً',
-                                'Video upload is not enabled yet',
-                              ),
-                            ),
-                            backgroundColor: Colors.orange,
-                          ),
-                        );
-                      },
-                      icon: Icons.video_camera_back_outlined,
-                      label: t('فيديو', 'Video'),
-                    ),
+
                   ],
                 ),
               ),
@@ -1040,17 +1528,10 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
         children: [
           Row(
             children: [
-              CircleAvatar(
+              _avatar(
+                imageUrl: story['avatar']?.toString(),
+                name: safeAuthor,
                 radius: 20,
-                backgroundColor: accent.withValues(alpha: 0.2),
-                child: Text(
-                  safeAuthor[0],
-                  style: TextStyle(
-                    color: accent,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1186,25 +1667,36 @@ class _CraftsmanStoriesScreenState extends State<CraftsmanStoriesScreen> {
                 ],
               ),
               const SizedBox(width: 16),
-              Row(
-                children: [
-                  Icon(
-                    Icons.chat_bubble_outline,
-                    size: 20,
-                    color: dim,
+              InkWell(
+                onTap: () => _showComments(story),
+                borderRadius: BorderRadius.circular(18),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    comments.toString(),
-                    style: TextStyle(color: dim, fontSize: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        size: 20,
+                        color: dim,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        comments.toString(),
+                        style: TextStyle(color: dim, fontSize: 12),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: _showCommentsComingSoon,
-                child: Text(
-                  t('تفاعل', 'Engage'),
+              TextButton.icon(
+                onPressed: () => _showComments(story),
+                icon: Icon(Icons.mode_comment_outlined, color: accent, size: 17),
+                label: Text(
+                  t('تعليق', 'Comment'),
                   style: GoogleFonts.cairo(
                     color: accent,
                     fontWeight: FontWeight.bold,

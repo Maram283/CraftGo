@@ -150,6 +150,8 @@ class AiService {
     required String dimensions,
     required String colors,
     required bool hasImage,
+    String description = '',
+    int imageCount = 0,
     String language = 'ar',
   }) async {
     try {
@@ -160,6 +162,8 @@ class AiService {
         'dimensions': dimensions,
         'colors': colors,
         'hasImage': hasImage,
+        'description': description,
+        'imageCount': imageCount,
         'language': language,
       });
 

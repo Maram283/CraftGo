@@ -97,6 +97,9 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
           'category': artisan['category'] ?? artisan['primaryCategory'] ?? '',
           'bio': artisan['bio'] ?? '',
           'experienceYears': artisan['experienceYears'] ?? 0,
+          'priceRange': artisan['priceRange'] ?? '',
+          'specializations': artisan['specializations'] ?? const [],
+          'trustedHands': artisan['trustedHands'] == true,
           'portfolioImages': _portfolioUrls(artisan),
           'idFrontUrl': _normalizeUrl(artisan['idFrontUrl']),
           'idBackUrl': _normalizeUrl(artisan['idBackUrl']),
@@ -130,10 +133,10 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
         setState(() {
           _pendingArtisans[index]['aiLoading'] = false;
           _pendingArtisans[index]['aiError'] = (body['error'] ??
-                  t(
-                    'تعذر الحصول على تقييم Groq.',
-                    'Could not get the Groq assessment.',
-                  ))
+              t(
+                'تعذر الحصول على تقييم Groq.',
+                'Could not get the Groq assessment.',
+              ))
               .toString();
         });
       }
@@ -171,16 +174,16 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
               ? t('تم قبول الحرفي بنجاح ✓', 'Artisan approved successfully ✓')
               : t('تم رفض الطلب', 'Request rejected')),
           backgroundColor:
-              action == 'approve' ? accentColor : Colors.red.shade600,
+          action == 'approve' ? accentColor : Colors.red.shade600,
           behavior: SnackBarBehavior.floating,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ));
       } else {
         setState(() => _pendingArtisans[index]['loading'] = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(t('حدث خطأ، حاول مجدداً', 'Error occurred, try again')),
+          Text(t('حدث خطأ، حاول مجدداً', 'Error occurred, try again')),
           backgroundColor: Colors.red,
         ));
       }
@@ -194,11 +197,40 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
   String _normalizeUrl(dynamic value) {
     final raw = (value ?? '').toString().trim();
     if (raw.isEmpty) return '';
-    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-    if (raw.startsWith('/')) {
-      return '${ApiService.baseUrl.replaceFirst('/api', '')}$raw';
+
+    // Always use the same backend origin that ApiService is currently using.
+    // This is important for repaired/old DB rows that may contain a hard-coded
+    // localhost/127.0.0.1/10.0.2.2 URL with a different port.
+    final apiUri = Uri.parse(ApiService.baseUrl);
+    final apiOrigin = Uri(
+      scheme: apiUri.scheme,
+      host: apiUri.host,
+      port: apiUri.hasPort ? apiUri.port : null,
+    ).toString().replaceFirst(RegExp(r'/$'), '');
+
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      final parsed = Uri.tryParse(raw);
+      if (parsed == null) return raw;
+
+      final isLocalHost = parsed.host == 'localhost' ||
+          parsed.host == '127.0.0.1' ||
+          parsed.host == '10.0.2.2';
+
+      if (isLocalHost) {
+        final suffix = parsed.hasQuery
+            ? '${parsed.path}?${parsed.query}'
+            : parsed.path;
+        return '$apiOrigin$suffix';
+      }
+
+      return raw;
     }
-    return '${ApiService.baseUrl.replaceFirst('/api', '')}/$raw';
+
+    if (raw.startsWith('/')) {
+      return '$apiOrigin$raw';
+    }
+
+    return '$apiOrigin/$raw';
   }
 
   List<String> _portfolioUrls(Map<String, dynamic> artisan) {
@@ -290,7 +322,7 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
           Text(emptyText, style: TextStyle(color: subtitleColor, fontSize: 13))
         else
           ...items.map(
-            (item) => Padding(
+                (item) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,13 +352,13 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
     final confidence = int.tryParse(report['confidence'].toString()) ?? 0;
     final strengths = report['strengths'] is List
         ? List<String>.from(
-            (report['strengths'] as List).map((e) => e.toString()),
-          )
+      (report['strengths'] as List).map((e) => e.toString()),
+    )
         : <String>[];
     final warnings = report['warnings'] is List
         ? List<String>.from(
-            (report['warnings'] as List).map((e) => e.toString()),
-          )
+      (report['warnings'] as List).map((e) => e.toString()),
+    )
         : <String>[];
     final imageAssessment = report['imageAssessment'] is Map
         ? Map<String, dynamic>.from(report['imageAssessment'] as Map)
@@ -335,10 +367,10 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
     final color = score >= 85
         ? Colors.green
         : score >= 70
-            ? Colors.lightGreen
-            : score >= 50
-                ? Colors.orange
-                : Colors.redAccent;
+        ? Colors.lightGreen
+        : score >= 50
+        ? Colors.orange
+        : Colors.redAccent;
 
     showModalBottomSheet(
       context: context,
@@ -524,7 +556,7 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
             if (!_isLoading && _error == null)
               Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 6),
@@ -538,7 +570,7 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
                     _pendingArtisans.isEmpty
                         ? t('لا توجد طلبات معلقة ✓', 'No pending requests ✓')
                         : t('${_pendingArtisans.length} طلب معلق',
-                            '${_pendingArtisans.length} pending'),
+                        '${_pendingArtisans.length} pending'),
                     style: TextStyle(
                       color: _pendingArtisans.isEmpty
                           ? Colors.green
@@ -553,23 +585,23 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
             Expanded(
               child: _isLoading
                   ? Center(
-                      child: CircularProgressIndicator(color: accentColor))
+                  child: CircularProgressIndicator(color: accentColor))
                   : _error != null
-                      ? _buildError()
-                      : _pendingArtisans.isEmpty
-                          ? _buildEmpty()
-                          : RefreshIndicator(
-                              onRefresh: _fetchPending,
-                              color: accentColor,
-                              child: ListView.builder(
-                                physics: const BouncingScrollPhysics(),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 24.0, vertical: 8.0),
-                                itemCount: _pendingArtisans.length,
-                                itemBuilder: (context, index) =>
-                                    _buildCard(index),
-                              ),
-                            ),
+                  ? _buildError()
+                  : _pendingArtisans.isEmpty
+                  ? _buildEmpty()
+                  : RefreshIndicator(
+                onRefresh: _fetchPending,
+                color: accentColor,
+                child: ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0, vertical: 8.0),
+                  itemCount: _pendingArtisans.length,
+                  itemBuilder: (context, index) =>
+                      _buildCard(index),
+                ),
+              ),
             ),
           ],
         ),
@@ -632,10 +664,44 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
     );
   }
 
+  List<String> _specializations(Map<String, dynamic> artisan) {
+    final value = artisan['specializations'];
+
+    if (value is List) {
+      return value
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+
+    if (value is String && value.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is List) {
+          return decoded
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+        }
+      } catch (_) {
+        return value
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+    }
+
+    return <String>[];
+  }
+
   Widget _buildCard(int index) {
     final artisan = _pendingArtisans[index];
     final bool isExpanded = artisan['expanded'] == true;
     final bool isLoading = artisan['loading'] == true;
+    final bool trustedHands = artisan['trustedHands'] == true;
+    final String priceRange = (artisan['priceRange'] ?? '').toString().trim();
+    final List<String> materials = _specializations(artisan);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -726,8 +792,45 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
                           Icons.workspace_premium_outlined,
                           '${artisan['experienceYears'] ?? 0} ${t('سنة', 'yrs')}',
                         ),
+                        _chip(
+                          trustedHands
+                              ? Icons.verified_user_outlined
+                              : Icons.person_outline,
+                          trustedHands
+                              ? t('الأيدي الموثوقة', 'Trusted Hands')
+                              : t('حساب قياسي', 'Standard'),
+                        ),
+                        if (priceRange.isNotEmpty)
+                          _chip(
+                            Icons.payments_outlined,
+                            '${t('نطاق السعر', 'Price Range')}: $priceRange JOD',
+                          ),
                       ],
                     ),
+                    if (materials.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        t('المواد / التخصصات:', 'Materials / Specializations:'),
+                        style: TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: materials
+                            .map(
+                              (item) => _chip(
+                            Icons.category_outlined,
+                            item,
+                          ),
+                        )
+                            .toList(),
+                      ),
+                    ],
                     if ((artisan['bio'] ?? '').isNotEmpty) ...[
                       const SizedBox(height: 14),
                       Text(
@@ -755,21 +858,57 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _buildDocumentCard(
-                          icon: Icons.badge_outlined,
-                          label: t('الهوية الأمامية', 'ID Front'),
-                          url: _normalizeUrl(artisan['idFrontUrl']),
+                    if (trustedHands)
+                      Row(
+                        children: [
+                          _buildDocumentCard(
+                            icon: Icons.badge_outlined,
+                            label: t('الهوية الأمامية', 'ID Front'),
+                            url: _normalizeUrl(artisan['idFrontUrl']),
+                          ),
+                          const SizedBox(width: 12),
+                          _buildDocumentCard(
+                            icon: Icons.badge_outlined,
+                            label: t('الهوية الخلفية', 'ID Back'),
+                            url: _normalizeUrl(artisan['idBackUrl']),
+                          ),
+                        ],
+                      )
+                    else
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.22),
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        _buildDocumentCard(
-                          icon: Icons.badge_outlined,
-                          label: t('الهوية الخلفية', 'ID Back'),
-                          url: _normalizeUrl(artisan['idBackUrl']),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              color: accentColor,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                t(
+                                  'حساب قياسي — الهوية الوطنية غير مطلوبة.',
+                                  'Standard account — National ID is not required.',
+                                ),
+                                style: TextStyle(
+                                  color: subtitleColor,
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
                     const SizedBox(height: 18),
                     Text(
                       t('نماذج الأعمال', 'Portfolio Samples'),
@@ -786,64 +925,64 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
                     const SizedBox(height: 20),
                     isLoading
                         ? Center(
-                            child: CircularProgressIndicator(
-                                color: accentColor))
+                        child: CircularProgressIndicator(
+                            color: accentColor))
                         : Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () => _review(index, 'reject'),
-                                  icon: const Icon(Icons.close, size: 18),
-                                  label: Text(t('رفض', 'Reject')),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red.shade600,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 14),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(12)),
-                                    elevation: 0,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                flex: 2,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        accentColor,
-                                        widget.isDarkMode
-                                            ? const Color(0xFFE8B632)
-                                            : const Color(0xFF1E3A6D),
-                                      ],
-                                    ),
-                                  ),
-                                  child: ElevatedButton.icon(
-                                    onPressed: () =>
-                                        _review(index, 'approve'),
-                                    icon: const Icon(Icons.check, size: 18),
-                                    label: Text(t('قبول', 'Approve')),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
-                                      foregroundColor: widget.isDarkMode
-                                          ? Colors.black87
-                                          : Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 14),
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12)),
-                                      shadowColor: Colors.transparent,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => _review(index, 'reject'),
+                            icon: const Icon(Icons.close, size: 18),
+                            label: Text(t('رفض', 'Reject')),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.shade600,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                  BorderRadius.circular(12)),
+                              elevation: 0,
+                            ),
                           ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              gradient: LinearGradient(
+                                colors: [
+                                  accentColor,
+                                  widget.isDarkMode
+                                      ? const Color(0xFFE8B632)
+                                      : const Color(0xFF1E3A6D),
+                                ],
+                              ),
+                            ),
+                            child: ElevatedButton.icon(
+                              onPressed: () =>
+                                  _review(index, 'approve'),
+                              icon: const Icon(Icons.check, size: 18),
+                              label: Text(t('قبول', 'Approve')),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: widget.isDarkMode
+                                    ? Colors.black87
+                                    : Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                    BorderRadius.circular(12)),
+                                shadowColor: Colors.transparent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ],
               ),
@@ -903,32 +1042,32 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
           ),
           child: hasImage
               ? Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(13),
-                      child: Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            _docPlaceholderContent(icon, label, false),
-                      ),
-                    ),
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.zoom_in,
-                            color: Colors.white, size: 17),
-                      ),
-                    ),
-                  ],
-                )
+            fit: StackFit.expand,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      _docPlaceholderContent(icon, label, false),
+                ),
+              ),
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.zoom_in,
+                      color: Colors.white, size: 17),
+                ),
+              ),
+            ],
+          )
               : _docPlaceholderContent(icon, label, false),
         ),
       ),
@@ -1028,7 +1167,7 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
           color: Colors.purpleAccent.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(14),
           border:
-              Border.all(color: Colors.purpleAccent.withValues(alpha: 0.3)),
+          Border.all(color: Colors.purpleAccent.withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
@@ -1059,7 +1198,7 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
           color: Colors.redAccent.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(14),
           border:
-              Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+          Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
@@ -1090,10 +1229,10 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
     final color = score >= 85
         ? Colors.green
         : score >= 70
-            ? Colors.lightGreen
-            : score >= 50
-                ? Colors.orange
-                : Colors.redAccent;
+        ? Colors.lightGreen
+        : score >= 50
+        ? Colors.orange
+        : Colors.redAccent;
 
     return Container(
       width: double.infinity,

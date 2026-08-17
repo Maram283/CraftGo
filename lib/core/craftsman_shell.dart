@@ -123,12 +123,18 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
     final appState = context.read<AppState>();
     _craftsmanId = appState.userId ?? '';
 
-    // Do not load protected craftsman data while the account is not approved.
+    // Load protected craftsman data for approved accounts.
+    //
+    // IMPORTANT:
+    // Do NOT show the approval congratulations dialog here.
+    // initState also runs when an already-approved artisan logs in again,
+    // so showing it here would make old approved accounts see the dialog
+    // repeatedly. The dialog is shown only on a real status transition
+    // from non-approved -> approved inside didUpdateWidget().
     if (_craftsmanId.isNotEmpty && _isApproved) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         context.read<CustomOrderProvider>().loadForArtisan(_craftsmanId);
-        _checkApprovalNotification();
       });
     }
   }
@@ -272,10 +278,20 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
       isPending: oldWidget.isPending,
     );
 
-    if (oldStatus != _status && _isApproved && _craftsmanId.isNotEmpty) {
+    final becameApproved =
+        oldStatus != CraftsmanVerificationStatus.approved &&
+            _status == CraftsmanVerificationStatus.approved;
+
+    if (becameApproved && _craftsmanId.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+
+        // Unlock/fetch protected artisan data immediately after approval.
         context.read<CustomOrderProvider>().loadForArtisan(_craftsmanId);
+
+        // Show Congratulations only for this genuine approval transition.
+        // SessionService still guards against duplicate calls/rebuilds.
+        _checkApprovalNotification();
       });
     }
 
@@ -377,14 +393,15 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
         isDarkMode: _isDarkMode,
       ),
     ),
-    _buildPreviewPage(
-      CraftsmanProfileScreen(
-        isArabic: _isArabic,
-        isDarkMode: _isDarkMode,
-        onToggleLanguage: _toggleLanguage,
-        onToggleTheme: _toggleTheme,
-        craftsmanId: _craftsmanId,
-      ),
+    // Profile must remain scrollable even while the artisan account is pending,
+    // so the user can reach account settings and Logout. Other protected tabs
+    // still use _buildPreviewPage and remain locked until approval.
+    CraftsmanProfileScreen(
+      isArabic: _isArabic,
+      isDarkMode: _isDarkMode,
+      onToggleLanguage: _toggleLanguage,
+      onToggleTheme: _toggleTheme,
+      craftsmanId: _craftsmanId,
     ),
   ];
 

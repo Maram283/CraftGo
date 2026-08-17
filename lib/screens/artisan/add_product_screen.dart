@@ -93,6 +93,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   final GlobalKey _colorsFieldKey = GlobalKey();
   final GlobalKey _dimensionsFieldKey = GlobalKey();
+  final GlobalKey _materialsSectionKey = GlobalKey();
 
   // ── Image / AI state ─────────────────────────────────────────────────
   bool _isGeneratingBackground = false;
@@ -106,6 +107,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
   Uint8List? _pickedImageBytes;
   Uint8List? _originalImageBytes;
   String? _existingImageUrl;
+
+  // Product gallery: 1 main image + up to 4 additional images (5 total).
+  static const int _maxProductImages = 5;
+  final List<XFile> _additionalPickedImages = <XFile>[];
+  final List<Uint8List> _additionalImageBytes = <Uint8List>[];
+  final List<String> _existingAdditionalImageUrls = <String>[];
 
 
   // ── Categories (multi‑select) ──────────────────────────────────────
@@ -188,6 +195,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _colorsController.text = (product['colors'] ?? '').toString();
     _isPublic = product['isPublic'] ?? true;
 
+    // Restore the latest saved AI analysis when reopening Edit Product.
+    final savedAiAnalysis = product['aiAnalysis'];
+    if (savedAiAnalysis is Map) {
+      _aiResult = Map<String, dynamic>.from(savedAiAnalysis);
+    }
+
     final category = (product['category'] ?? '').toString().trim();
     if (category.isNotEmpty) {
       final categories = category
@@ -222,6 +235,24 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _existingImageUrl = imageUrl;
       _hasImage = true;
     }
+
+    // Load existing gallery images when editing. Keep the main image first and
+    // avoid duplicates so old products with only imageUrl still work.
+    final rawImages = product['images'] ?? product['imageUrls'] ?? product['Images'];
+    if (rawImages is List) {
+      for (final raw in rawImages) {
+        final url = raw is Map
+            ? (raw['url'] ?? raw['imageUrl'] ?? raw['secure_url'] ?? raw['path'])
+            ?.toString()
+            .trim()
+            : raw?.toString().trim();
+        if (url == null || url.isEmpty || url == imageUrl) continue;
+        if (!_existingAdditionalImageUrls.contains(url) &&
+            _existingAdditionalImageUrls.length < _maxProductImages - 1) {
+          _existingAdditionalImageUrls.add(url);
+        }
+      }
+    }
   }
 
   Future<void> _pickImage() async {
@@ -254,6 +285,268 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ),
       );
     }
+  }
+
+
+  int get _galleryImageCount =>
+      (_hasImage ? 1 : 0) +
+          _existingAdditionalImageUrls.length +
+          _additionalPickedImages.length;
+
+  Future<void> _pickAdditionalImages() async {
+    final remaining = _maxProductImages - _galleryImageCount;
+    if (remaining <= 0) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'يمكنك إضافة 5 صور كحد أقصى للمنتج',
+              'You can add up to 5 product images',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final picked = await ImagePicker().pickMultiImage(imageQuality: 85);
+      if (picked.isEmpty) return;
+
+      final accepted = picked.take(remaining).toList();
+      final bytes = <Uint8List>[];
+
+      for (final file in accepted) {
+        bytes.add(await file.readAsBytes());
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _additionalPickedImages.addAll(accepted);
+        _additionalImageBytes.addAll(bytes);
+      });
+
+      if (picked.length > remaining && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              t(
+                'تمت إضافة الصور حتى الحد الأقصى (5 صور)',
+                'Images were added up to the 5-image limit',
+              ),
+              style: GoogleFonts.cairo(),
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t('تعذر اختيار الصور', 'Could not select the images'),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _removeExistingAdditionalImage(int index) {
+    setState(() => _existingAdditionalImageUrls.removeAt(index));
+  }
+
+  void _removeNewAdditionalImage(int index) {
+    setState(() {
+      _additionalPickedImages.removeAt(index);
+      _additionalImageBytes.removeAt(index);
+    });
+  }
+
+  Widget _buildGallerySection() {
+    if (!_hasImage) return const SizedBox.shrink();
+
+    final total = _galleryImageCount;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                t('صور إضافية للمنتج', 'Product Gallery'),
+                style: GoogleFonts.cairo(
+                  color: text,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            Text(
+              '$total/$_maxProductImages',
+              style: GoogleFonts.cairo(
+                color: dim,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          t(
+            'الصورة الكبيرة هي الصورة الرئيسية. أضيفي زوايا وتفاصيل أخرى للمنتج.',
+            'The large image is the main image. Add other angles and detail shots.',
+          ),
+          style: GoogleFonts.cairo(color: dim, fontSize: 12, height: 1.45),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 92,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _galleryThumbnail(
+                child: _productImagePreview(),
+                label: t('رئيسية', 'Main'),
+                removable: false,
+              ),
+              ...List.generate(
+                _existingAdditionalImageUrls.length,
+                    (index) => _galleryThumbnail(
+                  child: Image.network(
+                    _existingAdditionalImageUrls[index],
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey.withValues(alpha: 0.25),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.broken_image_outlined),
+                    ),
+                  ),
+                  onRemove: () => _removeExistingAdditionalImage(index),
+                ),
+              ),
+              ...List.generate(
+                _additionalImageBytes.length,
+                    (index) => _galleryThumbnail(
+                  child: Image.memory(
+                    _additionalImageBytes[index],
+                    fit: BoxFit.cover,
+                  ),
+                  onRemove: () => _removeNewAdditionalImage(index),
+                ),
+              ),
+              if (total < _maxProductImages)
+                InkWell(
+                  onTap: _pickAdditionalImages,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: 88,
+                    margin: const EdgeInsetsDirectional.only(end: 10),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.purpleAccent.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_photo_alternate_outlined,
+                          color: Colors.purpleAccent,
+                          size: 27,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          t('أضف صور', 'Add More'),
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cairo(
+                            color: Colors.purpleAccent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _galleryThumbnail({
+    required Widget child,
+    String? label,
+    bool removable = true,
+    VoidCallback? onRemove,
+  }) {
+    return Container(
+      width: 88,
+      margin: const EdgeInsetsDirectional.only(end: 10),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: child,
+            ),
+          ),
+          if (label != null)
+            PositionedDirectional(
+              start: 5,
+              bottom: 5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  label,
+                  style: GoogleFonts.cairo(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          if (removable && onRemove != null)
+            PositionedDirectional(
+              end: 4,
+              top: 4,
+              child: InkWell(
+                onTap: onRemove,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: const BoxDecoration(
+                    color: Colors.black87,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   // ── Local image studio (works on Flutter web and Android) ───────────
@@ -523,6 +816,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
       dimensions: _dimensionsController.text.trim(),
       colors: _colorsController.text.trim(),
       hasImage: _hasImage,
+      description: _descController.text.trim(),
+      imageCount: _galleryImageCount,
       language: widget.isArabic ? 'ar' : 'en',
 
     );
@@ -553,10 +848,19 @@ class _AddProductScreenState extends State<AddProductScreen> {
       SnackBar(
         content: Text(
           result == null
-              ? t('تعذر تحليل المنتج، حاولي مجدداً',
-              'Could not analyze the product. Please try again')
-              : t('✨ تم تحليل المنتج وتعبئة الوصف والسعر',
-              '✨ Product analyzed and description and price were filled'),
+              ? t(
+            'تعذر تحليل المنتج، حاولي مجدداً',
+            'Could not analyze the product. Please try again',
+          )
+              : _keepCurrentDescriptionDuringAnalysis
+              ? t(
+            '✨ تم تحديث المنتج وإعادة تحليله بنجاح',
+            '✨ Product updated and reanalyzed successfully',
+          )
+              : t(
+            '✨ تم تحليل المنتج وتعبئة الوصف والسعر',
+            '✨ Product analyzed and description and price were filled',
+          ),
           style: GoogleFonts.cairo(),
         ),
         backgroundColor: result == null ? Colors.red : Colors.green,
@@ -598,6 +902,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
         dimensions: _dimensionsController.text.trim(),
         colors: _colorsController.text.trim(),
         hasImage: _hasImage,
+        description: _descController.text.trim(),
+        imageCount: _galleryImageCount,
         language: widget.isArabic ? 'ar' : 'en',
       );
 
@@ -687,6 +993,45 @@ class _AddProductScreenState extends State<AddProductScreen> {
         value.contains('photo');
   }
 
+  bool _isMaterialsRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('مادة') ||
+        value.contains('مواد') ||
+        value.contains('material');
+  }
+
+  bool _isCareRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('عناية') ||
+        value.contains('تعليمات العناية') ||
+        value.contains('care instruction') ||
+        value.contains('care instructions') ||
+        value.contains('product care');
+  }
+
+  bool _isKeywordRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('كلمات مفتاحية') ||
+        value.contains('كلمات البحث') ||
+        value.contains('keyword') ||
+        value.contains('search visibility') ||
+        value.contains('searchability') ||
+        value.contains('search visibility');
+  }
+
+  bool _isCustomizationRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('تخصيص') ||
+        value.contains('customization') ||
+        value.contains('customisation') ||
+        value.contains('customize') ||
+        value.contains('customise');
+  }
+
   bool _isColorRecommendation(String recommendation) {
     final value = recommendation.toLowerCase();
 
@@ -700,33 +1045,110 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
     return value.contains('أبعاد') ||
         value.contains('قياسات') ||
+        value.contains('مقاس') ||
         value.contains('dimension') ||
         value.contains('size');
   }
 
-  bool _hasRecommendationAction(String recommendation) {
-    return _isDescriptionRecommendation(recommendation) ||
-        _isImageRecommendation(recommendation) ||
-        _isColorRecommendation(recommendation) ||
-        _isDimensionsRecommendation(recommendation);
+  bool _isProductSpecificationsRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('product specification') ||
+        value.contains('specifications') ||
+        value.contains('specification') ||
+        value.contains('مواصفات المنتج') ||
+        value.contains('المواصفات') ||
+        value.contains('تفاصيل المنتج');
   }
 
-  Future<void> _handleRecommendationAction(String recommendation,) async {
+  bool _isGiftPackagingRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('gift packaging') ||
+        value.contains('gift wrap') ||
+        value.contains('gift wrapping') ||
+        value.contains('تغليف هدايا') ||
+        value.contains('تغليف كهدية') ||
+        value.contains('تغليف الهدية');
+  }
+
+  bool _isReviewsRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('review') ||
+        value.contains('rating') ||
+        value.contains('customer feedback') ||
+        value.contains('تقييم') ||
+        value.contains('تقييمات') ||
+        value.contains('مراجعات') ||
+        value.contains('آراء العملاء');
+  }
+
+  bool _isDiscountRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('discount') ||
+        value.contains('bulk purchase') ||
+        value.contains('bulk order') ||
+        value.contains('bundle') ||
+        value.contains('خصم') ||
+        value.contains('شراء بالجملة') ||
+        value.contains('طلبات كبيرة');
+  }
+
+  bool _isAdviceRecommendation(String recommendation) {
+    final value = recommendation.toLowerCase();
+
+    return value.contains('styling') ||
+        value.contains('style suggestion') ||
+        value.contains('presentation') ||
+        value.contains('photography') ||
+        value.contains('marketing') ||
+        value.contains('display suggestion') ||
+        value.contains('تنسيق') ||
+        value.contains('ستايل') ||
+        value.contains('تصوير') ||
+        value.contains('عرض المنتج') ||
+        value.contains('تسويق');
+  }
+
+  bool _hasRecommendationAction(String recommendation) {
+    // Every recommendation gets a meaningful action. Known recommendation
+    // types use Apply/Add/Edit; unknown advisory recommendations fall back to View.
+    return recommendation.trim().isNotEmpty;
+  }
+
+  Future<void> _reanalyzeKeepingDescription() async {
+    _keepCurrentDescriptionDuringAnalysis = true;
+    try {
+      await _runAiProductAssistant();
+    } finally {
+      _keepCurrentDescriptionDuringAnalysis = false;
+    }
+  }
+
+  Future<void> _handleRecommendationAction(String recommendation) async {
     if (_isDescriptionRecommendation(recommendation)) {
       await _improveDescription();
       return;
     }
 
     if (_isImageRecommendation(recommendation)) {
-      await _pickImage();
+      final beforeCount = _galleryImageCount;
 
-      if (!mounted || !_hasImage) return;
+      if (_hasImage) {
+        await _pickAdditionalImages();
+      } else {
+        await _pickImage();
+      }
+
+      if (!mounted || _galleryImageCount <= beforeCount) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             t(
-              '📷 تم إضافة الصورة، جارٍ إعادة التحليل...',
+              '📷 تمت إضافة صورة، جارٍ إعادة التحليل...',
               '📷 Image added. Reanalyzing...',
             ),
             style: GoogleFonts.cairo(),
@@ -735,14 +1157,74 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ),
       );
 
-      _keepCurrentDescriptionDuringAnalysis = true;
+      await _reanalyzeKeepingDescription();
+      return;
+    }
 
-      try {
-        await _runAiProductAssistant();
-      } finally {
-        _keepCurrentDescriptionDuringAnalysis = false;
+    if (_isMaterialsRecommendation(recommendation)) {
+      final sectionContext = _materialsSectionKey.currentContext;
+
+      if (sectionContext != null) {
+        await Scrollable.ensureVisible(
+          sectionContext,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          alignment: 0.22,
+        );
       }
 
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'عدّلي المواد المستخدمة ثم اضغطي إعادة التحليل',
+              'Edit the materials used, then analyze the product again',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.purpleAccent,
+        ),
+      );
+      return;
+    }
+
+    if (_isCareRecommendation(recommendation)) {
+      await _applyCareInstructionsRecommendation();
+      return;
+    }
+
+    if (_isKeywordRecommendation(recommendation)) {
+      await _applyKeywordRecommendation();
+      return;
+    }
+
+    // A customization recommendation can involve BOTH colors and sizes, so
+    // handle it before the generic color/dimension checks.
+    if (_isCustomizationRecommendation(recommendation)) {
+      await _showCustomizationDialog();
+      return;
+    }
+
+    if (_isProductSpecificationsRecommendation(recommendation)) {
+      await _showProductSpecificationsDialog();
+      return;
+    }
+
+    if (_isGiftPackagingRecommendation(recommendation)) {
+      await _applyGiftPackagingRecommendation();
+      return;
+    }
+
+    if (_isReviewsRecommendation(recommendation) ||
+        _isDiscountRecommendation(recommendation)) {
+      await _showAiAdviceDialog(recommendation);
+      return;
+    }
+
+    if (_isAdviceRecommendation(recommendation)) {
+      await _showAiAdviceDialog(recommendation);
       return;
     }
 
@@ -763,9 +1245,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (!mounted) return;
 
       _colorsFocusNode.requestFocus();
-
       return;
     }
+
     if (_isDimensionsRecommendation(recommendation)) {
       final fieldContext = _dimensionsFieldKey.currentContext;
 
@@ -778,8 +1260,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
         );
       }
 
+      await Future.delayed(const Duration(milliseconds: 450));
+
+      if (!mounted) return;
+
       _dimensionsFocusNode.requestFocus();
+      return;
     }
+
+    // Future/unknown AI recommendations should never appear without an action.
+    await _showAiAdviceDialog(recommendation);
   }
 
   String _recommendationActionText(String recommendation) {
@@ -791,15 +1281,33 @@ class _AddProductScreenState extends State<AddProductScreen> {
       return t('إضافة', 'Add');
     }
 
-    if (_isColorRecommendation(recommendation)) {
-      return t('تعديل', 'Edit');
+    if (_isCareRecommendation(recommendation) ||
+        _isKeywordRecommendation(recommendation)) {
+      return t('تطبيق', 'Apply');
     }
 
-    if (_isDimensionsRecommendation(recommendation)) {
+    if (_isGiftPackagingRecommendation(recommendation)) {
       return t('إضافة', 'Add');
     }
 
-    return '';
+    if (_isProductSpecificationsRecommendation(recommendation)) {
+      return t('تعديل', 'Edit');
+    }
+
+    if (_isReviewsRecommendation(recommendation) ||
+        _isDiscountRecommendation(recommendation) ||
+        _isAdviceRecommendation(recommendation)) {
+      return t('عرض', 'View');
+    }
+
+    if (_isMaterialsRecommendation(recommendation) ||
+        _isCustomizationRecommendation(recommendation) ||
+        _isColorRecommendation(recommendation) ||
+        _isDimensionsRecommendation(recommendation)) {
+      return t('تعديل', 'Edit');
+    }
+
+    return t('عرض', 'View');
   }
 
   IconData _recommendationActionIcon(String recommendation) {
@@ -811,11 +1319,893 @@ class _AddProductScreenState extends State<AddProductScreen> {
       return Icons.add_photo_alternate_outlined;
     }
 
+    if (_isMaterialsRecommendation(recommendation)) {
+      return Icons.inventory_2_outlined;
+    }
+
+    if (_isCareRecommendation(recommendation)) {
+      return Icons.cleaning_services_outlined;
+    }
+
+    if (_isKeywordRecommendation(recommendation)) {
+      return Icons.search_rounded;
+    }
+
+    if (_isCustomizationRecommendation(recommendation)) {
+      return Icons.tune_rounded;
+    }
+
+    if (_isGiftPackagingRecommendation(recommendation)) {
+      return Icons.card_giftcard_rounded;
+    }
+
+    if (_isProductSpecificationsRecommendation(recommendation)) {
+      return Icons.fact_check_outlined;
+    }
+
+    if (_isReviewsRecommendation(recommendation)) {
+      return Icons.reviews_outlined;
+    }
+
+    if (_isDiscountRecommendation(recommendation)) {
+      return Icons.local_offer_outlined;
+    }
+
+    if (_isAdviceRecommendation(recommendation)) {
+      return Icons.visibility_outlined;
+    }
+
     if (_isColorRecommendation(recommendation)) {
       return Icons.palette_outlined;
     }
 
-    return Icons.straighten_outlined;
+    if (_isDimensionsRecommendation(recommendation)) {
+      return Icons.straighten_outlined;
+    }
+
+    return Icons.visibility_outlined;
+  }
+
+  Future<void> _showProductSpecificationsDialog() async {
+    final dimensionsController =
+    TextEditingController(text: _dimensionsController.text.trim());
+    final colorsController =
+    TextEditingController(text: _colorsController.text.trim());
+    final extraMaterialController = TextEditingController(
+      text: _selectedMaterials.contains('أخرى')
+          ? _otherMaterialController.text.trim()
+          : '',
+    );
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection:
+        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.fact_check_outlined,
+                  color: Colors.purpleAccent),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t('مواصفات المنتج', 'Product Specifications'),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 430,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: dimensionsController,
+                    style: GoogleFonts.cairo(color: text),
+                    decoration: InputDecoration(
+                      labelText: t('الأبعاد / المقاس', 'Dimensions / Size'),
+                      hintText: t('مثال: 2 × 1.5 سم', 'e.g. 2 x 1.5 cm'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: colorsController,
+                    style: GoogleFonts.cairo(color: text),
+                    decoration: InputDecoration(
+                      labelText: t('الألوان', 'Colors'),
+                      hintText: t('مثال: ذهبي، كريمي', 'e.g. Gold, Cream'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: extraMaterialController,
+                    style: GoogleFonts.cairo(color: text),
+                    decoration: InputDecoration(
+                      labelText: t(
+                        'تفاصيل مادة إضافية (اختياري)',
+                        'Extra material detail (optional)',
+                      ),
+                      hintText: t(
+                        'مثال: معدن مطلي باللون الذهبي',
+                        'e.g. gold-tone plated metal',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      t(
+                        'يمكنك تعديل المواد الأساسية من قسم Materials أيضاً.',
+                        'You can also edit the main material chips in the Materials section.',
+                      ),
+                      style: GoogleFonts.cairo(color: dim, fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(t('إلغاء', 'Cancel'),
+                  style: GoogleFonts.cairo(color: dim)),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.check, color: Colors.black, size: 18),
+              label: Text(
+                t('حفظ وإعادة التحليل', 'Save & Reanalyze'),
+                style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == true && mounted) {
+      final extraMaterial = extraMaterialController.text.trim();
+      setState(() {
+        _dimensionsController.text = dimensionsController.text.trim();
+        _colorsController.text = colorsController.text.trim();
+        if (extraMaterial.isNotEmpty) {
+          _selectedMaterials.add('أخرى');
+          _otherMaterialController.text = extraMaterial;
+        }
+      });
+      await _reanalyzeKeepingDescription();
+    }
+
+    dimensionsController.dispose();
+    colorsController.dispose();
+    extraMaterialController.dispose();
+  }
+
+  Future<void> _applyGiftPackagingRecommendation() async {
+    final current = _descController.text.trim();
+    final alreadyAdded = current.toLowerCase().contains('gift packaging') ||
+        current.toLowerCase().contains('gift wrap') ||
+        current.contains('تغليف هدايا') ||
+        current.contains('تغليف كهدية');
+
+    if (alreadyAdded) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'خيار تغليف الهدايا مذكور بالفعل في الوصف',
+              'Gift packaging is already included in the description',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+      await _reanalyzeKeepingDescription();
+      return;
+    }
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection:
+        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.card_giftcard_rounded,
+                  color: Colors.purpleAccent),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t('إضافة تغليف هدايا', 'Add Gift Packaging'),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            t(
+              'سيتم إضافة أن تغليف الهدايا متاح عند الطلب إلى وصف المنتج. هكذا تظهر الميزة للعميل وتُحفظ مع المنتج بدون إضافة سعر تلقائي.',
+              'Gift packaging availability will be added to the product description. This makes the option visible to customers and saves it with the product without inventing an extra fee.',
+            ),
+            style: GoogleFonts.cairo(color: text, height: 1.6),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(t('إلغاء', 'Cancel'),
+                  style: GoogleFonts.cairo(color: dim)),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.add, color: Colors.black, size: 18),
+              label: Text(
+                t('إضافة', 'Add'),
+                style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (accepted != true || !mounted) return;
+
+    final sentence = widget.isArabic
+        ? 'يتوفر تغليف هدايا أنيق عند الطلب.'
+        : 'Elegant gift packaging is available upon request.';
+
+    setState(() {
+      _descController.text = current.isEmpty ? sentence : '$current\n\n$sentence';
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          t(
+            '🎁 تمت إضافة خيار تغليف الهدايا، جارٍ إعادة التحليل...',
+            '🎁 Gift packaging added. Reanalyzing...',
+          ),
+          style: GoogleFonts.cairo(),
+        ),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    await _reanalyzeKeepingDescription();
+  }
+
+  String _careInstructionsSuggestion() {
+    final values = _currentMaterials()
+        .map((item) => item.toLowerCase())
+        .toList();
+
+    final hasThreadOrFabric = values.any(
+          (value) =>
+      value.contains('خيوط') ||
+          value.contains('thread') ||
+          value.contains('قماش') ||
+          value.contains('fabric'),
+    );
+
+    final hasMetal = values.any(
+          (value) =>
+      value.contains('معدن') ||
+          value.contains('metal') ||
+          value.contains('نحاس') ||
+          value.contains('copper'),
+    );
+
+    final hasResin = values.any(
+          (value) => value.contains('راتنج') || value.contains('resin'),
+    );
+
+    if (widget.isArabic) {
+      final tips = <String>[];
+
+      if (hasThreadOrFabric) {
+        tips.add('تجنّب النقع الطويل واحتكاك القطعة القوي بالماء');
+      }
+      if (hasMetal) {
+        tips.add('احفظ الأجزاء المعدنية بعيداً عن الرطوبة والعطور');
+      }
+      if (hasResin) {
+        tips.add('تجنّب الحرارة العالية وأشعة الشمس المباشرة لفترات طويلة');
+      }
+
+      if (tips.isEmpty) {
+        tips.add('نظّف القطعة بلطف واحفظها في مكان جاف عند عدم الاستخدام');
+      }
+
+      return 'تعليمات العناية: ${tips.join('، ')}.';
+    }
+
+    final tips = <String>[];
+
+    if (hasThreadOrFabric) {
+      tips.add('avoid prolonged soaking and harsh rubbing');
+    }
+    if (hasMetal) {
+      tips.add('keep metal details away from moisture and perfume');
+    }
+    if (hasResin) {
+      tips.add('avoid high heat and prolonged direct sunlight');
+    }
+
+    if (tips.isEmpty) {
+      tips.add('clean gently and store in a dry place when not in use');
+    }
+
+    return 'Care instructions: ${tips.join('; ')}.';
+  }
+
+  Future<void> _applyCareInstructionsRecommendation() async {
+    final suggestion = _careInstructionsSuggestion();
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection:
+        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.cleaning_services_outlined,
+                color: Colors.purpleAccent,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t('تعليمات العناية المقترحة', 'Suggested Care Instructions'),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            suggestion,
+            style: GoogleFonts.cairo(
+              color: text,
+              height: 1.65,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(
+                t('إلغاء', 'Cancel'),
+                style: GoogleFonts.cairo(color: dim),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.check, color: Colors.black, size: 18),
+              label: Text(
+                t('إضافة للوصف', 'Add to Description'),
+                style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (accepted != true || !mounted) return;
+
+    final current = _descController.text.trim();
+    if (!current.toLowerCase().contains(
+      widget.isArabic ? 'تعليمات العناية' : 'care instructions',
+    )) {
+      setState(() {
+        _descController.text =
+        current.isEmpty ? suggestion : '$current\n\n$suggestion';
+      });
+    }
+
+    await _reanalyzeKeepingDescription();
+  }
+
+  Future<void> _applyKeywordRecommendation() async {
+    final rawTags = (_aiResult?['tags'] as List?)
+        ?.map((item) => item.toString().trim())
+        .where((item) => item.isNotEmpty)
+        .take(5)
+        .toList() ??
+        <String>[];
+
+    if (rawTags.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'لا توجد كلمات مفتاحية مقترحة حالياً. أعيدي تحليل المنتج أولاً.',
+              'No suggested keywords are available yet. Analyze the product first.',
+            ),
+            style: GoogleFonts.cairo(),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final sentence = widget.isArabic
+        ? 'مناسب للباحثين عن ${rawTags.join('، ')}.'
+        : 'Ideal for shoppers looking for ${rawTags.join(', ')}.';
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection:
+        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.search_rounded, color: Colors.purpleAccent),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t('تحسين ظهور المنتج في البحث', 'Improve Search Visibility'),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t(
+                  'سيتم دمج الكلمات المفتاحية التالية بشكل طبيعي في الوصف:',
+                  'These keywords will be naturally added to the description:',
+                ),
+                style: GoogleFonts.cairo(color: dim, height: 1.5),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: rawTags
+                    .map(
+                      (tag) => Chip(
+                    label: Text(
+                      tag,
+                      style: GoogleFonts.cairo(fontSize: 11),
+                    ),
+                  ),
+                )
+                    .toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(
+                t('إلغاء', 'Cancel'),
+                style: GoogleFonts.cairo(color: dim),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.auto_awesome, color: Colors.black, size: 18),
+              label: Text(
+                t('تطبيق الكلمات', 'Apply Keywords'),
+                style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (accepted != true || !mounted) return;
+
+    final current = _descController.text.trim();
+    if (!current.contains(sentence)) {
+      setState(() {
+        _descController.text =
+        current.isEmpty ? sentence : '$current\n\n$sentence';
+      });
+    }
+
+    await _reanalyzeKeepingDescription();
+  }
+
+  Future<void> _showCustomizationDialog() async {
+    final colorsController =
+    TextEditingController(text: _colorsController.text.trim());
+    final sizeController =
+    TextEditingController(text: _dimensionsController.text.trim());
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection:
+        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.tune_rounded, color: Colors.purpleAccent),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t('خيارات التخصيص', 'Customization Options'),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: colorsController,
+                  style: GoogleFonts.cairo(color: text),
+                  decoration: InputDecoration(
+                    labelText: t('الألوان المتاحة', 'Available Colors'),
+                    hintText: t(
+                      'مثال: كريمي، أخضر، ذهبي',
+                      'e.g. Cream, Olive Green, Gold',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: sizeController,
+                  style: GoogleFonts.cairo(color: text),
+                  decoration: InputDecoration(
+                    labelText: t('المقاس / خيارات الحجم', 'Size / Dimensions'),
+                    hintText: t(
+                      'مثال: مقاس قابل للتعديل',
+                      'e.g. Adjustable size',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(
+                t('إلغاء', 'Cancel'),
+                style: GoogleFonts.cairo(color: dim),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.check, color: Colors.black, size: 18),
+              label: Text(
+                t('حفظ', 'Save'),
+                style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == true && mounted) {
+      setState(() {
+        _colorsController.text = colorsController.text.trim();
+        _dimensionsController.text = sizeController.text.trim();
+      });
+
+      await _reanalyzeKeepingDescription();
+    }
+
+    colorsController.dispose();
+    sizeController.dispose();
+  }
+
+  List<String> _buildAdviceSuggestions(String recommendation) {
+    final value = recommendation.toLowerCase();
+    final suggestions = <String>[];
+
+    if (_isReviewsRecommendation(recommendation)) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'تظهر تقييمات وآراء العملاء بعد إتمام الطلب وقيام العميل بتقييم المنتج؛ لا يتم إنشاء تقييمات وهمية تلقائياً.',
+          'استخدمي صوراً ووصفاً دقيقاً للمنتج حتى تكون توقعات العميل واضحة ويكون التقييم أكثر واقعية.',
+          'بعد وصول أول تقييمات، اعرضي متوسط النجوم وعدد المراجعات في صفحة المنتج لزيادة الثقة.',
+        ]
+            : [
+          'Customer reviews and ratings should come from completed orders and real customer feedback; CraftGo should not generate fake reviews.',
+          'Use accurate photos and a precise description so customer expectations match the delivered product.',
+          'Once reviews are available, show the average star rating and review count on the product page to build trust.',
+        ],
+      );
+    }
+
+    if (_isDiscountRecommendation(recommendation)) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'استخدمي خصم الكمية فقط عندما يطلب العميل أكثر من قطعة، ولا تغيّري السعر الأساسي للمنتج تلقائياً.',
+          'مثال عملي: خصم بسيط عند شراء 3 قطع أو أكثر، مع الحفاظ على هامش ربح مناسب.',
+          'إذا لم يكن المنتج مناسباً للبيع بالكميات، اتركي السعر الحالي كما هو وتجاهلي هذا الاقتراح.',
+        ]
+            : [
+          'Use a bulk discount only when a customer buys multiple pieces; do not automatically change the product base price.',
+          'A practical option is a small discount for 3 or more items while keeping a reasonable profit margin.',
+          'If this product is not suitable for quantity sales, keep the current price and ignore this suggestion.',
+        ],
+      );
+    }
+
+    if (value.contains('styling') ||
+        value.contains('style') ||
+        value.contains('تنسيق') ||
+        value.contains('ستايل')) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'اعرضي المنتج مع إطلالة بسيطة ومحايدة حتى تبقى القطعة هي العنصر الأبرز.',
+          'أضيفي صورة أثناء الاستخدام لتوضيح الحجم وطريقة تنسيق القطعة.',
+          'استخدمي خلفية قريبة من ألوان المنتج من دون أن تشتت الانتباه عنه.',
+        ]
+            : [
+          'Pair the product with a simple, neutral outfit so the piece remains the focal point.',
+          'Add a worn/on-model photo to show scale and how the item can be styled.',
+          'Use a background that complements the product colors without distracting from it.',
+        ],
+      );
+    }
+
+    if (value.contains('photography') || value.contains('تصوير')) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'أضيفي لقطة قريبة للتفاصيل ولقطة كاملة للمنتج.',
+          'استخدمي إضاءة طبيعية ناعمة وصورة واضحة من زاوية مختلفة.',
+        ]
+            : [
+          'Add one close-up detail shot and one full-product shot.',
+          'Use soft natural light and include a clear image from another angle.',
+        ],
+      );
+    }
+
+    if (value.contains('marketing') || value.contains('تسويق')) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'ركزي في عرض المنتج على كونه مصنوعاً يدوياً وعلى التفاصيل التي تميزه.',
+          'استخدمي الكلمات المفتاحية المقترحة في الوصف والعنوان بشكل طبيعي.',
+        ]
+            : [
+          'Highlight the handmade nature of the product and the details that make it unique.',
+          'Use the suggested keywords naturally in the title and description.',
+        ],
+      );
+    }
+
+    if (value.contains('presentation') ||
+        value.contains('display') ||
+        value.contains('عرض المنتج')) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'اجعلي الصورة الرئيسية أبسط وأوضح صورة للمنتج.',
+          'رتبي الصور بحيث تبدأ بالصورة الرئيسية ثم الاستخدام ثم التفاصيل.',
+        ]
+            : [
+          'Use the clearest, simplest product shot as the main image.',
+          'Order the gallery as main view, in-use view, then detail shots.',
+        ],
+      );
+    }
+
+    if (suggestions.isEmpty) {
+      suggestions.addAll(
+        widget.isArabic
+            ? [
+          'أضيفي صوراً واضحة من زوايا مختلفة.',
+          'حافظي على وصف مختصر يوضح المواد والحجم وأهم ميزة في المنتج.',
+          'اعرضي المنتج بطريقة توضح استخدامه الحقيقي للعميل.',
+        ]
+            : [
+          'Add clear images from multiple useful angles.',
+          'Keep the description focused on materials, size, and the product’s main selling point.',
+          'Present the product in a way that helps the customer understand real-world use.',
+        ],
+      );
+    }
+
+    return suggestions.toSet().toList();
+  }
+
+  Future<void> _showAiAdviceDialog(String recommendation) async {
+    final suggestions = _buildAdviceSuggestions(recommendation);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection:
+        widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: Colors.purpleAccent),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t('اقتراحات CraftGo AI', 'CraftGo AI Suggestions'),
+                  style: GoogleFonts.cairo(
+                    color: text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 430,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  recommendation,
+                  style: GoogleFonts.cairo(
+                    color: Colors.purpleAccent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ...suggestions.map(
+                      (suggestion) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline,
+                          size: 18,
+                          color: Colors.green,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            suggestion,
+                            style: GoogleFonts.cairo(
+                              color: text,
+                              height: 1.5,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                t('تم', 'Done'),
+                style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _improveDescription() async {
@@ -1006,9 +2396,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ),
       );
       _keepCurrentDescriptionDuringAnalysis = true;
-      await _runAiProductAssistant();
-      _keepCurrentDescriptionDuringAnalysis = false;
-      await _runAiProductAssistant();
+      try {
+        await _runAiProductAssistant();
+      } finally {
+        _keepCurrentDescriptionDuringAnalysis = false;
+      }
     }
   }
 
@@ -1100,11 +2492,43 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
     try {
       String? imageUrl;
+
+      // Upload/keep the main image.
       if (_pickedImage != null) {
         imageUrl = await CloudinaryService.uploadImage(_pickedImage!);
         if (imageUrl == null || imageUrl.isEmpty) {
-          throw Exception('Image upload failed');
+          throw Exception('Main image upload failed');
         }
+      } else if (_existingImageUrl != null && _existingImageUrl!.isNotEmpty) {
+        imageUrl = _existingImageUrl;
+      }
+
+      // Keep existing additional images and upload any newly selected ones.
+      final galleryUrls = <String>[
+        ..._existingAdditionalImageUrls,
+      ];
+
+      for (final file in _additionalPickedImages) {
+        final uploaded = await CloudinaryService.uploadImage(file);
+        if (uploaded == null || uploaded.isEmpty) {
+          throw Exception('Gallery image upload failed');
+        }
+        galleryUrls.add(uploaded);
+      }
+
+      final allImages = <String>[
+        if (imageUrl != null && imageUrl.isNotEmpty) imageUrl,
+        ...galleryUrls,
+      ];
+
+      // Defensive de-duplication and hard limit.
+      final uniqueImages = <String>[];
+      for (final url in allImages) {
+        final clean = url.trim();
+        if (clean.isNotEmpty && !uniqueImages.contains(clean)) {
+          uniqueImages.add(clean);
+        }
+        if (uniqueImages.length == _maxProductImages) break;
       }
 
       Map<String, dynamic>? result;
@@ -1122,13 +2546,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
           'price': price,
           'category': category,
           'isPublic': _isPublic,
+          'images': uniqueImages,
+          'aiAnalysis': _aiResult,
         };
 
         if (imageUrl != null && imageUrl.isNotEmpty) {
           fields['imageUrl'] = imageUrl;
-        } else if (_existingImageUrl != null &&
-            _existingImageUrl!.isNotEmpty) {
-          fields['imageUrl'] = _existingImageUrl;
         }
 
         result = await ProductsService.updateProduct(productId, fields);
@@ -1145,7 +2568,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
           category: category,
           isPublic: _isPublic,
           imageUrl: imageUrl,
+          images: uniqueImages,
         );
+
+        // createProduct service may not expose aiAnalysis as a named argument.
+        // Persist the AI result immediately after creation when an id is returned.
+        if (result != null && _aiResult != null) {
+          final created = result['product'] is Map ? result['product'] : result;
+          final createdId = created is Map ? created['id']?.toString() : null;
+          if (createdId != null && createdId.isNotEmpty) {
+            final updated = await ProductsService.updateProduct(createdId, {
+              'aiAnalysis': _aiResult,
+              'images': uniqueImages,
+            });
+            if (updated != null) result = updated;
+          }
+        }
       }
 
       if (!mounted) return;
@@ -1345,6 +2783,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
+                _buildGallerySection(),
               ],
               const SizedBox(height: 24),
 
@@ -1439,6 +2878,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               // ── Materials ────────────────────────────────────────────
               Text(
                 t('المواد المستخدمة', 'Materials'),
+                key: _materialsSectionKey,
                 style: GoogleFonts.cairo(
                   color: text,
                   fontWeight: FontWeight.bold,
@@ -1662,6 +3102,41 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
 
+  bool _specificationsAreComplete() {
+    return _dimensionsController.text.trim().isNotEmpty &&
+        _colorsController.text.trim().isNotEmpty &&
+        _currentMaterials().isNotEmpty;
+  }
+
+  bool _giftPackagingIsAlreadyAdded() {
+    final value = _descController.text.toLowerCase();
+    return value.contains('gift packaging') ||
+        value.contains('gift wrap') ||
+        value.contains('gift wrapping') ||
+        value.contains('تغليف هدايا') ||
+        value.contains('تغليف كهدية') ||
+        value.contains('تغليف الهدية');
+  }
+
+  bool _shouldShowRecommendation(String recommendation) {
+    if (_isProductSpecificationsRecommendation(recommendation) &&
+        _specificationsAreComplete()) {
+      return false;
+    }
+
+    // Four or five product photos already provide a strong multi-angle gallery.
+    if (_isImageRecommendation(recommendation) && _galleryImageCount >= 4) {
+      return false;
+    }
+
+    if (_isGiftPackagingRecommendation(recommendation) &&
+        _giftPackagingIsAlreadyAdded()) {
+      return false;
+    }
+
+    return true;
+  }
+
   Widget _buildAiResultCard() {
     final result = _aiResult!;
     final minPrice = result['minimumPrice']?.toString() ?? '-';
@@ -1672,10 +3147,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final potential = result['sellingPotential']?.toString() ?? '-';
     final tags =
         (result['tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
-    final recommendations = (result['recommendations'] as List?)
+    final recommendations = ((result['recommendations'] as List?)
         ?.map((e) => e.toString())
         .toList() ??
-        [];
+        [])
+        .where(_shouldShowRecommendation)
+        .toList();
 
     final potentialColor = _sellingPotentialColor(potential);
     final badge = score >= 90

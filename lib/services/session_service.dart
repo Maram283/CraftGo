@@ -14,6 +14,13 @@ class SessionService {
   static const _keyIsArabic = 'settings_is_arabic';
   static const _keyIsDarkMode = 'settings_is_dark_mode';
 
+  static String _approvalSeenKey(String userId) {
+    final normalizedId = userId.trim();
+    return normalizedId.isNotEmpty
+        ? '${_keyHasSeenApproval}_$normalizedId'
+        : _keyHasSeenApproval;
+  }
+
   // ── Save full session after login/signup ──────────────────────────────────
   static Future<void> saveSession({
     required String userId,
@@ -133,20 +140,17 @@ class SessionService {
   }
 
   // ── Approval Notification ──────────────────────────────────────────────
+  //
+  // This is a per-user duplicate guard. The CraftsmanShell decides WHEN the
+  // dialog is allowed to appear (only on non-approved -> approved transition).
   static Future<bool> hasSeenApprovalDialog({String userId = ''}) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = userId.isNotEmpty
-        ? '${_keyHasSeenApproval}_$userId'
-        : _keyHasSeenApproval;
-    return prefs.getBool(key) ?? false;
+    return prefs.getBool(_approvalSeenKey(userId)) ?? false;
   }
 
   static Future<void> setHasSeenApprovalDialog({String userId = ''}) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = userId.isNotEmpty
-        ? '${_keyHasSeenApproval}_$userId'
-        : _keyHasSeenApproval;
-    await prefs.setBool(key, true);
+    await prefs.setBool(_approvalSeenKey(userId), true);
   }
 }
 // import 'dart:convert';

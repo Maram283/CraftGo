@@ -151,6 +151,88 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
   String t(String ar, String en) => isArabic ? ar : en;
 
+  // Prefer the real category returned by the backend profile.
+  // Fall back to the category passed from CraftsmanShell only when the API
+  // does not provide a usable category value.
+  String get _activeCategory {
+    final profile = _profile;
+
+    String? readLocalizedCategory(dynamic raw) {
+      if (raw == null) return null;
+
+      if (raw is String) {
+        final value = raw.trim();
+        return value.isEmpty ? null : value;
+      }
+
+      if (raw is Map) {
+        final map = Map<String, dynamic>.from(raw);
+        final candidates = isArabic
+            ? [
+          map['nameAr'],
+          map['titleAr'],
+          map['categoryTitleAr'],
+          map['ar'],
+          map['name'],
+          map['title'],
+          map['nameEn'],
+          map['titleEn'],
+        ]
+            : [
+          map['nameEn'],
+          map['titleEn'],
+          map['categoryTitleEn'],
+          map['en'],
+          map['name'],
+          map['title'],
+          map['nameAr'],
+          map['titleAr'],
+        ];
+
+        for (final candidate in candidates) {
+          final value = candidate?.toString().trim() ?? '';
+          if (value.isNotEmpty) return value;
+        }
+      }
+
+      return null;
+    }
+
+    if (profile != null) {
+      final directCandidates = <dynamic>[
+        profile['primaryCategory'],
+        profile['category'],
+        profile['craftsmanCategory'],
+        isArabic ? profile['categoryTitleAr'] : profile['categoryTitleEn'],
+      ];
+
+      for (final candidate in directCandidates) {
+        final value = readLocalizedCategory(candidate);
+        if (value != null) return value;
+      }
+
+      // Support APIs that wrap artisan data inside another object.
+      for (final key in ['artisan', 'craftsman', 'user']) {
+        final nested = profile[key];
+        if (nested is Map) {
+          final map = Map<String, dynamic>.from(nested);
+          final nestedCandidates = <dynamic>[
+            map['primaryCategory'],
+            map['category'],
+            map['craftsmanCategory'],
+            isArabic ? map['categoryTitleAr'] : map['categoryTitleEn'],
+          ];
+          for (final candidate in nestedCandidates) {
+            final value = readLocalizedCategory(candidate);
+            if (value != null) return value;
+          }
+        }
+      }
+    }
+
+    return isArabic ? widget.categoryTitleAr : widget.categoryTitleEn;
+  }
+
 
   bool _blockPendingAction() {
     if (!widget.isPending) return false;
@@ -507,6 +589,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
           'image': story['imageUrl']?.toString(),
           'likes': story['likes'] ?? 0,
           'comments': story['commentsCount'] ?? 0,
+          'liked': (story['likedBy'] is List) && (story['likedBy'] as List).map((e) => e.toString()).contains(widget.craftsmanId),
           'timeAr': '',
           'timeEn': '',
         };
@@ -515,10 +598,277 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     });
   }
 
+  Future<void> _showDashboardStoryComments(
+      Map<String, dynamic> story,
+      ) async {
+    final storyId = story['id']?.toString() ?? '';
+    if (storyId.isEmpty) return;
+
+    final controller = TextEditingController();
+    List<Map<String, dynamic>> comments = [];
+    bool loading = true;
+    bool sending = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> load() async {
+            final data = await StoryService.getComments(storyId);
+            if (!sheetContext.mounted) return;
+            setSheetState(() {
+              comments = data;
+              loading = false;
+            });
+          }
+
+          if (loading && comments.isEmpty) Future.microtask(load);
+
+          Future<void> send() async {
+            final value = controller.text.trim();
+            if (value.isEmpty || sending) return;
+            setSheetState(() => sending = true);
+
+            final created = await StoryService.addComment(storyId, value);
+            if (!sheetContext.mounted) return;
+
+            if (created != null) {
+              controller.clear();
+              setSheetState(() {
+                comments.insert(0, created);
+                sending = false;
+              });
+              if (mounted) {
+                setState(() {
+                  story['comments'] =
+                      (int.tryParse((story['comments'] ?? 0).toString()) ?? 0) + 1;
+                });
+              }
+            } else {
+              setSheetState(() => sending = false);
+            }
+          }
+
+          return Directionality(
+            textDirection:
+            isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: SafeArea(
+                child: Container(
+                  height: MediaQuery.of(sheetContext).size.height * 0.68,
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(26),
+                    ),
+                    border: Border.all(color: cardBorderColor),
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: secondaryTextColor.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Row(
+                          children: [
+                            Icon(Icons.forum_outlined, color: accent),
+                            const SizedBox(width: 8),
+                            Text(
+                              t('التعليقات', 'Comments'),
+                              style: GoogleFonts.cairo(
+                                color: primaryTextColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, color: cardBorderColor),
+                      Expanded(
+                        child: loading
+                            ? Center(
+                          child: CircularProgressIndicator(color: accent),
+                        )
+                            : comments.isEmpty
+                            ? Center(
+                          child: Text(
+                            t(
+                              'لا توجد تعليقات بعد',
+                              'No comments yet',
+                            ),
+                            style: GoogleFonts.cairo(
+                              color: secondaryTextColor,
+                            ),
+                          ),
+                        )
+                            : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: comments.length,
+                          separatorBuilder: (_, __) =>
+                          const SizedBox(height: 10),
+                          itemBuilder: (_, index) {
+                            final item = comments[index];
+                            final name =
+                            (item['userName'] ?? 'User').toString();
+                            final avatar =
+                                item['profileImage']?.toString() ?? '';
+                            return Row(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor:
+                                  accent.withValues(alpha: 0.15),
+                                  backgroundImage: avatar.isNotEmpty
+                                      ? NetworkImage(avatar)
+                                      : null,
+                                  child: avatar.isEmpty
+                                      ? Text(
+                                    name.isEmpty
+                                        ? '?'
+                                        : name.characters.first,
+                                    style: TextStyle(
+                                      color: accent,
+                                      fontWeight:
+                                      FontWeight.bold,
+                                    ),
+                                  )
+                                      : null,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(11),
+                                    decoration: BoxDecoration(
+                                      color: isDarkMode
+                                          ? Colors.white.withValues(
+                                        alpha: 0.045,
+                                      )
+                                          : Colors.black.withValues(
+                                        alpha: 0.035,
+                                      ),
+                                      borderRadius:
+                                      BorderRadius.circular(14),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          style: GoogleFonts.cairo(
+                                            color: primaryTextColor,
+                                            fontWeight:
+                                            FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          (item['text'] ?? '')
+                                              .toString(),
+                                          style: GoogleFonts.cairo(
+                                            color: primaryTextColor,
+                                            fontSize: 12,
+                                            height: 1.45,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                      Divider(height: 1, color: cardBorderColor),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: controller,
+                                style:
+                                GoogleFonts.cairo(color: primaryTextColor),
+                                minLines: 1,
+                                maxLines: 3,
+                                onSubmitted: (_) => send(),
+                                decoration: InputDecoration(
+                                  hintText:
+                                  t('اكتب تعليقاً...', 'Write a comment...'),
+                                  hintStyle: GoogleFonts.cairo(
+                                    color: secondaryTextColor,
+                                  ),
+                                  filled: true,
+                                  fillColor: isDarkMode
+                                      ? Colors.white.withValues(alpha: 0.045)
+                                      : Colors.black.withValues(alpha: 0.035),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              onPressed: sending ? null : send,
+                              icon: sending
+                                  ? const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.black,
+                                ),
+                              )
+                                  : const Icon(Icons.send_rounded),
+                              style: IconButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: Colors.black,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    controller.dispose();
+  }
+
   void _showStoryViewer(Map<String, dynamic> story) {
     final storyText =
         (isArabic ? story['textAr'] : story['textEn'])?.toString().trim() ?? '';
     final imageUrl = (story['image'] ?? '').toString().trim();
+    final isTextOnly = imageUrl.isEmpty;
+    final profileImage =
+    (_profile?['profileImage'] ?? '').toString().trim();
+    final displayName =
+    (_profile?['name'] ?? widget.name).toString().trim();
 
     showDialog<void>(
       context: context,
@@ -535,223 +885,332 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                   Positioned.fill(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 72, 16, 28),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 520),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (imageUrl.isNotEmpty)
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(22),
-                                  child: AspectRatio(
-                                    aspectRatio: 4 / 5,
-                                    child: Image.network(
-                                      imageUrl,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(
-                                        color: const Color(0xFF1C2431),
-                                        alignment: Alignment.center,
-                                        child: const Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Colors.white54,
-                                          size: 54,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight:
+                          MediaQuery.of(dialogContext).size.height - 130,
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: Column(
+                              mainAxisAlignment: isTextOnly
+                                  ? MainAxisAlignment.center
+                                  : MainAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (imageUrl.isNotEmpty)
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(22),
+                                    child: AspectRatio(
+                                      aspectRatio: 4 / 5,
+                                      child: Image.network(
+                                        imageUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          color: const Color(0xFF1C2431),
+                                          alignment: Alignment.center,
+                                          child: const Icon(
+                                            Icons.broken_image_outlined,
+                                            color: Colors.white54,
+                                            size: 54,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              if (storyText.isNotEmpty) ...[
-                                const SizedBox(height: 18),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1C2431),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.10),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    storyText,
-                                    textDirection: isArabic
-                                        ? ui.TextDirection.rtl
-                                        : ui.TextDirection.ltr,
-                                    textAlign: isArabic
-                                        ? TextAlign.right
-                                        : TextAlign.left,
-                                    softWrap: true,
-                                    style: GoogleFonts.cairo(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      height: 1.7,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF141B26),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.08),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.favorite_border,
-                                      size: 19,
-                                      color: Colors.white70,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      '${story['likes'] ?? 0}',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
+                                if (storyText.isNotEmpty) ...[
+                                  SizedBox(height: isTextOnly ? 0 : 18),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: EdgeInsets.all(isTextOnly ? 22 : 18),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1C2431),
+                                      borderRadius: BorderRadius.circular(
+                                        isTextOnly ? 24 : 18,
+                                      ),
+                                      border: Border.all(
+                                        color: isTextOnly
+                                            ? accent.withValues(alpha: 0.30)
+                                            : Colors.white.withValues(alpha: 0.10),
                                       ),
                                     ),
-                                    const SizedBox(width: 18),
-                                    const Icon(
-                                      Icons.chat_bubble_outline,
-                                      size: 19,
-                                      color: Colors.white70,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      '${story['comments'] ?? 0}',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Flexible(
-                                      child: Text(
-                                        isArabic
-                                            ? (story['timeAr'] ?? '').toString()
-                                            : (story['timeEn'] ?? '').toString(),
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white54,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              OutlinedButton.icon(
-                                onPressed: () async {
-                                  final storyId =
-                                  (story['id'] ?? '').toString().trim();
-                                  if (storyId.isEmpty) return;
-
-                                  final confirmed = await showDialog<bool>(
-                                    context: dialogContext,
-                                    builder: (confirmContext) => AlertDialog(
-                                      backgroundColor: const Color(0xFF1C2431),
-                                      title: Text(
-                                        t('حذف القصة', 'Delete Story'),
-                                        style: GoogleFonts.cairo(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      content: Text(
-                                        t(
-                                          'هل أنت متأكد من حذف هذه القصة؟',
-                                          'Are you sure you want to delete this story?',
-                                        ),
-                                        style: GoogleFonts.cairo(
-                                          color: Colors.white70,
-                                        ),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(confirmContext, false),
-                                          child: Text(t('إلغاء', 'Cancel')),
-                                        ),
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(confirmContext, true),
-                                          child: Text(
-                                            t('حذف', 'Delete'),
-                                            style: const TextStyle(
-                                              color: Colors.redAccent,
-                                            ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                      children: [
+                                        if (isTextOnly) ...[
+                                          Row(
+                                            children: [
+                                              CircleAvatar(
+                                                radius: 22,
+                                                backgroundColor:
+                                                const Color(0xFF141B26),
+                                                backgroundImage:
+                                                profileImage.isNotEmpty
+                                                    ? NetworkImage(profileImage)
+                                                    : null,
+                                                child: profileImage.isEmpty
+                                                    ? Icon(
+                                                  Icons.person_outline,
+                                                  color: accent,
+                                                )
+                                                    : null,
+                                              ),
+                                              const SizedBox(width: 11),
+                                              Expanded(
+                                                child: Text(
+                                                  displayName.isEmpty
+                                                      ? t('حرفي', 'Artisan')
+                                                      : displayName,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: GoogleFonts.cairo(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                              Icon(
+                                                Icons.format_quote_rounded,
+                                                color: accent,
+                                                size: 28,
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 22),
+                                        ],
+                                        Text(
+                                          storyText,
+                                          textDirection: isArabic
+                                              ? ui.TextDirection.rtl
+                                              : ui.TextDirection.ltr,
+                                          textAlign: isArabic
+                                              ? TextAlign.right
+                                              : TextAlign.left,
+                                          softWrap: true,
+                                          style: GoogleFonts.cairo(
+                                            color: Colors.white,
+                                            fontSize: isTextOnly ? 18 : 16,
+                                            height: isTextOnly ? 1.8 : 1.7,
+                                            fontWeight: isTextOnly
+                                                ? FontWeight.w500
+                                                : FontWeight.normal,
                                           ),
                                         ),
                                       ],
                                     ),
-                                  );
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+                                StatefulBuilder(
+                                  builder: (statsContext, setStatsState) {
+                                    final liked = story['liked'] == true;
+                                    final likes = int.tryParse(
+                                      (story['likes'] ?? 0).toString(),
+                                    ) ??
+                                        0;
+                                    final comments = int.tryParse(
+                                      (story['comments'] ?? 0).toString(),
+                                    ) ??
+                                        0;
 
-                                  if (confirmed != true) return;
-
-                                  final deleted =
-                                  await StoryService.deleteStory(storyId);
-                                  if (!mounted) return;
-                                  if (!dialogContext.mounted) return;
-
-                                  if (deleted) {
-                                    Navigator.pop(dialogContext);
-                                    setState(() {
-                                      _dashboardStories.removeWhere(
-                                            (item) =>
-                                        item['id']?.toString() == storyId,
-                                      );
-                                    });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          t('تم حذف القصة', 'Story deleted'),
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF141B26),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.08),
                                         ),
-                                        backgroundColor: Colors.green,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          IconButton(
+                                            tooltip: t('إعجاب', 'Like'),
+                                            onPressed: () async {
+                                              final storyId =
+                                              (story['id'] ?? '').toString();
+                                              final result =
+                                              await StoryService.toggleLike(
+                                                storyId,
+                                              );
+                                              if (result != null) {
+                                                story['liked'] =
+                                                    result['liked'] == true;
+                                                story['likes'] =
+                                                    result['likes'] ?? likes;
+                                                setStatsState(() {});
+                                                if (mounted) setState(() {});
+                                              }
+                                            },
+                                            icon: Icon(
+                                              liked
+                                                  ? Icons.favorite
+                                                  : Icons.favorite_border,
+                                              size: 20,
+                                              color: liked
+                                                  ? Colors.redAccent
+                                                  : Colors.white70,
+                                            ),
+                                          ),
+                                          Text(
+                                            '$likes',
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          IconButton(
+                                            tooltip: t('تعليقات', 'Comments'),
+                                            onPressed: () async {
+                                              await _showDashboardStoryComments(
+                                                story,
+                                              );
+                                              setStatsState(() {});
+                                            },
+                                            icon: const Icon(
+                                              Icons.chat_bubble_outline,
+                                              size: 20,
+                                              color: Colors.white70,
+                                            ),
+                                          ),
+                                          Text(
+                                            '$comments',
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          Flexible(
+                                            child: Text(
+                                              isArabic
+                                                  ? (story['timeAr'] ?? '')
+                                                  .toString()
+                                                  : (story['timeEn'] ?? '')
+                                                  .toString(),
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white54,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
-                                  } else {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          t(
-                                            'فشل حذف القصة',
-                                            'Failed to delete story',
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final storyId =
+                                    (story['id'] ?? '').toString().trim();
+                                    if (storyId.isEmpty) return;
+
+                                    final confirmed = await showDialog<bool>(
+                                      context: dialogContext,
+                                      builder: (confirmContext) => AlertDialog(
+                                        backgroundColor: const Color(0xFF1C2431),
+                                        title: Text(
+                                          t('حذف القصة', 'Delete Story'),
+                                          style: GoogleFonts.cairo(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
                                           ),
                                         ),
-                                        backgroundColor: Colors.red,
+                                        content: Text(
+                                          t(
+                                            'هل أنت متأكد من حذف هذه القصة؟',
+                                            'Are you sure you want to delete this story?',
+                                          ),
+                                          style: GoogleFonts.cairo(
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(confirmContext, false),
+                                            child: Text(t('إلغاء', 'Cancel')),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(confirmContext, true),
+                                            child: Text(
+                                              t('حذف', 'Delete'),
+                                              style: const TextStyle(
+                                                color: Colors.redAccent,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.redAccent,
-                                ),
-                                label: Text(
-                                  t('حذف القصة', 'Delete Story'),
-                                  style: GoogleFonts.cairo(
+
+                                    if (confirmed != true) return;
+
+                                    final deleted =
+                                    await StoryService.deleteStory(storyId);
+                                    if (!mounted) return;
+                                    if (!dialogContext.mounted) return;
+
+                                    if (deleted) {
+                                      Navigator.pop(dialogContext);
+                                      setState(() {
+                                        _dashboardStories.removeWhere(
+                                              (item) =>
+                                          item['id']?.toString() == storyId,
+                                        );
+                                      });
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            t('تم حذف القصة', 'Story deleted'),
+                                          ),
+                                          backgroundColor: Colors.green,
+                                        ),
+                                      );
+                                    } else {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            t(
+                                              'فشل حذف القصة',
+                                              'Failed to delete story',
+                                            ),
+                                          ),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.delete_outline,
                                     color: Colors.redAccent,
-                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  label: Text(
+                                    t('حذف القصة', 'Delete Story'),
+                                    style: GoogleFonts.cairo(
+                                      color: Colors.redAccent,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(50),
+                                    side: const BorderSide(
+                                      color: Colors.redAccent,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                   ),
                                 ),
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(50),
-                                  side: const BorderSide(
-                                    color: Colors.redAccent,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1419,6 +1878,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                 label: t('قصتي', 'My Story'),
                 isAdd: false,
                 image: story['image']?.toString(),
+                storyText: (isArabic ? story['textAr'] : story['textEn'])
+                    ?.toString(),
               )),
             ],
           ),
@@ -1433,7 +1894,14 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     required String label,
     required bool isAdd,
     String? image,
+    String? storyText,
   }) {
+    final imageUrl = (image ?? '').trim();
+    final hasImage = imageUrl.isNotEmpty;
+    final hasText = (storyText ?? '').trim().isNotEmpty;
+    final profileImage =
+    (_profile?['profileImage'] ?? '').toString().trim();
+
     return GestureDetector(
       onTap: onTap,
       child: Padding(
@@ -1446,7 +1914,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isAdd ? accent : accent.withValues(alpha: 0.5),
+                  color: isAdd ? accent : accent.withValues(alpha: 0.72),
                   width: 2,
                 ),
               ),
@@ -1460,14 +1928,21 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                   ),
                   child: Icon(icon, color: accent, size: 28),
                 )
-                    : CircleAvatar(
-                  backgroundImage: image != null && image.isNotEmpty
-                      ? NetworkImage(image)
-                      : null,
-                  backgroundColor: Colors.grey.shade300,
-                  child: image == null || image.isEmpty
-                      ? const Icon(Icons.person, color: Colors.white)
-                      : null,
+                    : ClipOval(
+                  child: hasImage
+                      ? Image.network(
+                    imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        _buildTextStoryCircle(
+                          profileImage: profileImage,
+                          hasText: hasText,
+                        ),
+                  )
+                      : _buildTextStoryCircle(
+                    profileImage: profileImage,
+                    hasText: hasText,
+                  ),
                 ),
               ),
             ),
@@ -1482,6 +1957,60 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTextStoryCircle({
+    required String profileImage,
+    required bool hasText,
+  }) {
+    if (profileImage.isNotEmpty) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.network(
+            profileImage,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              color: const Color(0xFF1C2431),
+              alignment: Alignment.center,
+              child: Icon(
+                hasText ? Icons.format_quote_rounded : Icons.person_outline,
+                color: accent,
+                size: 25,
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Container(
+              margin: const EdgeInsets.all(3),
+              width: 19,
+              height: 19,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1C2431),
+                shape: BoxShape.circle,
+                border: Border.all(color: accent, width: 1),
+              ),
+              child: Icon(
+                Icons.format_quote_rounded,
+                color: accent,
+                size: 12,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      color: const Color(0xFF1C2431),
+      alignment: Alignment.center,
+      child: Icon(
+        hasText ? Icons.format_quote_rounded : Icons.person_outline,
+        color: accent,
+        size: 26,
       ),
     );
   }
@@ -1512,8 +2041,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   @override
   Widget build(BuildContext context) {
     final direction = isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr;
-    final activeCategory =
-    isArabic ? widget.categoryTitleAr : widget.categoryTitleEn;
+    final activeCategory = _activeCategory;
 
     return Directionality(
       textDirection: direction,
@@ -1642,10 +2170,18 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                             ),
                           ],
                         ),
-                        child: const CircleAvatar(
-                          backgroundColor: Color(0xFF1C2431),
-                          child: Icon(Icons.person,
-                              color: Color(0xFFD4A017), size: 32),
+                        child: CircleAvatar(
+                          backgroundColor: const Color(0xFF1C2431),
+                          backgroundImage: ((_profile?['profileImage'] ?? '').toString().trim().isNotEmpty)
+                              ? NetworkImage((_profile!['profileImage']).toString())
+                              : null,
+                          child: ((_profile?['profileImage'] ?? '').toString().trim().isEmpty)
+                              ? const Icon(
+                            Icons.person,
+                            color: Color(0xFFD4A017),
+                            size: 32,
+                          )
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 16),

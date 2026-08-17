@@ -110,7 +110,7 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                       children: [
                         _topBarButton(
                           icon: Icons.language,
-                          label: isArabic ? "EN" : "ط¹ط±ط¨ظٹ",
+                          label: isArabic ? "EN" : "عربي",
                           onTap: toggleLanguage,
                         ),
                         const SizedBox(width: 10),
@@ -197,8 +197,8 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                 ),
                                 child: Text(
                                   isArabic
-                                    ? 'ظ„ظ„ط§ظ†ط¶ظ…ط§ظ… ظƒط­ط±ظپظٹ ظپظٹ ظ…ط¬ط§ظ„ ${widget.selectedCategory['titleAr'] ?? ''}'
-                                    : 'To join as a craftsman in ${widget.selectedCategory['titleEn'] ?? ''}',
+                                      ? 'ظ„ظ„ط§ظ†ط¶ظ…ط§ظ… ظƒط­ط±ظپظٹ ظپظٹ ظ…ط¬ط§ظ„ ${widget.selectedCategory['titleAr'] ?? ''}'
+                                      : 'To join as a craftsman in ${widget.selectedCategory['titleEn'] ?? ''}',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: const Color(0xFFD4A017),
@@ -281,86 +281,86 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                   onPressed: isLoading
                                       ? null
                                       : () async {
-                                          if (!_formKey.currentState!.validate()) return;
-                                          setState(() => isLoading = true);
+                                    if (!_formKey.currentState!.validate()) return;
+                                    setState(() => isLoading = true);
 
-                                          final email = _emailController.text.trim();
-                                          final password = _passwordController.text;
+                                    final email = _emailController.text.trim();
+                                    final password = _passwordController.text;
 
-                                          // Capture context-dependents before async gaps
-                                          final nav = Navigator.of(context);
-                                          final messenger = ScaffoldMessenger.of(context);
-                                          final appState = context.read<AppState>();
+                                    // Capture context-dependents before async gaps
+                                    final nav = Navigator.of(context);
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    final appState = context.read<AppState>();
 
-                                          final result = await AuthService.login(email, password);
+                                    final result = await AuthService.login(email, password);
 
-                                          setState(() => isLoading = false);
+                                    setState(() => isLoading = false);
 
-                                          if (!mounted) return;
+                                    if (!mounted) return;
 
-                                          if (result != null) {
-                                            final token = await SessionService.getToken() ?? '';
-                                            if (!mounted) return;
+                                    if (result != null) {
+                                      final token = await SessionService.getToken() ?? '';
+                                      if (!mounted) return;
 
-                                            final roles = List<String>.from(result['roles'] ?? ['customer']);
-                                            // ًں”چ DEBUG: ط·ط¨ط§ط¹ط© ط§ظ„ظ€ roles ط§ظ„ط±ط§ط¬ط¹ط© ظ…ظ† ط§ظ„ط¨ط§ظƒ-ط¥ظ†ط¯
-                                            debugPrint('ًں”چ [CraftsmanLogin] result keys: ${result.keys.toList()}');
-                                            debugPrint('ًں”چ [CraftsmanLogin] roles from backend: $roles');
-                                            debugPrint('ًں”چ [CraftsmanLogin] raw result[roles]: ${result['roles']}');
-                                            final isVerified = result['isVerified'] == true;
-                                            appState.setAuth(
-                                              userId: result['id']?.toString() ?? '',
-                                              userName: result['name'] ?? '',
-                                              token: token,
-                                              roles: roles,
-                                              isVerified: isVerified,
-                                            );
+                                      final roles = List<String>.from(result['roles'] ?? ['customer']);
+                                      // ًں”چ DEBUG: ط·ط¨ط§ط¹ط© ط§ظ„ظ€ roles ط§ظ„ط±ط§ط¬ط¹ط© ظ…ظ† ط§ظ„ط¨ط§ظƒ-ط¥ظ†ط¯
+                                      debugPrint('ًں”چ [CraftsmanLogin] result keys: ${result.keys.toList()}');
+                                      debugPrint('ًں”چ [CraftsmanLogin] roles from backend: $roles');
+                                      debugPrint('ًں”چ [CraftsmanLogin] raw result[roles]: ${result['roles']}');
+                                      final isVerified = result['isVerified'] == true;
+                                      appState.setAuth(
+                                        userId: result['id']?.toString() ?? '',
+                                        userName: result['name'] ?? '',
+                                        token: token,
+                                        roles: roles,
+                                        isVerified: isVerified,
+                                      );
 
-                                            // â”€â”€ ظ‡ط°ظ‡ ط´ط§ط´ط© ط­ط±ظپظٹظٹظ† â€” ظ†ظڈظپط¹ظ‘ظ„ ط¯ط§ط¦ظ…ط§ظ‹ role artisan â”€â”€
-                                            if (roles.contains('artisan')) {
-                                              appState.setActiveRole('artisan');
-                                              nav.pushAndRemoveUntil(
-                                                MaterialPageRoute(
-                                                  builder: (_) => appState.getShellForActiveRole(),
-                                                ),
-                                                (route) => false,
-                                              );
-                                            } else {
-                                              // ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ
-                                              messenger.showSnackBar(
-                                                SnackBar(
-                                                  content: Text(isArabic
-                                                      ? 'ظ‡ط°ط§ ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ. ظٹط±ط¬ظ‰ ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط­ط±ظپظٹ ط¬ط¯ظٹط¯.'
-                                                      : 'This account is not registered as an artisan.'),
-                                                  backgroundColor: Colors.red,
-                                                ),
-                                              );
-                                            }
-                                          } else {
-                                            messenger.showSnackBar(
-                                              SnackBar(
-                                                content: Text(isArabic
-                                                    ? 'ظپط´ظ„طھ ط§ظ„ط¹ظ…ظ„ظٹط©طŒ طھط£ظƒط¯ ظ…ظ† ط§ظ„ط¨ظٹط§ظ†ط§طھ'
-                                                    : 'Failed. Check your credentials.'),
-                                                backgroundColor: Colors.red,
-                                              ),
-                                            );
-                                          }
-                                        },
+                                      // â”€â”€ ظ‡ط°ظ‡ ط´ط§ط´ط© ط­ط±ظپظٹظٹظ† â€” ظ†ظڈظپط¹ظ‘ظ„ ط¯ط§ط¦ظ…ط§ظ‹ role artisan â”€â”€
+                                      if (roles.contains('artisan')) {
+                                        appState.setActiveRole('artisan');
+                                        nav.pushAndRemoveUntil(
+                                          MaterialPageRoute(
+                                            builder: (_) => appState.getShellForActiveRole(),
+                                          ),
+                                              (route) => false,
+                                        );
+                                      } else {
+                                        // ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            content: Text(isArabic
+                                                ? 'ظ‡ط°ط§ ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ. ظٹط±ط¬ظ‰ ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط­ط±ظپظٹ ط¬ط¯ظٹط¯.'
+                                                : 'This account is not registered as an artisan.'),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
+                                    } else {
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(isArabic
+                                              ? 'ظپط´ظ„طھ ط§ظ„ط¹ظ…ظ„ظٹط©طŒ طھط£ظƒط¯ ظ…ظ† ط§ظ„ط¨ظٹط§ظ†ط§طھ'
+                                              : 'Failed. Check your credentials.'),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    }
+                                  },
                                   child: isLoading
                                       ? const SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: CircularProgressIndicator(
-                                            color: Colors.white,
-                                            strokeWidth: 2.5,
-                                          ),
-                                        )
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.5,
+                                    ),
+                                  )
                                       : Text(
-                                          isArabic ? "ط¯ط®ظˆظ„" : "Login",
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
+                                    isArabic ? "ط¯ط®ظˆظ„" : "Login",
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
                                       color: isDarkMode
                                           ? Colors.black
                                           : Colors.white,
