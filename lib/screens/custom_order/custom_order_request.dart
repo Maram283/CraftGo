@@ -87,6 +87,8 @@ class CustomOrderRequest {
   // Persisted execution progress from backend
   final String? progressStage;
   final int progressPercent;
+  final String? deliveryPin;
+  final Map<String, dynamic>? deliveryOrder;
 
   const CustomOrderRequest({
     required this.id,
@@ -106,6 +108,8 @@ class CustomOrderRequest {
     this.contractSignedAt,
     this.progressStage,
     this.progressPercent = 0,
+    this.deliveryPin,
+    this.deliveryOrder,
   });
 
   CustomOrderRequest copyWith({

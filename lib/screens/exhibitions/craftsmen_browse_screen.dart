@@ -1,10 +1,11 @@
-﻿import 'dart:ui' as ui;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
 import '../../services/exhibitions_service.dart';
+import '../../services/api_service.dart';
 import 'exhibition_detail_screen.dart';
 import 'craftsman_public_profile_screen.dart';
 
@@ -21,7 +22,7 @@ class CraftsmenBrowseScreen extends StatefulWidget {
 }
 
 class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
-  // ظ¤ظ¤ State ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── State ──────────────────────────────────────────────────────────
   String _searchQuery = '';
   String? _selectedCraftFilter;
   String? _selectedCountry;
@@ -29,39 +30,39 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
   int _selectedTabIndex = 0;
   String _categorySearch = '';
 
-  // ظ¤ظ¤ Data ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Data ──────────────────────────────────────────────────────────
   List<Map<String, dynamic>> _artisans = [];
   List<Map<String, dynamic>> _allExhibitions = [];
   bool _isLoadingArtisans = false;
   bool _isLoadingExhibitions = false;
 
-  // ظ¤ظ¤ Language-aware helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Language-aware helpers ──────────────────────────────────────
   String t(String ar, String en) =>
       context.watch<AppState>().isArabic ? ar : en;
 
-  // ظ¤ظ¤ Countries ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Countries ────────────────────────────────────────────────────
   List<String> get _countries {
     final base = ['Palestine', 'Jordan'];
-    final arabic = ['┘┘╪│╪╖┘è┘', '╪د┘╪ث╪▒╪»┘'];
+    final arabic = ['فلسطين', 'الأردن'];
     final isArabic = context.watch<AppState>().isArabic;
     final list = isArabic ? arabic : base;
-    return [t('╪د┘┘â┘', 'All'), ...list];
+    return [t('الكل', 'All'), ...list];
   }
 
-  // ظ¤ظ¤ Cities map (Arabic ظ¤ English) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Cities map (Arabic ↔ English) ──────────────────────────────
   final Map<String, List<String>> _citiesByCountry = {
-    '┘┘╪│╪╖┘è┘': [
-      '╪د┘┘é╪»╪│',
-      '╪▒╪د┘à ╪د┘┘┘ç',
-      '┘╪د╪ذ┘╪│',
-      '╪د┘╪«┘┘è┘',
-      '╪ذ┘è╪ز ┘╪ص┘à',
-      '╪ش┘┘è┘',
-      '╪د╪▒┘è╪ص╪د',
-      '╪╖┘ê┘┘â╪▒┘à',
-      '┘é┘┘é┘è┘┘è╪ر',
-      '╪│┘┘┘è╪ز',
-      '╪╖┘ê╪ذ╪د╪│'
+    'فلسطين': [
+      'القدس',
+      'رام الله',
+      'نابلس',
+      'الخليل',
+      'بيت لحم',
+      'جنين',
+      'اريحا',
+      'طولكرم',
+      'قلقيلية',
+      'سلفيت',
+      'طوباس'
     ],
     'Palestine': [
       'Jerusalem',
@@ -76,16 +77,16 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       'Salfit',
       'Tubas'
     ],
-    '╪د┘╪ث╪▒╪»┘': [
-      '╪╣┘à╪د┘',
-      '╪د┘╪▓╪▒┘é╪د╪ة',
-      '╪د╪▒╪ذ╪»',
-      '╪د┘╪│┘╪╖',
-      '┘à╪╣╪د┘',
-      '╪د┘╪╣┘é╪ذ╪ر',
-      '┘à╪د╪»╪ذ╪د',
-      '╪ش╪▒╪┤',
-      '╪╣╪ش┘┘ê┘'
+    'الأردن': [
+      'عمان',
+      'الزرقاء',
+      'اربد',
+      'السلط',
+      'معان',
+      'العقبة',
+      'مادبا',
+      'جرش',
+      'عجلون'
     ],
     'Jordan': [
       'Amman',
@@ -100,13 +101,13 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     ],
   };
 
-  // ظ¤ظ¤ Reverse map: Arabic city ظْ English city ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Reverse map: Arabic city → English city ─────────────────────
   Map<String, String> get _arabicToEnglishCity {
     final map = <String, String>{};
     for (final entry in _citiesByCountry.entries) {
-      final isArabic = entry.key == '┘┘╪│╪╖┘è┘' || entry.key == '╪د┘╪ث╪▒╪»┘';
+      final isArabic = entry.key == 'فلسطين' || entry.key == 'الأردن';
       final englishKey = isArabic
-          ? (entry.key == '┘┘╪│╪╖┘è┘' ? 'Palestine' : 'Jordan')
+          ? (entry.key == 'فلسطين' ? 'Palestine' : 'Jordan')
           : entry.key;
       final arabicList = _citiesByCountry[isArabic ? entry.key : ''];
       final englishList = _citiesByCountry[englishKey];
@@ -119,7 +120,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     return map;
   }
 
-  // ظ¤ظ¤ Load data ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Load data ────────────────────────────────────────────────────
   @override
   void initState() {
     super.initState();
@@ -134,7 +135,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       if (data.isNotEmpty && mounted) {
         final mapped = data.map<Map<String, dynamic>>((c) {
           final profile = c['ArtisanProfile'] as Map<String, dynamic>? ?? {};
-          final craft = profile['primaryCategory'] ?? '╪ص╪▒┘┘è';
+          final craft = profile['primaryCategory'] ?? 'حرفي';
           final craftEn = profile['primaryCategory'] ?? 'Craftsman';
           final city = c['city'] ?? '';
           final cityEn = c['city'] ?? '';
@@ -203,7 +204,43 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     }
   }
 
-  // ظ¤ظ¤ Distinct crafts from artisans ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Get exhibitions owned by the current user ──────────────────
+  List<Map<String, dynamic>> _getMyActiveExhibitions() {
+    final appState = context.read<AppState>();
+    final userId = appState.userId;
+    final isOwner = appState.isExhibitionOwner;
+
+    if (!isOwner || userId == null || userId.isEmpty) {
+      return [];
+    }
+
+    final now = DateTime.now();
+    final todayStr = DateFormat('yyyy-MM-dd').format(now);
+
+    return _allExhibitions.where((ex) {
+      final ownerId = ex['ownerId']?.toString() ?? '';
+      if (ownerId != userId) return false;
+
+      final status = ex['status']?.toString().toLowerCase() ?? '';
+      if (status == 'past' ||
+          status == 'completed' ||
+          status == 'cancelled' ||
+          status == 'rejected' ||
+          status == 'draft' ||
+          status == 'pending') {
+        return false;
+      }
+
+      final endDateStr = ex['endDate']?.toString().split('T').first ?? '';
+      if (endDateStr.isNotEmpty && todayStr.compareTo(endDateStr) > 0) {
+        return false;
+      }
+
+      return true;
+    }).toList();
+  }
+
+  // ── Distinct crafts from artisans ──────────────────────────────
   List<String> _getDistinctCrafts(bool isArabic) {
     final Set<String> crafts = {};
     for (final a in _artisans) {
@@ -213,7 +250,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       }
     }
     final sorted = crafts.toList()..sort();
-    return [t('╪د┘┘â┘', 'All'), ...sorted];
+    return [t('الكل', 'All'), ...sorted];
   }
 
   List<String> _getFilteredCrafts(bool isArabic) {
@@ -223,18 +260,45 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     return all.where((c) => c.toLowerCase().contains(query)).toList();
   }
 
-  // ظ¤ظ¤ Available exhibitions for invite ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Available exhibitions for invite (excluding owner filter) ──
   List<Map<String, dynamic>> get _availableExhibitions {
-    if (widget.exhibitions != null && widget.exhibitions!.isNotEmpty) {
-      return widget.exhibitions!;
-    }
-    return _allExhibitions.where((e) {
+    final list = (widget.exhibitions != null && widget.exhibitions!.isNotEmpty)
+        ? widget.exhibitions!
+        : _allExhibitions;
+
+    final now = DateTime.now();
+    final todayStr = DateFormat('yyyy-MM-dd').format(now);
+
+    return list.where((e) {
       final status = e['status']?.toString().toLowerCase() ?? '';
-      return status == 'active' || status == 'upcoming';
+      final startDateStr = e['startDate']?.toString().split('T').first ?? '';
+      final endDateStr = e['endDate']?.toString().split('T').first ?? '';
+
+      // Exclude inactive / past / pending statuses
+      if (status == 'past' ||
+          status == 'completed' ||
+          status == 'cancelled' ||
+          status == 'rejected' ||
+          status == 'draft' ||
+          status == 'pending') {
+        return false;
+      }
+
+      // Exclude if end date has passed
+      if (endDateStr.isNotEmpty && todayStr.compareTo(endDateStr) > 0) {
+        return false;
+      }
+
+      if (status == 'active' || status == 'upcoming') {
+        return true;
+      }
+
+      // Fallback date check: if start date is future or ongoing
+      return true;
     }).toList();
   }
 
-  // ظ¤ظ¤ Theme helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Theme helpers ──────────────────────────────────────────────
   Color get bg => context.watch<AppState>().isDarkMode
       ? const Color(0xFF0D1420)
       : const Color(0xFFF5F6F8);
@@ -250,7 +314,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       : Colors.black.withValues(alpha: 0.1);
   Color get accent => const Color(0xFFD4A017);
 
-  // ظ¤ظ¤ Filtered artisans (real-time search & category filter) ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Filtered artisans (real-time search & category filter) ─────
   List<Map<String, dynamic>> _getFilteredArtisans(bool isArabic) {
     final query = _searchQuery.toLowerCase().trim();
     final catQuery = _categorySearch.toLowerCase().trim();
@@ -259,15 +323,15 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     String? selectedCityEnglish;
     if (selectedCityRaw != null &&
         selectedCityRaw.isNotEmpty &&
-        selectedCityRaw != t('╪د┘┘â┘', 'All')) {
+        selectedCityRaw != t('الكل', 'All')) {
       selectedCityEnglish =
           _arabicToEnglishCity[selectedCityRaw] ?? selectedCityRaw;
     }
 
     final craftFilter = _selectedCraftFilter;
     final isAllCraft = craftFilter == null ||
-        craftFilter == t('╪د┘┘â┘', 'All') ||
-        craftFilter == '╪د┘┘â┘' ||
+        craftFilter == t('الكل', 'All') ||
+        craftFilter == 'الكل' ||
         craftFilter == 'All';
 
     return _artisans.where((artisan) {
@@ -301,7 +365,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       }
 
       final matchesCity = selectedCityEnglish == null ||
-          selectedCityEnglish == t('╪د┘┘â┘', 'All') ||
+          selectedCityEnglish == t('الكل', 'All') ||
           artisan['cityEn'] == selectedCityEnglish ||
           artisan['city'] == _selectedCity;
 
@@ -312,7 +376,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     }).toList();
   }
 
-  // ظ¤ظ¤ Calendar events ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Calendar events ─────────────────────────────────────────────
   Map<DateTime, List<Map<String, dynamic>>> _buildEventMap() {
     final events = <DateTime, List<Map<String, dynamic>>>{};
     final isArabic = context.watch<AppState>().isArabic;
@@ -351,14 +415,18 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       // 2. Fallback: Parse startDate and endDate
       final startStr = ex['startDate'];
       final endStr = ex['endDate'];
-      if (startStr == null || endStr == null || startStr.toString().isEmpty) continue;
+      if (startStr == null || endStr == null || startStr.toString().isEmpty)
+        continue;
 
       try {
         final start = DateTime.parse(startStr.toString());
         final end = DateTime.parse(endStr.toString());
 
         String timeStr;
-        if (start.hour == 0 && start.minute == 0 && end.hour == 0 && end.minute == 0) {
+        if (start.hour == 0 &&
+            start.minute == 0 &&
+            end.hour == 0 &&
+            end.minute == 0) {
           timeStr = '10:00 - 18:00';
         } else {
           timeStr =
@@ -380,17 +448,38 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     return events;
   }
 
-  // ظ¤ظ¤ Invite Dialog ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Invite Dialog ──────────────────────────────────────────────
   void _showInviteDialog(Map<String, dynamic> artisan, bool isArabic) {
+    final appState = context.read<AppState>();
+    final userId = appState.userId;
+    final isOwner = appState.isExhibitionOwner;
+
+    // If the user is not an exhibition owner, show a prompt
+    if (!isOwner) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t('يمكن لحاملي معارض فقط إرسال دعوات.',
+                'Only exhibition owners can send invites.'),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // Get my active/upcoming exhibitions
+    final myExhibitions = _getMyActiveExhibitions();
+
     String? selectedExhibitionId;
+    final messageController = TextEditingController();
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final selectedExhibition = selectedExhibitionId != null
-              ? _availableExhibitions
-                  .firstWhere((e) => e['id'] == selectedExhibitionId)
+              ? myExhibitions.firstWhere((e) => e['id'] == selectedExhibitionId)
               : null;
 
           return AlertDialog(
@@ -402,7 +491,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                 const Icon(Icons.send, color: Color(0xFFD4A017)),
                 const SizedBox(width: 8),
                 Text(
-                  t('╪»╪╣┘ê╪ر ╪د┘╪ص╪▒┘┘è', 'Invite Craftsman'),
+                  t('دعوة الحرفي', 'Invite Craftsman'),
                   style: GoogleFonts.cairo(
                       color: text, fontWeight: FontWeight.bold),
                 ),
@@ -431,8 +520,10 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                             backgroundColor: accent.withValues(alpha: 0.2),
                             child: Text(
                               (isArabic
-                                  ? artisan['name']
-                                  : artisan['nameEn'])[0],
+                                  ? (artisan['name'] ?? 'H')
+                                  : (artisan['nameEn'] ??
+                                      artisan['name'] ??
+                                      'H'))[0],
                               style: TextStyle(
                                   color: accent,
                                   fontWeight: FontWeight.bold,
@@ -446,8 +537,10 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                               children: [
                                 Text(
                                   isArabic
-                                      ? artisan['name']
-                                      : artisan['nameEn'],
+                                      ? (artisan['name'] ?? '')
+                                      : (artisan['nameEn'] ??
+                                          artisan['name'] ??
+                                          ''),
                                   style: GoogleFonts.cairo(
                                       color: text,
                                       fontWeight: FontWeight.bold,
@@ -455,8 +548,10 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                                 ),
                                 Text(
                                   isArabic
-                                      ? artisan['craft']
-                                      : artisan['craftEn'],
+                                      ? (artisan['craft'] ?? '')
+                                      : (artisan['craftEn'] ??
+                                          artisan['craft'] ??
+                                          ''),
                                   style: GoogleFonts.cairo(
                                       color: dim, fontSize: 12),
                                 ),
@@ -468,8 +563,8 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      t('╪د╪«╪ز╪▒ ╪د┘┘à╪╣╪▒╪╢ ╪د┘╪░┘è ╪ز╪▒┘è╪» ╪»╪╣┘ê╪ز┘ç ╪ح┘┘è┘ç:',
-                          'Select the exhibition to invite them to:'),
+                      t('اختر معرضك الذي تريد دعوته إليه:',
+                          'Select your exhibition to invite them to:'),
                       style: GoogleFonts.cairo(
                           color: text,
                           fontSize: 14,
@@ -478,7 +573,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                     const SizedBox(height: 8),
                     if (_isLoadingExhibitions)
                       const Center(child: CircularProgressIndicator())
-                    else if (_availableExhibitions.isEmpty)
+                    else if (myExhibitions.isEmpty)
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -494,8 +589,8 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                t('┘╪د ╪ز┘ê╪ش╪» ┘à╪╣╪د╪▒╪╢ ┘╪┤╪╖╪ر ╪ث┘ê ┘é╪د╪»┘à╪ر ┘╪ح╪▒╪│╪د┘ ╪»╪╣┘ê╪ر.',
-                                    'No active or upcoming exhibitions to invite to.'),
+                                t('لا تملك معارض نشطة أو قادمة لإرسال دعوة.',
+                                    'You don\'t have any active or upcoming exhibitions to invite to.'),
                                 style: GoogleFonts.cairo(
                                     color: Colors.amber.shade700, fontSize: 13),
                               ),
@@ -504,35 +599,36 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                         ),
                       )
                     else
-                      ..._availableExhibitions
-                          .map((ex) => RadioListTile<String>(
-                                title: Text(
-                                    isArabic ? ex['name'] : ex['nameEn'],
-                                    style: GoogleFonts.cairo(color: text)),
-                                subtitle: Text(
-                                  t(
-                                    ex['status'] == 'Active'
-                                        ? '╪ش╪د╪▒┘è'
-                                        : ex['status'] == 'Upcoming'
-                                            ? '┘é╪د╪»┘à'
-                                            : ex['status'],
-                                    ex['status'],
-                                  ),
-                                  style: GoogleFonts.cairo(
-                                    color: ex['status'] == 'Active'
-                                        ? Colors.green
-                                        : ex['status'] == 'Upcoming'
-                                            ? Colors.amber
-                                            : Colors.grey,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                                value: ex['id'],
-                                groupValue: selectedExhibitionId,
-                                onChanged: (value) => setDialogState(
-                                    () => selectedExhibitionId = value),
-                                activeColor: accent,
-                              )),
+                      ...myExhibitions.map((ex) => RadioListTile<String>(
+                            title: Text(
+                                isArabic
+                                    ? ex['name']
+                                    : (ex['nameEn'] ?? ex['name']),
+                                style: GoogleFonts.cairo(color: text)),
+                            subtitle: Text(
+                              t(
+                                ex['status'] == 'active'
+                                    ? 'جاري'
+                                    : ex['status'] == 'upcoming'
+                                        ? 'قادم'
+                                        : ex['status'],
+                                ex['status'],
+                              ),
+                              style: GoogleFonts.cairo(
+                                color: ex['status'] == 'active'
+                                    ? Colors.green
+                                    : ex['status'] == 'upcoming'
+                                        ? Colors.amber
+                                        : Colors.grey,
+                                fontSize: 11,
+                              ),
+                            ),
+                            value: ex['id'],
+                            groupValue: selectedExhibitionId,
+                            onChanged: (value) => setDialogState(
+                                () => selectedExhibitionId = value),
+                            activeColor: accent,
+                          )),
                     if (selectedExhibition != null) ...[
                       const Divider(color: Colors.transparent, height: 16),
                       Container(
@@ -547,7 +643,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              t('┘à┘╪«╪╡ ╪د┘╪»╪╣┘ê╪ر', 'Invite Summary'),
+                              t('ملخص الدعوة', 'Invite Summary'),
                               style: GoogleFonts.cairo(
                                   color: accent,
                                   fontWeight: FontWeight.bold,
@@ -556,26 +652,29 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                             const SizedBox(height: 8),
                             _infoRow(
                               icon: Icons.person_outline,
-                              label: t('╪د┘╪ص╪▒┘┘è', 'Artisan'),
+                              label: t('الحرفي', 'Artisan'),
                               value: isArabic
-                                  ? artisan['name']
-                                  : artisan['nameEn'],
+                                  ? (artisan['name'] ?? '')
+                                  : (artisan['nameEn'] ??
+                                      artisan['name'] ??
+                                      ''),
                             ),
                             _infoRow(
                               icon: Icons.event_outlined,
-                              label: t('╪د┘┘à╪╣╪▒╪╢', 'Exhibition'),
+                              label: t('المعرض', 'Exhibition'),
                               value: isArabic
                                   ? selectedExhibition['name']
-                                  : selectedExhibition['nameEn'],
+                                  : (selectedExhibition['nameEn'] ??
+                                      selectedExhibition['name']),
                             ),
                             _infoRow(
                               icon: Icons.info_outline,
-                              label: t('╪د┘╪ص╪د┘╪ر', 'Status'),
+                              label: t('الحالة', 'Status'),
                               value: t(
-                                selectedExhibition['status'] == 'Active'
-                                    ? '┘╪┤╪╖'
-                                    : selectedExhibition['status'] == 'Upcoming'
-                                        ? '┘é╪د╪»┘à'
+                                selectedExhibition['status'] == 'active'
+                                    ? 'نشط'
+                                    : selectedExhibition['status'] == 'upcoming'
+                                        ? 'قادم'
                                         : selectedExhibition['status'] ?? '',
                                 selectedExhibition['status'] ?? '',
                               ),
@@ -586,10 +685,11 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                     ],
                     const SizedBox(height: 12),
                     TextField(
+                      controller: messageController,
                       maxLines: 2,
                       style: TextStyle(color: text),
                       decoration: InputDecoration(
-                        hintText: t('╪▒╪│╪د┘╪ر ╪┤╪«╪╡┘è╪ر (╪د╪«╪ز┘è╪د╪▒┘è)',
+                        hintText: t('رسالة شخصية (اختياري)',
                             'Personal message (optional)'),
                         hintStyle: TextStyle(color: dim),
                         filled: true,
@@ -607,26 +707,51 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: Text(t('╪ح┘╪║╪د╪ة', 'Cancel'), style: TextStyle(color: dim)),
+                child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
               ),
               ElevatedButton(
                 onPressed: selectedExhibitionId == null
                     ? null
-                    : () {
+                    : () async {
                         Navigator.pop(ctx);
-                        final selected = _availableExhibitions
+                        final selected = myExhibitions
                             .firstWhere((e) => e['id'] == selectedExhibitionId);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              t(
-                                'ظ£à ╪ز┘à ╪ح╪▒╪│╪د┘ ╪د┘╪»╪╣┘ê╪ر ╪ح┘┘ë ${isArabic ? artisan['name'] : artisan['nameEn']} ┘┘┘à╪┤╪د╪▒┘â╪ر ┘┘è ${isArabic ? selected['name'] : selected['nameEn']}!',
-                                'ظ£à Invite sent to ${isArabic ? artisan['name'] : artisan['nameEn']} for ${isArabic ? selected['name'] : selected['nameEn']}!',
+
+                        try {
+                          final response = await ApiService.post(
+                            '/exhibitions/$selectedExhibitionId/invite/${artisan['id'] ?? artisan['userId']}',
+                            body: {'message': messageController.text.trim()},
+                          );
+                          if (response.statusCode == 200) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  t(
+                                    '✅ تم إرسال الدعوة إلى ${isArabic ? artisan['name'] : (artisan['nameEn'] ?? artisan['name'])} للمشاركة في ${isArabic ? selected['name'] : (selected['nameEn'] ?? selected['name'])}!',
+                                    '✅ Invite sent to ${isArabic ? artisan['name'] : (artisan['nameEn'] ?? artisan['name'])} for ${isArabic ? selected['name'] : (selected['nameEn'] ?? selected['name'])}!',
+                                  ),
+                                ),
+                                backgroundColor: Colors.green,
                               ),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(t('فشل إرسال الدعوة',
+                                    'Failed to send invite')),
+                                backgroundColor: Colors.redAccent,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(t('حدث خطأ أثناء إرسال الدعوة',
+                                  'Error sending invite')),
+                              backgroundColor: Colors.redAccent,
                             ),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
+                          );
+                        }
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
@@ -634,7 +759,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text(t('╪ح╪▒╪│╪د┘ ╪د┘╪»╪╣┘ê╪ر', 'Send Invite'),
+                child: Text(t('إرسال الدعوة', 'Send Invite'),
                     style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
               ),
             ],
@@ -666,7 +791,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     );
   }
 
-  // ظ¤ظ¤ Build ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Build ──────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -676,7 +801,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     List<String> availableCities = [];
     if (_selectedCountry != null && _selectedCountry!.isNotEmpty) {
       final raw = _citiesByCountry[_selectedCountry] ?? [];
-      availableCities = [t('╪د┘┘â┘', 'All'), ...raw];
+      availableCities = [t('الكل', 'All'), ...raw];
     }
 
     return Directionality(
@@ -686,23 +811,23 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
         appBar: AppBar(
           backgroundColor: surface,
           elevation: 0,
-          automaticallyImplyLeading: false, // ظ remove back arrow
+          automaticallyImplyLeading: false,
           title: Text(
-            t('╪د┘╪ص╪▒┘┘è┘ê┘', 'Craftsmen'),
+            t('الحرفيون', 'Craftsmen'),
             style: GoogleFonts.cairo(
                 color: text, fontWeight: FontWeight.bold, fontSize: 18),
           ),
         ),
         body: Column(
           children: [
-            // ظ¤ظ¤ Main Search Bar ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Main Search Bar ──────────────────────────────────────
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
                 onChanged: (value) => setState(() => _searchQuery = value),
                 style: TextStyle(color: text),
                 decoration: InputDecoration(
-                  hintText: t('╪د╪ذ╪ص╪س ╪╣┘ ╪ص╪▒┘┘è ╪ذ╪د┘╪د╪│┘à ╪ث┘ê ╪د┘╪ص╪▒┘╪ر ╪ث┘ê ╪د┘┘à╪»┘è┘╪ر...',
+                  hintText: t('ابحث عن حرفي بالاسم أو الحرفة أو المدينة...',
                       'Search by name, craft, or city...'),
                   hintStyle: TextStyle(color: dim),
                   prefixIcon: Icon(Icons.search, color: dim),
@@ -716,7 +841,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
               ),
             ),
 
-            // ظ¤ظ¤ Country & City Dropdowns ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Country & City Dropdowns ──────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
@@ -725,7 +850,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                     child: _buildDropdown(
                       value: _selectedCountry,
                       items: _countries,
-                      hint: t('╪د┘╪»┘ê┘╪ر', 'Country'),
+                      hint: t('الدولة', 'Country'),
                       onChanged: (value) {
                         setState(() {
                           _selectedCountry = value;
@@ -739,7 +864,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                     child: _buildDropdown(
                       value: _selectedCity,
                       items: availableCities,
-                      hint: t('╪د┘┘à╪»┘è┘╪ر', 'City'),
+                      hint: t('المدينة', 'City'),
                       onChanged: (value) =>
                           setState(() => _selectedCity = value),
                       enabled: _selectedCountry != null &&
@@ -751,14 +876,14 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
             ),
             const SizedBox(height: 12),
 
-            // ظ¤ظ¤ Category Search ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Category Search ──────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: TextField(
                 onChanged: (value) => setState(() => _categorySearch = value),
                 style: TextStyle(color: text),
                 decoration: InputDecoration(
-                  hintText: t('╪د╪ذ╪ص╪س ╪╣┘ ╪ص╪▒┘╪ر...', 'Search craft...'),
+                  hintText: t('ابحث عن حرفة...', 'Search craft...'),
                   hintStyle: TextStyle(color: dim),
                   prefixIcon: Icon(Icons.search, color: dim),
                   filled: true,
@@ -773,7 +898,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
               ),
             ),
 
-            // ظ¤ظ¤ Craft Filter Chips ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Craft Filter Chips ──────────────────────────────────
             SizedBox(
               height: 40,
               child: ListView.separated(
@@ -783,13 +908,13 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final label = filteredCrafts[i];
-                  final isAllLabel = label == t('╪د┘┘â┘', 'All') ||
-                      label == '╪د┘┘â┘' ||
+                  final isAllLabel = label == t('الكل', 'All') ||
+                      label == 'الكل' ||
                       label == 'All';
                   final isSelected = (_selectedCraftFilter == label) ||
                       (isAllLabel &&
                           (_selectedCraftFilter == null ||
-                              _selectedCraftFilter == t('╪د┘┘â┘', 'All')));
+                              _selectedCraftFilter == t('الكل', 'All')));
 
                   return FilterChip(
                     label: Text(
@@ -824,7 +949,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
             ),
             const SizedBox(height: 12),
 
-            // ظ¤ظ¤ Tabs: List / Calendar ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Tabs: List / Calendar ──────────────────────────────────
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(4),
@@ -837,14 +962,14 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                 children: [
                   Expanded(
                     child: _buildTabButton(
-                      label: t('┘é╪د╪خ┘à╪ر ╪د┘╪ص╪▒┘┘è┘è┘', 'Craftsmen List'),
+                      label: t('قائمة الحرفيين', 'Craftsmen List'),
                       selected: _selectedTabIndex == 0,
                       onTap: () => setState(() => _selectedTabIndex = 0),
                     ),
                   ),
                   Expanded(
                     child: _buildTabButton(
-                      label: t('╪د┘╪ز┘é┘ê┘è┘à', 'Calendar'),
+                      label: t('التقويم', 'Calendar'),
                       selected: _selectedTabIndex == 1,
                       onTap: () => setState(() => _selectedTabIndex = 1),
                     ),
@@ -854,7 +979,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
             ),
             const SizedBox(height: 12),
 
-            // ظ¤ظ¤ Content ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Content ──────────────────────────────────────────────────
             Expanded(
               child: IndexedStack(
                 index: _selectedTabIndex,
@@ -870,7 +995,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     );
   }
 
-  // ظ¤ظ¤ Dropdown helper ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Dropdown helper ──────────────────────────────────────────────
   Widget _buildDropdown({
     required String? value,
     required List<String> items,
@@ -903,7 +1028,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     );
   }
 
-  // ظ¤ظ¤ Tab button ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Tab button ──────────────────────────────────────────────────
   Widget _buildTabButton(
       {required String label,
       required bool selected,
@@ -928,7 +1053,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     );
   }
 
-  // ظ¤ظ¤ Craftsmen List ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Craftsmen List ──────────────────────────────────────────────
   Widget _buildCraftsmenList(bool isArabic) {
     final filtered = _getFilteredArtisans(isArabic);
     if (_isLoadingArtisans) {
@@ -942,7 +1067,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
             Icon(Icons.search_off, size: 48, color: dim.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
             Text(
-              t('┘╪د ╪ز┘ê╪ش╪» ┘╪ز╪د╪خ╪ش', 'No results found'),
+              t('لا توجد نتائج', 'No results found'),
               style: GoogleFonts.cairo(color: dim, fontSize: 16),
             ),
           ],
@@ -1009,7 +1134,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                             fontSize: 15),
                       ),
                       Text(
-                        '$craft ظت $city',
+                        '$craft • $city',
                         style: GoogleFonts.cairo(color: dim, fontSize: 12),
                       ),
                       Row(
@@ -1026,7 +1151,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '$completed ${t('╪╖┘╪ذ', 'orders')}',
+                            '$completed ${t('طلب', 'orders')}',
                             style: GoogleFonts.cairo(color: dim, fontSize: 11),
                           ),
                         ],
@@ -1037,7 +1162,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                 ElevatedButton.icon(
                   onPressed: () => _showInviteDialog(artisan, isArabic),
                   icon: const Icon(Icons.send, size: 16),
-                  label: Text(t('╪»╪╣┘ê╪ر', 'Invite')),
+                  label: Text(t('دعوة', 'Invite')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: Colors.black,
@@ -1055,7 +1180,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     );
   }
 
-  // ظ¤ظ¤ Calendar View ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Calendar View ────────────────────────────────────────────────
   Widget _buildCalendarView() {
     final appState = context.watch<AppState>();
     final isArabic = appState.isArabic;
@@ -1068,7 +1193,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     final offset = startWeekday - 1;
     final monthName = DateFormat('MMMM yyyy').format(_calendarMonth);
     final weekDays = isArabic
-        ? ['╪ص', '┘', '╪س', '╪▒', '╪«', '╪ش', '╪│']
+        ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
         : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     final eventMap = _buildEventMap();
@@ -1137,7 +1262,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
       );
     }
 
-    // ظ¤ظ¤ Selected day events ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+    // ── Selected day events ────────────────────────────────────────
     Widget eventsWidget = const SizedBox.shrink();
     if (_selectedDate != null) {
       if (_selectedDayEvents.isNotEmpty) {
@@ -1207,7 +1332,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              t('╪ز┘╪د╪╡┘è┘', 'Details'),
+                              t('تفاصيل', 'Details'),
                               style: GoogleFonts.cairo(
                                   color: Colors.black,
                                   fontWeight: FontWeight.bold,
@@ -1231,7 +1356,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
           ),
           child: Center(
             child: Text(
-              t('┘╪د ╪ز┘ê╪ش╪» ┘╪╣╪د┘┘è╪د╪ز ┘┘è ┘ç╪░╪د ╪د┘┘è┘ê┘à', 'No events on this day'),
+              t('لا توجد فعاليات في هذا اليوم', 'No events on this day'),
               style: TextStyle(color: dim),
             ),
           ),
@@ -1305,7 +1430,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
         eventsWidget,
         const SizedBox(height: 24),
 
-        // ظ¤ظ¤ Quick stats ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+        // ── Quick stats ────────────────────────────────────────────
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -1317,7 +1442,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                t('╪ح╪ص╪╡╪د╪خ┘è╪د╪ز ╪│╪▒┘è╪╣╪ر', 'Quick Stats'),
+                t('إحصائيات سريعة', 'Quick Stats'),
                 style: GoogleFonts.cairo(
                     color: text, fontWeight: FontWeight.bold, fontSize: 16),
               ),
@@ -1327,18 +1452,18 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
                 children: [
                   _buildStatItem(
                     count: '${_artisans.length}',
-                    label: t('╪ح╪ش┘à╪د┘┘è ╪د┘╪ص╪▒┘┘è┘è┘', 'Total Craftsmen'),
+                    label: t('إجمالي الحرفيين', 'Total Craftsmen'),
                     color: Colors.blue,
                   ),
                   _buildStatItem(
                     count:
                         '${_artisans.where((a) => a['isAvailable'] == true).length}',
-                    label: t('┘à╪ز╪د╪ص┘ê┘', 'Available'),
+                    label: t('متاحون', 'Available'),
                     color: Colors.green,
                   ),
                   _buildStatItem(
                     count: '${_getDistinctCrafts(isArabic).length - 1}',
-                    label: t('╪د┘╪ص╪▒┘', 'Crafts'),
+                    label: t('الحرف', 'Crafts'),
                     color: Colors.purple,
                   ),
                 ],
@@ -1371,7 +1496,7 @@ class _CraftsmenBrowseScreenState extends State<CraftsmenBrowseScreen> {
     );
   }
 
-  // ظ¤ظ¤ Calendar state ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Calendar state ────────────────────────────────────────────────
   DateTime _calendarMonth = DateTime.now();
   DateTime? _selectedDate;
   List<Map<String, dynamic>> _selectedDayEvents = [];

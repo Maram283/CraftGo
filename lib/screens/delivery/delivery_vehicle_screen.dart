@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -76,7 +76,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
             SnackBar(
               content: Text(
                 isArabic
-                    ? '╪ز┘à ╪ز╪ص╪»┘è╪س ╪╡┘ê╪▒╪ر ╪د┘┘à╪▒┘â╪ذ╪ر ╪ذ┘╪ش╪د╪ص'
+                    ? 'تم تحديث صورة المركبة بنجاح'
                     : 'Vehicle image updated successfully',
               ),
               backgroundColor: Colors.green,
@@ -87,7 +87,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              isArabic ? '┘╪┤┘ ╪▒┘╪╣ ╪د┘╪╡┘ê╪▒╪ر' : 'Failed to upload image',
+              isArabic ? 'فشل رفع الصورة' : 'Failed to upload image',
             ),
             backgroundColor: Colors.red,
           ),
@@ -99,7 +99,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
           SnackBar(
             content: Text(
               isArabic
-                  ? '╪ص╪»╪س ╪«╪╖╪ث ╪ث╪س┘╪د╪ة ╪▒┘╪╣ ╪د┘╪╡┘ê╪▒╪ر'
+                  ? 'حدث خطأ أثناء رفع الصورة'
                   : 'An error occurred while uploading',
             ),
             backgroundColor: Colors.red,
@@ -131,7 +131,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
               ListTile(
                 leading: const Icon(Icons.photo_library, color: accent),
                 title: Text(
-                  isArabic ? '╪د┘┘à╪╣╪▒╪╢' : 'Gallery',
+                  isArabic ? 'المعرض' : 'Gallery',
                   style: GoogleFonts.cairo(color: text),
                 ),
                 onTap: () {
@@ -142,7 +142,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
               ListTile(
                 leading: const Icon(Icons.camera_alt, color: accent),
                 title: Text(
-                  isArabic ? '╪د┘┘â╪د┘à┘è╪▒╪د' : 'Camera',
+                  isArabic ? 'الكاميرا' : 'Camera',
                   style: GoogleFonts.cairo(color: text),
                 ),
                 onTap: () {
@@ -188,7 +188,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            t('╪د┘┘à╪▒┘â╪ذ╪ر', 'Vehicle'),
+            t('المركبة', 'Vehicle'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -206,7 +206,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                   dim: dim,
                 ),
                 child: Text(
-                  t('╪ز╪╣╪»┘è┘', 'Edit'),
+                  t('تعديل', 'Edit'),
                   style: GoogleFonts.cairo(
                     color: accent,
                     fontWeight: FontWeight.bold,
@@ -228,7 +228,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // ظ¤ظ¤ Vehicle Image Container ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+                          // ── Vehicle Image Container ──────────────────────
                           Container(
                             height: 180,
                             width: double.infinity,
@@ -293,7 +293,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                                 size: 16, color: accent),
                                             const SizedBox(width: 6),
                                             Text(
-                                              t('╪ز╪║┘è┘è╪▒ ╪د┘╪╡┘ê╪▒╪ر', 'Change Photo'),
+                                              t('تغيير الصورة', 'Change Photo'),
                                               style: GoogleFonts.cairo(
                                                 color: accent,
                                                 fontWeight: FontWeight.bold,
@@ -311,7 +311,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // ظ¤ظ¤ Vehicle Details ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+                          // ── Vehicle Details ──────────────────────────────────
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
@@ -323,7 +323,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                               children: [
                                 _detailRow(
                                   icon: Icons.business,
-                                  label: t('╪د┘┘à╪د╪▒┘â╪ر', 'Make'),
+                                  label: t('الماركة', 'Make'),
                                   value: _vehicle?['make'] ?? '-',
                                   dim: dim,
                                   text: text,
@@ -331,7 +331,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                 _divider(border),
                                 _detailRow(
                                   icon: Icons.car_repair,
-                                  label: t('╪د┘┘à┘ê╪»┘è┘', 'Model'),
+                                  label: t('الموديل', 'Model'),
                                   value: _vehicle?['model'] ?? '-',
                                   dim: dim,
                                   text: text,
@@ -339,7 +339,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                 _divider(border),
                                 _detailRow(
                                   icon: Icons.calendar_today,
-                                  label: t('╪د┘╪│┘╪ر', 'Year'),
+                                  label: t('السنة', 'Year'),
                                   value: _vehicle?['year']?.toString() ?? '-',
                                   dim: dim,
                                   text: text,
@@ -347,7 +347,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                 _divider(border),
                                 _detailRow(
                                   icon: Icons.palette,
-                                  label: t('╪د┘┘┘ê┘', 'Color'),
+                                  label: t('اللون', 'Color'),
                                   value: isArabic
                                       ? (_vehicle?['color'] ?? '-')
                                       : (_vehicle?['colorEn'] ??
@@ -359,7 +359,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                 _divider(border),
                                 _detailRow(
                                   icon: Icons.confirmation_number,
-                                  label: t('╪▒┘é┘à ╪د┘┘┘ê╪ص╪ر', 'License Plate'),
+                                  label: t('رقم اللوحة', 'License Plate'),
                                   value: _vehicle?['licensePlate'] ?? '-',
                                   dim: dim,
                                   text: text,
@@ -367,7 +367,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                 _divider(border),
                                 _detailRow(
                                   icon: Icons.category,
-                                  label: t('╪د┘┘┘ê╪╣', 'Type'),
+                                  label: t('النوع', 'Type'),
                                   value: isArabic
                                       ? (_vehicle?['type'] ?? '-')
                                       : (_vehicle?['typeEn'] ??
@@ -379,7 +379,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                 _divider(border),
                                 _detailRow(
                                   icon: Icons.speed,
-                                  label: t('╪د┘╪│╪╣╪ر', 'Capacity'),
+                                  label: t('السعة', 'Capacity'),
                                   value: isArabic
                                       ? (_vehicle?['capacity'] ?? '-')
                                       : (_vehicle?['capacityEn'] ??
@@ -393,7 +393,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // ظ¤ظ¤ Vehicle Status ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+                          // ── Vehicle Status ──────────────────────────────────
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
@@ -414,7 +414,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        t('╪د┘┘à╪▒┘â╪ذ╪ر ┘à╪╣╪ز┘à╪»╪ر', 'Vehicle Verified'),
+                                        t('المركبة معتمدة', 'Vehicle Verified'),
                                         style: GoogleFonts.cairo(
                                           color: Colors.green,
                                           fontWeight: FontWeight.bold,
@@ -422,7 +422,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                                         ),
                                       ),
                                       Text(
-                                        t('╪ش┘à┘è╪╣ ╪د┘┘ê╪س╪د╪خ┘é ╪╡╪د┘╪ص╪ر',
+                                        t('جميع الوثائق صالحة',
                                             'All documents are valid'),
                                         style: GoogleFonts.cairo(
                                           color: dim,
@@ -458,7 +458,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          t('╪╡┘ê╪▒╪ر ╪د┘┘à╪▒┘â╪ذ╪ر', 'Vehicle Image'),
+          t('صورة المركبة', 'Vehicle Image'),
           style: GoogleFonts.cairo(
             color: dim,
             fontSize: 13,
@@ -522,7 +522,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
           Icon(Icons.error_outline, size: 48, color: Colors.red[300]),
           const SizedBox(height: 16),
           Text(
-            t('┘╪┤┘ ┘┘è ╪ز╪ص┘à┘è┘ ╪ذ┘è╪د┘╪د╪ز ╪د┘┘à╪▒┘â╪ذ╪ر', 'Failed to load vehicle data'),
+            t('فشل في تحميل بيانات المركبة', 'Failed to load vehicle data'),
             style: GoogleFonts.cairo(
               color: text,
               fontSize: 16,
@@ -537,7 +537,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
               foregroundColor: Colors.black,
             ),
             child: Text(
-              t('╪ح╪╣╪د╪»╪ر ╪د┘┘à╪ص╪د┘ê┘╪ر', 'Retry'),
+              t('إعادة المحاولة', 'Retry'),
               style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
             ),
           ),
@@ -581,7 +581,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
               borderRadius: BorderRadius.circular(20),
             ),
             title: Text(
-              t('╪ز╪╣╪»┘è┘ ╪ذ┘è╪د┘╪د╪ز ╪د┘┘à╪▒┘â╪ذ╪ر', 'Edit Vehicle Details'),
+              t('تعديل بيانات المركبة', 'Edit Vehicle Details'),
               style: GoogleFonts.cairo(
                 color: text,
                 fontWeight: FontWeight.bold,
@@ -593,49 +593,49 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                 children: [
                   _buildDialogField(
                     controller: makeCtrl,
-                    label: t('╪د┘┘à╪د╪▒┘â╪ر', 'Make'),
+                    label: t('الماركة', 'Make'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: modelCtrl,
-                    label: t('╪د┘┘à┘ê╪»┘è┘', 'Model'),
+                    label: t('الموديل', 'Model'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: yearCtrl,
-                    label: t('╪د┘╪│┘╪ر', 'Year'),
+                    label: t('السنة', 'Year'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: colorCtrl,
-                    label: t('╪د┘┘┘ê┘ (╪ذ╪د┘╪╣╪▒╪ذ┘è╪ر)', 'Color (Arabic)'),
+                    label: t('اللون (بالعربية)', 'Color (Arabic)'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: colorEnCtrl,
-                    label: t('╪د┘┘┘ê┘ (╪ذ╪د┘╪ح┘╪ش┘┘è╪▓┘è╪ر)', 'Color (English)'),
+                    label: t('اللون (بالإنجليزية)', 'Color (English)'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: plateCtrl,
-                    label: t('╪▒┘é┘à ╪د┘┘┘ê╪ص╪ر', 'License Plate'),
+                    label: t('رقم اللوحة', 'License Plate'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: capacityCtrl,
-                    label: t('╪د┘╪│╪╣╪ر (╪ذ╪د┘╪╣╪▒╪ذ┘è╪ر)', 'Capacity (Arabic)'),
+                    label: t('السعة (بالعربية)', 'Capacity (Arabic)'),
                     isDark: isDark,
                   ),
                   const SizedBox(height: 12),
                   _buildDialogField(
                     controller: capacityEnCtrl,
-                    label: t('╪د┘╪│╪╣╪ر (╪ذ╪د┘╪ح┘╪ش┘┘è╪▓┘è╪ر)', 'Capacity (English)'),
+                    label: t('السعة (بالإنجليزية)', 'Capacity (English)'),
                     isDark: isDark,
                   ),
                 ],
@@ -645,7 +645,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
               TextButton(
                 onPressed: isSaving ? null : () => Navigator.pop(ctx),
                 child: Text(
-                  t('╪ح┘╪║╪د╪ة', 'Cancel'),
+                  t('إلغاء', 'Cancel'),
                   style: TextStyle(color: dim),
                 ),
               ),
@@ -675,7 +675,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  t('╪ز┘à ╪ز╪ص╪»┘è╪س ╪ذ┘è╪د┘╪د╪ز ╪د┘┘à╪▒┘â╪ذ╪ر',
+                                  t('تم تحديث بيانات المركبة',
                                       'Vehicle details updated'),
                                 ),
                                 backgroundColor: Colors.green,
@@ -685,7 +685,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  t('┘╪┤┘ ╪ز╪ص╪»┘è╪س ╪د┘╪ذ┘è╪د┘╪د╪ز',
+                                  t('فشل تحديث البيانات',
                                       'Failed to update details'),
                                 ),
                                 backgroundColor: Colors.red,
@@ -706,7 +706,7 @@ class _DeliveryVehicleScreenState extends State<DeliveryVehicleScreen> {
                             strokeWidth: 2, color: Colors.black),
                       )
                     : Text(
-                        t('╪ص┘╪╕', 'Save'),
+                        t('حفظ', 'Save'),
                         style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
                       ),
               ),

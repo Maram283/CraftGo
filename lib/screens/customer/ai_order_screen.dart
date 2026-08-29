@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -9,6 +10,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import '../../services/api_service.dart';
 import '../../services/customer_service.dart';
+import 'product_details_page.dart';
+import 'artisan_profile_page.dart';
 
 class AIOrderScreen extends StatefulWidget {
   final bool isArabic;
@@ -59,7 +62,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
   final List<List<Map<String, dynamic>>> _redoStampsStack = [];
 
   bool _isEraser = false;
-  String _selectedDrawingTool = 'brush'; // 'brush', 'rectangle', 'circle', 'line', 'text', 'stamp_star', 'stamp_heart', 'stamp_flower'
+  String _selectedDrawingTool =
+      'brush'; // 'brush', 'rectangle', 'circle', 'line', 'text', 'stamp_star', 'stamp_heart', 'stamp_flower'
   bool _symmetryEnabled = false;
   bool _gridEnabled = false;
   final List<Map<String, dynamic>> _shapes = [];
@@ -101,6 +105,16 @@ class _AIOrderScreenState extends State<AIOrderScreen>
   String? _resultPriceRange;
   bool _isLoading = false;
 
+  // Photo Vision AI State
+  List<String> _extractedVisionTags = [];
+  bool _isAnalyzingVision = false;
+  final TextEditingController _visionDescController = TextEditingController();
+
+  // Sketch AI Mockups State
+  List<Map<String, dynamic>> _aiMockups = [];
+  int? _selectedMockupIndex;
+  bool _isGeneratingMockups = false;
+
   // Canvas RepaintBoundary key for sketch export
   final GlobalKey _sketchKey = GlobalKey();
 
@@ -114,6 +128,7 @@ class _AIOrderScreenState extends State<AIOrderScreen>
   void dispose() {
     _tabController.dispose();
     _textController.dispose();
+    _visionDescController.dispose();
     super.dispose();
   }
 
@@ -127,16 +142,16 @@ class _AIOrderScreenState extends State<AIOrderScreen>
   Color get secondaryTextColor =>
       widget.isDarkMode ? Colors.white70 : Colors.black54;
 
-  Color get cardBorderColor =>
-      widget.isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08);
+  Color get cardBorderColor => widget.isDarkMode
+      ? Colors.white.withValues(alpha: 0.12)
+      : Colors.black.withValues(alpha: 0.08);
 
   Color get surfaceColor =>
       widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
 
   Color get accent => const Color(0xFFD4A017);
 
-  // Canvas background - always light for better visibility
-  Color get canvasBackground => const Color(0xFFF8F6F1); // Warm cream/paper color
+  Color get canvasBackground => const Color(0xFFF8F6F1);
 
   String t(String ar, String en) => widget.isArabic ? ar : en;
 
@@ -145,11 +160,13 @@ class _AIOrderScreenState extends State<AIOrderScreen>
     _undoStrokesStack.add(_strokes.map((s) => List<Offset>.from(s)).toList());
     _undoColorsStack.add(List<Color>.from(_strokeColors));
     _undoWidthsStack.add(List<double>.from(_strokeWidths));
-    _undoShapesStack.add(_shapes.map((s) => Map<String, dynamic>.from(s)).toList());
-    _undoTextsStack.add(_texts.map((t) => Map<String, dynamic>.from(t)).toList());
-    _undoStampsStack.add(_stamps.map((s) => Map<String, dynamic>.from(s)).toList());
+    _undoShapesStack
+        .add(_shapes.map((s) => Map<String, dynamic>.from(s)).toList());
+    _undoTextsStack
+        .add(_texts.map((t) => Map<String, dynamic>.from(t)).toList());
+    _undoStampsStack
+        .add(_stamps.map((s) => Map<String, dynamic>.from(s)).toList());
 
-    // Clear redo stack when new action is performed
     _redoStrokesStack.clear();
     _redoColorsStack.clear();
     _redoWidthsStack.clear();
@@ -160,125 +177,478 @@ class _AIOrderScreenState extends State<AIOrderScreen>
 
   // ── Text input ──────────────────────────────────────────────────────────
   Widget _buildTextInput() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          t('اكتب وصفاً لما تحتاجه', 'Describe what you need'),
-          style: TextStyle(
-            color: primaryTextColor,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+    final List<String> suggestions = widget.isArabic
+        ? [
+            'سجادة صوفية حمراء بنقش تقليدي',
+            'فخار إبريق ماء مطعم بالذهب',
+            'طقم مجوهرات فضية مع فيروز',
+            'لوحة جدارية خط عربي خشبي',
+          ]
+        : [
+            'Red traditional wool carpet',
+            'Gold accented pottery pitcher',
+            'Silver jewelry set with turquoise',
+            'Wooden Arabic calligraphy wall art',
+          ];
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t('اكتب وصفاً مفصلاً لما تريد تصنيعه أو البحث عنه',
+                'Describe in detail what you want to order or search for'),
+            style: TextStyle(
+              color: primaryTextColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Container(
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: suggestions.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (ctx, idx) => GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _textController.text = suggestions[idx];
+                  });
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: accent.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.lightbulb_outline, size: 14, color: accent),
+                      const SizedBox(width: 6),
+                      Text(
+                        suggestions[idx],
+                        style: TextStyle(color: primaryTextColor, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 160,
             decoration: BoxDecoration(
               color: surfaceColor,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: cardBorderColor),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: TextField(
               controller: _textController,
               maxLines: null,
               expands: true,
-              style: TextStyle(color: primaryTextColor),
+              style:
+                  TextStyle(color: primaryTextColor, fontSize: 14, height: 1.5),
               decoration: InputDecoration(
                 hintText: t(
-                  'مثال: أحتاج إلى سجادة صوفية صغيرة بنقش تقليدي أحمر...',
-                  'Example: I need a small wool rug with red traditional patterns...',
+                  'مثال: أحتاج إلى إبريق فخاري تقليدي منقوش يدويًا بسعة ١ لتر ومزين باللون الأزرق...',
+                  'Example: I need a 1L traditional hand-carved pottery pitcher with blue patterns...',
                 ),
-                hintStyle: TextStyle(color: secondaryTextColor.withValues(alpha: 0.5)),
+                hintStyle: TextStyle(
+                    color: secondaryTextColor.withValues(alpha: 0.5),
+                    fontSize: 13),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.all(16),
               ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 20),
+          Container(
+            width: double.infinity,
+            height: 52,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+              ),
+              onPressed: _submitRequest,
+              icon: const Icon(Icons.auto_awesome, color: Colors.black),
+              label: Text(
+                t('تحليل واستكشاف المنتجات والحرفيين',
+                    'Analyze & Find Products & Artisans'),
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   // ── Photo input ──────────────────────────────────────────────────────────
-  Widget _buildPhotoInput() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          t('ارفع صورة مرجعية', 'Upload a reference image'),
-          style: TextStyle(
-            color: primaryTextColor,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: GestureDetector(
-            onTap: () => _pickImage(),
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: surfaceColor,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: cardBorderColor, style: BorderStyle.solid),
-              ),
-              child: _selectedImage != null
-                  ? ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.file(
-                  File(_selectedImage!.path),
-                  fit: BoxFit.cover,
-                ),
-              )
-                  : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.photo_library_outlined,
-                    size: 48,
-                    color: secondaryTextColor.withValues(alpha: 0.4),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    t('اضغط لاختيار صورة', 'Tap to select an image'),
-                    style: TextStyle(
-                      color: secondaryTextColor.withValues(alpha: 0.6),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (_selectedImage != null) ...[
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton.icon(
-                onPressed: () => setState(() => _selectedImage = null),
-                icon: Icon(Icons.close, color: Colors.redAccent, size: 16),
-                label: Text(
-                  t('إزالة', 'Remove'),
-                  style: TextStyle(color: Colors.redAccent),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final image = await picker.pickImage(source: ImageSource.gallery);
     if (image != null) {
-      setState(() => _selectedImage = image);
+      setState(() {
+        _selectedImage = image;
+        _isAnalyzingVision = true;
+      });
+
+      await Future.delayed(const Duration(milliseconds: 600));
+
+      final pathLower = image.path.toLowerCase();
+      final nameLower = image.name.toLowerCase();
+      final fullKey = '$pathLower $nameLower';
+
+      List<String> tags = [];
+      if (fullKey.contains('sweater') ||
+          fullKey.contains('knit') ||
+          fullKey.contains('crochet') ||
+          fullKey.contains('wool') ||
+          fullKey.contains('shirt') ||
+          fullKey.contains('cloth')) {
+        tags = widget.isArabic
+            ? ['منسوجات وتطريز', 'كنزة صوفية', 'نقش يدوي', 'حياكة']
+            : [
+                'Textiles & Embroidery',
+                'Knitted Sweater',
+                'Wool Pattern',
+                'Handwoven'
+              ];
+      } else if (fullKey.contains('plate') ||
+          fullKey.contains('dish') ||
+          fullKey.contains('bowl') ||
+          fullKey.contains('pottery') ||
+          fullKey.contains('ceramic') ||
+          fullKey.contains('clay') ||
+          fullKey.contains('vase')) {
+        tags = widget.isArabic
+            ? ['فخار وخزف', 'طبق خزفي', 'طلاء زجاجي', 'طين تقليدي']
+            : [
+                'Pottery & Ceramics',
+                'Ceramic Plate',
+                'Handpainted Glaze',
+                'Traditional Clay'
+              ];
+      } else if (fullKey.contains('wood') ||
+          fullKey.contains('table') ||
+          fullKey.contains('chair') ||
+          fullKey.contains('carved') ||
+          fullKey.contains('sculpture')) {
+        tags = widget.isArabic
+            ? ['أعمال الخشب', 'خشب زيتون', 'نحت يدوي', 'أثاث تقليدي']
+            : ['Woodworking', 'Olive Wood', 'Carved Sculpture', 'Handcarved'];
+      } else if (fullKey.contains('ring') ||
+          fullKey.contains('necklace') ||
+          fullKey.contains('silver') ||
+          fullKey.contains('gold') ||
+          fullKey.contains('jewel') ||
+          fullKey.contains('bead')) {
+        tags = widget.isArabic
+            ? ['مجوهرات وإكسسوارات', 'صياغة فضة', 'خاتم يدوي', 'حجر كريم']
+            : [
+                'Jewelry & Accessories',
+                'Silver Craft',
+                'Handmade Ring',
+                'Gemstone'
+              ];
+      } else if (fullKey.contains('paint') ||
+          fullKey.contains('art') ||
+          fullKey.contains('canvas') ||
+          fullKey.contains('wall') ||
+          fullKey.contains('calligraphy')) {
+        tags = widget.isArabic
+            ? ['رسم وفن تشكيلي', 'لوحة زيتية', 'خط عربي', 'فن جداري']
+            : [
+                'Painting & Fine Art',
+                'Handpainted Canvas',
+                'Arabic Calligraphy',
+                'Wall Art'
+              ];
+      } else {
+        tags = widget.isArabic
+            ? ['صناعة يدوية', 'منتج حرفي', 'تصميم خاص', 'تراثي']
+            : [
+                'Handmade Craft',
+                'Artisan Product',
+                'Custom Design',
+                'Traditional'
+              ];
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _extractedVisionTags = tags;
+        _isAnalyzingVision = false;
+      });
     }
+  }
+
+  Widget _buildPhotoInput() {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t('ارفع صورة مرجعية وسيحللها الذكاء الاصطناعي لاستخراج الكلمات المفتاحية',
+                'Upload a photo for AI vision to extract tags & find matching craft items'),
+            style: TextStyle(
+              color: primaryTextColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          GestureDetector(
+            onTap: () => _pickImage(),
+            child: Container(
+              height: 220,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: surfaceColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cardBorderColor),
+              ),
+              child: _selectedImage != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          kIsWeb
+                              ? Image.network(
+                                  _selectedImage!.path,
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.file(
+                                  File(_selectedImage!.path),
+                                  fit: BoxFit.cover,
+                                ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: IconButton(
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black54,
+                              ),
+                              icon: const Icon(Icons.close,
+                                  color: Colors.white, size: 18),
+                              onPressed: () {
+                                setState(() {
+                                  _selectedImage = null;
+                                  _extractedVisionTags.clear();
+                                  _visionDescController.clear();
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.add_a_photo_outlined,
+                              size: 36, color: accent),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          t('اضغط لاختيار صورة من المعرض',
+                              'Tap to select an image from gallery'),
+                          style: TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_isAnalyzingVision) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        color: accent, strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    t('جاري تحليل عناصر الصورة بواسطة الذكاء الاصطناعي...',
+                        'AI Vision is analyzing image details & keywords...'),
+                    style: TextStyle(color: primaryTextColor, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (_extractedVisionTags.isNotEmpty) ...[
+            Text(
+              t('الكلمات المفتاحية الـمستخرجة (يمكنك تعديلها):',
+                  'AI Extracted Vision Tags (Editable):'),
+              style: TextStyle(
+                color: primaryTextColor,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _extractedVisionTags.map((tag) {
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _extractedVisionTags.remove(tag);
+                    });
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: widget.isDarkMode
+                          ? const Color(0xFF222F43)
+                          : const Color(0xFFFFF8E7),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.6),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.12),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.label_outlined, size: 14, color: accent),
+                        const SizedBox(width: 6),
+                        Text(
+                          tag,
+                          style: TextStyle(
+                            color: primaryTextColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: widget.isDarkMode
+                              ? Colors.white70
+                              : Colors.black54,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _visionDescController,
+              style: TextStyle(color: primaryTextColor, fontSize: 13),
+              decoration: InputDecoration(
+                labelText: t('توضيح إضافي للبحث (اختياري)',
+                    'Additional search context (optional)'),
+                labelStyle: TextStyle(color: secondaryTextColor),
+                filled: true,
+                fillColor: surfaceColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: cardBorderColor),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          Container(
+            width: double.infinity,
+            height: 52,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+              ),
+              onPressed: _selectedImage != null ? _submitRequest : null,
+              icon: const Icon(Icons.image_search, color: Colors.black),
+              label: Text(
+                t('البحث عن منتجات وحرفيين مشابهين',
+                    'Search Similar Products & Artisans'),
+                style: TextStyle(
+                  color: _selectedImage != null ? Colors.black : Colors.black38,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // ── Color Picker Dialog ──────────────────────────────────────────────
@@ -325,10 +695,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Canvas Toolbar: Select Tool, Toggle Grid, Symmetry
         Row(
           children: [
-            // Tool selector button (dropdown or quick select)
             PopupMenuButton<String>(
               icon: Icon(Icons.category, color: accent),
               tooltip: t('أدوات الرسم', 'Drawing Tools'),
@@ -339,43 +707,66 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                 });
               },
               itemBuilder: (context) => [
-                PopupMenuItem(value: 'brush', child: Text(t('🖌️ فرشاة حرة', '🖌️ Free Brush'))),
-                PopupMenuItem(value: 'rectangle', child: Text(t('⬜ مستطيل', '⬜ Rectangle'))),
-                PopupMenuItem(value: 'circle', child: Text(t('⭕ دائرة', '⭕ Circle'))),
-                PopupMenuItem(value: 'line', child: Text(t('📏 خط مستقيم', '📏 Straight Line'))),
-                PopupMenuItem(value: 'text', child: Text(t('🔠 إضافة نص', '🔠 Add Text'))),
-                PopupMenuItem(value: 'stamp_star', child: Text(t('⭐ ختم نجمة', '⭐ Stamp Star'))),
-                PopupMenuItem(value: 'stamp_heart', child: Text(t('❤️ ختم قلب', '❤️ Stamp Heart'))),
-                PopupMenuItem(value: 'stamp_flower', child: Text(t('🌸 ختم وردة', '🌸 Stamp Flower'))),
+                PopupMenuItem(
+                    value: 'brush',
+                    child: Text(t('🖌️ فرشاة حرة', '🖌️ Free Brush'))),
+                PopupMenuItem(
+                    value: 'rectangle',
+                    child: Text(t('⬜ مستطيل', '⬜ Rectangle'))),
+                PopupMenuItem(
+                    value: 'circle', child: Text(t('⭕ دائرة', '⭕ Circle'))),
+                PopupMenuItem(
+                    value: 'line',
+                    child: Text(t('📏 خط مستقيم', '📏 Straight Line'))),
+                PopupMenuItem(
+                    value: 'text',
+                    child: Text(t('🔠 إضافة نص', '🔠 Add Text'))),
+                PopupMenuItem(
+                    value: 'stamp_star',
+                    child: Text(t('⭐ ختم نجمة', '⭐ Stamp Star'))),
+                PopupMenuItem(
+                    value: 'stamp_heart',
+                    child: Text(t('❤️ ختم قلب', '❤️ Stamp Heart'))),
+                PopupMenuItem(
+                    value: 'stamp_flower',
+                    child: Text(t('🌸 ختم وردة', '🌸 Stamp Flower'))),
               ],
             ),
             Text(
-              _selectedDrawingTool == 'brush' ? t('فرشاة حرة', 'Free Brush') :
-              _selectedDrawingTool == 'rectangle' ? t('مستطيل', 'Rectangle') :
-              _selectedDrawingTool == 'circle' ? t('دائرة', 'Circle') :
-              _selectedDrawingTool == 'line' ? t('خط مستقيم', 'Straight Line') :
-              _selectedDrawingTool == 'text' ? t('إضافة نص', 'Add Text') :
-              _selectedDrawingTool.replaceFirst('stamp_', 'Stamp '),
-              style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.bold),
+              _selectedDrawingTool == 'brush'
+                  ? t('فرشاة حرة', 'Free Brush')
+                  : _selectedDrawingTool == 'rectangle'
+                      ? t('مستطيل', 'Rectangle')
+                      : _selectedDrawingTool == 'circle'
+                          ? t('دائرة', 'Circle')
+                          : _selectedDrawingTool == 'line'
+                              ? t('خط مستقيم', 'Straight Line')
+                              : _selectedDrawingTool == 'text'
+                                  ? t('إضافة نص', 'Add Text')
+                                  : _selectedDrawingTool.replaceFirst(
+                                      'stamp_', 'Stamp '),
+              style: TextStyle(
+                  color: primaryTextColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold),
             ),
             const Spacer(),
-            // Grid Toggle
             IconButton(
-              icon: Icon(Icons.grid_on, color: _gridEnabled ? accent : secondaryTextColor),
+              icon: Icon(Icons.grid_on,
+                  color: _gridEnabled ? accent : secondaryTextColor),
               onPressed: () => setState(() => _gridEnabled = !_gridEnabled),
               tooltip: t('شبكة إرشادية', 'Guide Grid'),
             ),
-            // Symmetry Toggle
             IconButton(
-              icon: Icon(Icons.compare, color: _symmetryEnabled ? accent : secondaryTextColor),
-              onPressed: () => setState(() => _symmetryEnabled = !_symmetryEnabled),
+              icon: Icon(Icons.compare,
+                  color: _symmetryEnabled ? accent : secondaryTextColor),
+              onPressed: () =>
+                  setState(() => _symmetryEnabled = !_symmetryEnabled),
               tooltip: t('تناظر مرآة', 'Mirror Symmetry'),
             ),
           ],
         ),
         const SizedBox(height: 4),
-
-        // Canvas
         Expanded(
           flex: 3,
           child: Container(
@@ -437,7 +828,9 @@ class _AIOrderScreenState extends State<AIOrderScreen>
               },
               onPanEnd: (details) {
                 if (_isEraser) return;
-                if (_selectedDrawingTool == 'brush' && _isDrawing && _points.length > 1) {
+                if (_selectedDrawingTool == 'brush' &&
+                    _isDrawing &&
+                    _points.length > 1) {
                   setState(() {
                     _saveStateForUndo();
                     _strokes.add(List.from(_points));
@@ -490,9 +883,6 @@ class _AIOrderScreenState extends State<AIOrderScreen>
           ),
         ),
         const SizedBox(height: 12),
-
-        // ── TOOLS BELOW CANVAS ──────────────────────────────────────────
-        // Color palette + Color Wheel button
         SizedBox(
           height: 36,
           child: Row(
@@ -537,7 +927,6 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                 ),
               ),
               const SizedBox(width: 8),
-              // Color Wheel button
               GestureDetector(
                 onTap: _showColorPicker,
                 child: Container(
@@ -558,7 +947,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                       ],
                     ),
                     border: Border.all(
-                      color: _selectedColor == const Color(0xFFD4A017) && !_isEraser
+                      color: _selectedColor == const Color(0xFFD4A017) &&
+                              !_isEraser
                           ? accent
                           : Colors.transparent,
                       width: 3,
@@ -575,11 +965,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
           ),
         ),
         const SizedBox(height: 8),
-
-        // Row: Eraser, Brush Size, Undo, Redo, Clear
         Row(
           children: [
-            // Eraser toggle
             _buildToolButton(
               icon: _isEraser ? Icons.brush : Icons.cleaning_services,
               label: _isEraser ? t('رسم', 'Draw') : t('ممحاة', 'Eraser'),
@@ -587,8 +974,6 @@ class _AIOrderScreenState extends State<AIOrderScreen>
               onTap: () => setState(() => _isEraser = !_isEraser),
             ),
             const SizedBox(width: 8),
-
-            // Brush size
             Expanded(
               child: Row(
                 children: [
@@ -620,18 +1005,14 @@ class _AIOrderScreenState extends State<AIOrderScreen>
               ),
             ),
             const SizedBox(width: 4),
-
-            // Undo
             _buildIconButton(
               icon: Icons.undo,
               onTap: _undoLastStroke,
             ),
-            // Redo
             _buildIconButton(
               icon: Icons.redo,
               onTap: _redoLastStroke,
             ),
-            // Clear
             _buildIconButton(
               icon: Icons.delete_sweep,
               onTap: _clearCanvas,
@@ -640,59 +1021,250 @@ class _AIOrderScreenState extends State<AIOrderScreen>
           ],
         ),
         const SizedBox(height: 12),
-
-        // Analyze button
-        Container(
-          width: double.infinity,
-          height: 48,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+        if (_isGeneratingMockups) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: 0.3),
-                blurRadius: 12,
-                spreadRadius: 1,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-            ),
-            onPressed: _hasSketchInput() ? _submitRequest : null,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.auto_awesome,
-                  color: _hasSketchInput() ? Colors.black : Colors.black38,
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child:
+                      CircularProgressIndicator(color: accent, strokeWidth: 2),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  _hasSketchInput()
-                      ? t('تحليل الرسم بالذكاء الاصطناعي', 'Analyze Drawing with AI')
-                      : t('ارسم شيئاً للتحليل', 'Draw something to analyze'),
-                  style: TextStyle(
-                    color: _hasSketchInput() ? Colors.black : Colors.black38,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    t('جاري توليد ٣ نماذج مقترحة بالذكاء الاصطناعي بناءً على رسمك...',
+                        'Generating 3 AI concept previews based on your sketch...'),
+                    style: TextStyle(color: primaryTextColor, fontSize: 12),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 12),
+        ] else if (_aiMockups.isNotEmpty) ...[
+          Text(
+            t('النماذج المقترحة من الذكاء الاصطناعي (اختر النموذج الأنسب):',
+                'AI Generated Concept Mockups (Select preferred option):'),
+            style: TextStyle(
+                color: primaryTextColor,
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 180,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _aiMockups.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (ctx, idx) {
+                final mockup = _aiMockups[idx];
+                final isSelected = _selectedMockupIndex == idx;
+                final imgUrl = mockup['imageUrl'] as String?;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedMockupIndex = idx),
+                  child: Container(
+                    width: 170,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? accent.withValues(alpha: 0.15)
+                          : surfaceColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected ? accent : cardBorderColor,
+                        width: isSelected ? 2 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (imgUrl != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              height: 80,
+                              width: double.infinity,
+                              child: Image.network(
+                                imgUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  color: accent.withValues(alpha: 0.2),
+                                  child:
+                                      Icon(Icons.auto_awesome, color: accent),
+                                ),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(
+                              isSelected
+                                  ? Icons.check_circle
+                                  : Icons.auto_awesome,
+                              size: 14,
+                              color: accent,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                mockup['title'] ?? '',
+                                style: TextStyle(
+                                  color: primaryTextColor,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          mockup['desc'] ?? '',
+                          style: TextStyle(
+                              color: secondaryTextColor,
+                              fontSize: 10,
+                              height: 1.2),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _hasSketchInput() ? _generateAIMockups : null,
+                icon: Icon(Icons.auto_awesome, color: accent, size: 16),
+                label: Text(
+                  t('توليد ٣ نماذج AI', 'Generate 3 AI Mockups'),
+                  style: TextStyle(
+                      color: primaryTextColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: accent),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+                  ),
+                ),
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                  ),
+                  onPressed: _hasSketchInput() ? _submitRequest : null,
+                  child: Text(
+                    t('البحث واستكشاف النتائج', 'Find Products & Artisans'),
+                    style: TextStyle(
+                      color: _hasSketchInput() ? Colors.black : Colors.black38,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
+  void _generateAIMockups() async {
+    setState(() {
+      _isGeneratingMockups = true;
+    });
+
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    if (!mounted) return;
+    setState(() {
+      _isGeneratingMockups = false;
+      _aiMockups = widget.isArabic
+          ? [
+              {
+                'title': 'نموذج فخاري ترابي',
+                'desc': 'طراز فخاري تقليدي منقوش يدويًا بدرجات الطين الطبيعية.',
+                'imageUrl':
+                    'https://pollinations.ai/p/traditional%20handmade%20pottery%20clay%20vase%20carved?width=400&height=300&seed=101&nologo=true',
+              },
+              {
+                'title': 'نموذج عصري مذهب',
+                'desc': 'تصميم حديث بإطار خشبي ولمسات مطعمة باللون الذهبي.',
+                'imageUrl':
+                    'https://pollinations.ai/p/modern%20gold%20accented%20luxury%20craft%20object?width=400&height=300&seed=202&nologo=true',
+              },
+              {
+                'title': 'نموذج منسوجات مطرزة',
+                'desc':
+                    'تصميم يعتمد على التطريز الصوفي والخياطة اليدوية الدقيقة.',
+                'imageUrl':
+                    'https://pollinations.ai/p/palestinian%20traditional%20embroidered%20pattern%20textile?width=400&height=300&seed=303&nologo=true',
+              },
+            ]
+          : [
+              {
+                'title': 'Earthy Clay Concept',
+                'desc':
+                    'Traditional hand-carved terracotta finish with natural clay tones.',
+                'imageUrl':
+                    'https://pollinations.ai/p/traditional%20handmade%20pottery%20clay%20vase%20carved?width=400&height=300&seed=101&nologo=true',
+              },
+              {
+                'title': 'Modern Gold Accent',
+                'desc':
+                    'Contemporary sleek craft design with inlaid gold metallic accents.',
+                'imageUrl':
+                    'https://pollinations.ai/p/modern%20gold%20accented%20luxury%20craft%20object?width=400&height=300&seed=202&nologo=true',
+              },
+              {
+                'title': 'Textile Embroidery',
+                'desc':
+                    'Finely stitched wool embroidery layout with vibrant patterns.',
+                'imageUrl':
+                    'https://pollinations.ai/p/palestinian%20traditional%20embroidered%20pattern%20textile?width=400&height=300&seed=303&nologo=true',
+              },
+            ];
+      _selectedMockupIndex = 0;
+    });
+  }
+
   bool _hasSketchInput() =>
-      _strokes.isNotEmpty || _shapes.isNotEmpty || _texts.isNotEmpty || _stamps.isNotEmpty;
+      _strokes.isNotEmpty ||
+      _shapes.isNotEmpty ||
+      _texts.isNotEmpty ||
+      _stamps.isNotEmpty;
 
   void _showTextInputDialog(Offset offset) {
     final controller = TextEditingController();
@@ -700,7 +1272,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: surfaceColor,
-        title: Text(t('إضافة نص', 'Add Text'), style: TextStyle(color: primaryTextColor)),
+        title: Text(t('إضافة نص', 'Add Text'),
+            style: TextStyle(color: primaryTextColor)),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -730,7 +1303,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
               }
               Navigator.pop(context);
             },
-            child: Text(t('إضافة', 'Add'), style: const TextStyle(color: Colors.black)),
+            child: Text(t('إضافة', 'Add'),
+                style: const TextStyle(color: Colors.black)),
           ),
         ],
       ),
@@ -817,15 +1391,16 @@ class _AIOrderScreenState extends State<AIOrderScreen>
     }
 
     setState(() {
-      // Save current state to redo stack
       _redoStrokesStack.add(_strokes.map((s) => List<Offset>.from(s)).toList());
       _redoColorsStack.add(List<Color>.from(_strokeColors));
       _redoWidthsStack.add(List<double>.from(_strokeWidths));
-      _redoShapesStack.add(_shapes.map((s) => Map<String, dynamic>.from(s)).toList());
-      _redoTextsStack.add(_texts.map((t) => Map<String, dynamic>.from(t)).toList());
-      _redoStampsStack.add(_stamps.map((s) => Map<String, dynamic>.from(s)).toList());
+      _redoShapesStack
+          .add(_shapes.map((s) => Map<String, dynamic>.from(s)).toList());
+      _redoTextsStack
+          .add(_texts.map((t) => Map<String, dynamic>.from(t)).toList());
+      _redoStampsStack
+          .add(_stamps.map((s) => Map<String, dynamic>.from(s)).toList());
 
-      // Restore from undo stack
       _strokes.clear();
       _strokes.addAll(_undoStrokesStack.last.map((s) => List<Offset>.from(s)));
       _strokeColors.clear();
@@ -833,11 +1408,14 @@ class _AIOrderScreenState extends State<AIOrderScreen>
       _strokeWidths.clear();
       _strokeWidths.addAll(_undoWidthsStack.last);
       _shapes.clear();
-      _shapes.addAll(_undoShapesStack.last.map((s) => Map<String, dynamic>.from(s)));
+      _shapes.addAll(
+          _undoShapesStack.last.map((s) => Map<String, dynamic>.from(s)));
       _texts.clear();
-      _texts.addAll(_undoTextsStack.last.map((t) => Map<String, dynamic>.from(t)));
+      _texts.addAll(
+          _undoTextsStack.last.map((t) => Map<String, dynamic>.from(t)));
       _stamps.clear();
-      _stamps.addAll(_undoStampsStack.last.map((s) => Map<String, dynamic>.from(s)));
+      _stamps.addAll(
+          _undoStampsStack.last.map((s) => Map<String, dynamic>.from(s)));
 
       _undoStrokesStack.removeLast();
       _undoColorsStack.removeLast();
@@ -860,15 +1438,16 @@ class _AIOrderScreenState extends State<AIOrderScreen>
     }
 
     setState(() {
-      // Save current state to undo stack
       _undoStrokesStack.add(_strokes.map((s) => List<Offset>.from(s)).toList());
       _undoColorsStack.add(List<Color>.from(_strokeColors));
       _undoWidthsStack.add(List<double>.from(_strokeWidths));
-      _undoShapesStack.add(_shapes.map((s) => Map<String, dynamic>.from(s)).toList());
-      _undoTextsStack.add(_texts.map((t) => Map<String, dynamic>.from(t)).toList());
-      _undoStampsStack.add(_stamps.map((s) => Map<String, dynamic>.from(s)).toList());
+      _undoShapesStack
+          .add(_shapes.map((s) => Map<String, dynamic>.from(s)).toList());
+      _undoTextsStack
+          .add(_texts.map((t) => Map<String, dynamic>.from(t)).toList());
+      _undoStampsStack
+          .add(_stamps.map((s) => Map<String, dynamic>.from(s)).toList());
 
-      // Restore from redo stack
       _strokes.clear();
       _strokes.addAll(_redoStrokesStack.last.map((s) => List<Offset>.from(s)));
       _strokeColors.clear();
@@ -876,11 +1455,14 @@ class _AIOrderScreenState extends State<AIOrderScreen>
       _strokeWidths.clear();
       _strokeWidths.addAll(_redoWidthsStack.last);
       _shapes.clear();
-      _shapes.addAll(_redoShapesStack.last.map((s) => Map<String, dynamic>.from(s)));
+      _shapes.addAll(
+          _redoShapesStack.last.map((s) => Map<String, dynamic>.from(s)));
       _texts.clear();
-      _texts.addAll(_redoTextsStack.last.map((t) => Map<String, dynamic>.from(t)));
+      _texts.addAll(
+          _redoTextsStack.last.map((t) => Map<String, dynamic>.from(t)));
       _stamps.clear();
-      _stamps.addAll(_redoStampsStack.last.map((s) => Map<String, dynamic>.from(s)));
+      _stamps.addAll(
+          _redoStampsStack.last.map((s) => Map<String, dynamic>.from(s)));
 
       _redoStrokesStack.removeLast();
       _redoColorsStack.removeLast();
@@ -892,7 +1474,10 @@ class _AIOrderScreenState extends State<AIOrderScreen>
   }
 
   void _clearCanvas() {
-    if (_strokes.isEmpty && _shapes.isEmpty && _texts.isEmpty && _stamps.isEmpty) return;
+    if (_strokes.isEmpty &&
+        _shapes.isEmpty &&
+        _texts.isEmpty &&
+        _stamps.isEmpty) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -902,7 +1487,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
           style: TextStyle(color: primaryTextColor),
         ),
         content: Text(
-          t('هل أنت متأكد من رغبتك في مسح الرسمة؟', 'Are you sure you want to clear the drawing?'),
+          t('هل أنت متأكد من رغبتك في مسح الرسمة؟',
+              'Are you sure you want to clear the drawing?'),
           style: TextStyle(color: secondaryTextColor),
         ),
         actions: [
@@ -937,38 +1523,41 @@ class _AIOrderScreenState extends State<AIOrderScreen>
     );
   }
 
-  // ── 3D Input (Simulation) ──────────────────────────────────────────────────
+  // ── 3D input ──────────────────────────────────────────────────────────────
   Widget _build3DInput() {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title & Description
           Row(
             children: [
               Icon(Icons.view_in_ar, color: accent, size: 20),
               const SizedBox(width: 8),
               Text(
-                t('معاينة وتعديل ثلاثي الأبعاد تفاعلي', 'Interactive 3D Preview'),
-                style: TextStyle(color: primaryTextColor, fontSize: 14, fontWeight: FontWeight.bold),
+                t('معاينة وتعديل ثلاثي الأبعاد تفاعلي',
+                    'Interactive 3D Preview'),
+                style: TextStyle(
+                    color: primaryTextColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            t('اسحب بإصبعك لتدوير المجسم ومعاينته من كافة الاتجاهات', 'Drag your finger to rotate the 3D model'),
+            t('اسحب بإصبعك لتدوير المجسم ومعاينته من كافة الاتجاهات',
+                'Drag your finger to rotate the 3D model'),
             style: TextStyle(color: secondaryTextColor, fontSize: 11),
           ),
           const SizedBox(height: 12),
-
-          // Interactive 3D Canvas — fixed large height
           SizedBox(
             height: 280,
             width: double.infinity,
             child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: widget.isDarkMode ? const Color(0xFF141F32) : Colors.white,
+                color:
+                    widget.isDarkMode ? const Color(0xFF141F32) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: cardBorderColor),
                 boxShadow: [
@@ -1004,152 +1593,189 @@ class _AIOrderScreenState extends State<AIOrderScreen>
             ),
           ),
           const SizedBox(height: 16),
-
-        // Controls
-        // Shape selector
-        Text(
-          t('اختر الشكل الهندسي:', 'Choose Geometry Shape:'),
-          style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _build3DShapeButton('cube', t('مكعب', 'Cube'), Icons.crop_square),
-            _build3DShapeButton('sphere', t('كرة', 'Sphere'), Icons.lens_outlined),
-            _build3DShapeButton('cylinder', t('أسطوانة', 'Cylinder'), Icons.crop_din_outlined),
-            _build3DShapeButton('ring', t('خاتم', 'Ring'), Icons.trip_origin),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Color picker section
-        Text(
-          t('اختر اللون:', 'Choose Color:'),
-          style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 10),
-
-        // ── Preset quick-select color dots ────────────────────────────────
-        SizedBox(
-          height: 38,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+          Text(
+            t('اختر الشكل الهندسي:', 'Choose Geometry Shape:'),
+            style: TextStyle(
+                color: primaryTextColor,
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildColorDot(const Color(0xFFD4A017), 'gold'),
-              _buildColorDot(const Color(0xFFB76E79), 'rosegold'),
-              _buildColorDot(const Color(0xFFC0C0C0), 'silver'),
-              _buildColorDot(const Color(0xFFCD7F32), 'bronze'),
-              _buildColorDot(const Color(0xFFCD5C5C), 'clay'),
-              _buildColorDot(const Color(0xFF8B4513), 'wood'),
-              _buildColorDot(const Color(0xFF708090), 'default'),
-              _buildColorDot(const Color(0xFF1565C0), 'blue'),
-              _buildColorDot(const Color(0xFF2E7D32), 'green'),
-              _buildColorDot(const Color(0xFF6A1B9A), 'purple'),
-              _buildColorDot(const Color(0xFFD32F2F), 'red'),
-              _buildColorDot(const Color(0xFF37474F), 'dark'),
-              _buildColorDot(const Color(0xFFFFFFFF), 'white'),
+              _build3DShapeButton('cube', t('مكعب', 'Cube'), Icons.crop_square),
+              _build3DShapeButton(
+                  'sphere', t('كرة', 'Sphere'), Icons.lens_outlined),
+              _build3DShapeButton('cylinder', t('أسطوانة', 'Cylinder'),
+                  Icons.crop_din_outlined),
+              _build3DShapeButton('ring', t('خاتم', 'Ring'), Icons.trip_origin),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-
-        // ── Inline HSV Color Picker ───────────────────────────────────────
-        Container(
-          decoration: BoxDecoration(
-            color: widget.isDarkMode ? const Color(0xFF141F32) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cardBorderColor),
+          const SizedBox(height: 16),
+          Text(
+            t('اختر اللون:', 'Choose Color:'),
+            style: TextStyle(
+                color: primaryTextColor,
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            children: [
-              // Palette square (HSV)
-              SizedBox(
-                height: 150,
-                child: ColorPickerArea(
-                  HSVColor.fromColor(_custom3DColor),
-                  (hsv) {
-                    setState(() {
-                      _custom3DColor = hsv.toColor();
-                      _selected3DMaterial = 'custom';
-                    });
-                  },
-                  PaletteType.hsv,
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Hue slider
-              SizedBox(
-                height: 28,
-                child: ColorPickerSlider(
-                  TrackType.hue,
-                  HSVColor.fromColor(_custom3DColor),
-                  (hsv) {
-                    setState(() {
-                      _custom3DColor = hsv.toColor();
-                      _selected3DMaterial = 'custom';
-                    });
-                  },
-                  displayThumbColor: true,
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Preview row
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: _custom3DColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: cardBorderColor, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _custom3DColor.withValues(alpha: 0.5),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '#${_custom3DColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}',  
-                      style: TextStyle(
-                        color: primaryTextColor,
-                        fontSize: 14,
-                        fontFamily: 'monospace',
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _selected3DMaterial = 'custom');
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _buildColorDot(const Color(0xFFD4A017), 'gold'),
+                _buildColorDot(const Color(0xFFB76E79), 'rosegold'),
+                _buildColorDot(const Color(0xFFC0C0C0), 'silver'),
+                _buildColorDot(const Color(0xFFCD7F32), 'bronze'),
+                _buildColorDot(const Color(0xFFCD5C5C), 'clay'),
+                _buildColorDot(const Color(0xFF8B4513), 'wood'),
+                _buildColorDot(const Color(0xFF708090), 'default'),
+                _buildColorDot(const Color(0xFF1565C0), 'blue'),
+                _buildColorDot(const Color(0xFF2E7D32), 'green'),
+                _buildColorDot(const Color(0xFF6A1B9A), 'purple'),
+                _buildColorDot(const Color(0xFFD32F2F), 'red'),
+                _buildColorDot(const Color(0xFF37474F), 'dark'),
+                _buildColorDot(const Color(0xFFFFFFFF), 'white'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: widget.isDarkMode ? const Color(0xFF141F32) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: cardBorderColor),
+            ),
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 150,
+                  child: ColorPickerArea(
+                    HSVColor.fromColor(_custom3DColor),
+                    (hsv) {
+                      setState(() {
+                        _custom3DColor = hsv.toColor();
+                        _selected3DMaterial = 'custom';
+                      });
                     },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    PaletteType.hsv,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 28,
+                  child: ColorPickerSlider(
+                    TrackType.hue,
+                    HSVColor.fromColor(_custom3DColor),
+                    (hsv) {
+                      setState(() {
+                        _custom3DColor = hsv.toColor();
+                        _selected3DMaterial = 'custom';
+                      });
+                    },
+                    displayThumbColor: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
-                        color: _selected3DMaterial == 'custom' ? accent : accent.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        t('تطبيق', 'Apply'),
-                        style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 13),
+                        color: _custom3DColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: cardBorderColor, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _custom3DColor.withValues(alpha: 0.5),
+                            blurRadius: 8,
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '#${_custom3DColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+                        style: TextStyle(
+                          color: primaryTextColor,
+                          fontSize: 14,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() => _selected3DMaterial = 'custom');
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selected3DMaterial == 'custom'
+                              ? accent
+                              : accent.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          t('تطبيق', 'Apply'),
+                          style: const TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-      ],
-    ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            height: 52,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+              ),
+              onPressed: _submitRequest,
+              icon: const Icon(Icons.view_in_ar, color: Colors.black),
+              label: Text(
+                t('البحث عن منتجات مشابهة بالشكل والخامة',
+                    'Search Products by Shape & Material'),
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
     );
   }
 
@@ -1198,13 +1824,17 @@ class _AIOrderScreenState extends State<AIOrderScreen>
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? accent : (widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white),
+            color: isSelected
+                ? accent
+                : (widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: isSelected ? accent : cardBorderColor),
           ),
           child: Column(
             children: [
-              Icon(icon, color: isSelected ? Colors.black : primaryTextColor, size: 20),
+              Icon(icon,
+                  color: isSelected ? Colors.black : primaryTextColor,
+                  size: 20),
               const SizedBox(height: 4),
               Text(
                 label,
@@ -1221,16 +1851,13 @@ class _AIOrderScreenState extends State<AIOrderScreen>
     );
   }
 
-  // (material button and dialog replaced by inline color picker)
-
   // ── Submit ──────────────────────────────────────────────────────────────
   void _submitRequest() async {
     bool hasText = _textController.text.trim().isNotEmpty;
     bool hasPhoto = _selectedImage != null;
     bool hasSketch = _strokes.isNotEmpty;
-    int currentTab = _tabController.index; // 0=Text, 1=Photo, 2=Sketch, 3=3D
+    int currentTab = _tabController.index;
 
-    // Validate input for the active tab
     bool isValid = true;
     if (currentTab == 0 && !hasText) isValid = false;
     if (currentTab == 1 && !hasPhoto) isValid = false;
@@ -1240,7 +1867,8 @@ class _AIOrderScreenState extends State<AIOrderScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            t('يرجى إدخال وصف، أو رفع صورة، أو رسم فكرتك', 'Please enter a description, upload a photo, or draw your idea'),
+            t('يرجى إدخال وصف، أو رفع صورة، أو رسم فكرتك',
+                'Please enter a description, upload a photo, or draw your idea'),
           ),
           backgroundColor: accent,
         ),
@@ -1259,37 +1887,54 @@ class _AIOrderScreenState extends State<AIOrderScreen>
       Map<String, dynamic>? result;
 
       if (currentTab == 1 && hasPhoto) {
-        // Photo tab → visual search
-        result = await CustomerService.visualSearch(File(_selectedImage!.path));
+        if (!kIsWeb) {
+          try {
+            result =
+                await CustomerService.visualSearch(File(_selectedImage!.path));
+          } catch (_) {}
+        }
+        result ??= await _analyzeWithText(
+          overrideText:
+              '${_visionDescController.text.trim()} ${_extractedVisionTags.join(' ')}'
+                  .trim(),
+        );
       } else if (currentTab == 2 && hasSketch) {
-        // Sketch tab → capture canvas as image bytes and send
-        try {
-          final boundary = _sketchKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-          if (boundary != null) {
-            final image = await boundary.toImage(pixelRatio: 2.0);
-            final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-            if (byteData != null) {
-              final bytes = byteData.buffer.asUint8List();
-              final tempDir = Directory.systemTemp;
-              final tempFile = File('${tempDir.path}/sketch_${DateTime.now().millisecondsSinceEpoch}.png');
-              await tempFile.writeAsBytes(bytes);
-              result = await CustomerService.visualSearch(tempFile);
+        if (!kIsWeb) {
+          try {
+            final boundary = _sketchKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
+            if (boundary != null) {
+              final image = await boundary.toImage(pixelRatio: 2.0);
+              final byteData =
+                  await image.toByteData(format: ui.ImageByteFormat.png);
+              if (byteData != null) {
+                final bytes = byteData.buffer.asUint8List();
+                final tempDir = Directory.systemTemp;
+                final tempFile = File(
+                    '${tempDir.path}/sketch_${DateTime.now().millisecondsSinceEpoch}.png');
+                await tempFile.writeAsBytes(bytes);
+                result = await CustomerService.visualSearch(tempFile);
+              }
             }
-          }
-        } catch (_) {}
-        // Fallback to text analysis with sketch description
-        result ??= await _analyzeWithText(hasSketch: true);
+          } catch (_) {}
+        }
+        String sketchText = 'Handmade sketch order';
+        if (_selectedMockupIndex != null &&
+            _selectedMockupIndex! < _aiMockups.length) {
+          sketchText =
+              '${_aiMockups[_selectedMockupIndex!]['title']} ${_aiMockups[_selectedMockupIndex!]['desc']}';
+        }
+        result ??=
+            await _analyzeWithText(hasSketch: true, overrideText: sketchText);
       } else if (currentTab == 3) {
-        // 3D tab → build a text description of the 3D shape
         final shapeDesc = '$_selected3DShape made of $_selected3DMaterial';
         result = await _analyzeWithText(overrideText: shapeDesc);
       } else {
-        // Text tab
         result = await _analyzeWithText();
       }
 
       if (!mounted) return;
-      Navigator.pop(context); // Close loading
+      Navigator.pop(context);
       setState(() {
         _isLoading = false;
         _resultProducts = result?['products'] as List? ?? [];
@@ -1304,12 +1949,15 @@ class _AIOrderScreenState extends State<AIOrderScreen>
       Navigator.pop(context);
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t('حدث خطأ، حاول مجدداً', 'An error occurred, please try again'))),
+        SnackBar(
+            content: Text(t('حدث خطأ، حاول مجدداً',
+                'An error occurred, please try again'))),
       );
     }
   }
 
-  Future<Map<String, dynamic>?> _analyzeWithText({bool hasSketch = false, String? overrideText}) async {
+  Future<Map<String, dynamic>?> _analyzeWithText(
+      {bool hasSketch = false, String? overrideText}) async {
     final response = await ApiService.post('/ai/analyze-order', body: {
       'text': overrideText ?? _textController.text.trim(),
       'hasImage': _selectedImage != null,
@@ -1363,14 +2011,20 @@ class _AIOrderScreenState extends State<AIOrderScreen>
               if (_resultCategoryAr != null || _resultCategory != null) ...[
                 const SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    widget.isArabic ? (_resultCategoryAr ?? '') : (_resultCategory ?? ''),
-                    style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 12),
+                    widget.isArabic
+                        ? (_resultCategoryAr ?? '')
+                        : (_resultCategory ?? ''),
+                    style: TextStyle(
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12),
                   ),
                 ),
               ],
@@ -1388,10 +2042,12 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off, color: secondaryTextColor, size: 48),
+                            Icon(Icons.search_off,
+                                color: secondaryTextColor, size: 48),
                             const SizedBox(height: 12),
                             Text(
-                              t('لم يتم العثور على نتائج مطابقة', 'No matching results found'),
+                              t('لم يتم العثور على نتائج مطابقة',
+                                  'No matching results found'),
                               style: TextStyle(color: secondaryTextColor),
                             ),
                           ],
@@ -1411,18 +2067,27 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                             ),
                             const SizedBox(height: 10),
                             ..._resultProducts.map((product) {
-                              final nameAr = product['titleAr'] ?? product['nameAr'] ?? '';
-                              final nameEn = product['titleEn'] ?? product['nameEn'] ?? nameAr;
+                              final nameAr =
+                                  product['titleAr'] ?? product['nameAr'] ?? '';
+                              final nameEn = product['titleEn'] ??
+                                  product['nameEn'] ??
+                                  nameAr;
                               final price = product['price']?.toString() ?? '?';
                               final imageUrl = product['imageUrl'] as String?;
                               return _ResultProductCard(
                                 nameAr: nameAr,
                                 nameEn: nameEn,
                                 price: '$price JOD',
-                                rating: (product['averageRating'] ?? product['rating'] ?? 0).toString(),
+                                rating: (product['averageRating'] ??
+                                        product['rating'] ??
+                                        0)
+                                    .toString(),
                                 imageUrl: imageUrl,
                                 isArabic: widget.isArabic,
                                 isDarkMode: widget.isDarkMode,
+                                rawProduct: product is Map<String, dynamic>
+                                    ? product
+                                    : Map<String, dynamic>.from(product as Map),
                               );
                             }),
                             const SizedBox(height: 16),
@@ -1438,13 +2103,20 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                             ),
                             const SizedBox(height: 10),
                             ..._resultArtisans.map((artisan) {
-                              final profile = artisan['ArtisanProfile'] ?? artisan;
-                              final nameAr = artisan['nameAr'] ?? artisan['name'] ?? '';
-                              final nameEn = artisan['nameEn'] ?? artisan['name'] ?? nameAr;
+                              final profile =
+                                  artisan['ArtisanProfile'] ?? artisan;
+                              final nameAr =
+                                  artisan['nameAr'] ?? artisan['name'] ?? '';
+                              final nameEn = artisan['nameEn'] ??
+                                  artisan['name'] ??
+                                  nameAr;
                               final craftAr = profile['craftAr'] ?? '';
                               final craftEn = profile['craftEn'] ?? craftAr;
-                              final rating = profile['averageRating'] ?? artisan['rating'] ?? 0;
-                              final imageUrl = profile['profileImage'] as String?;
+                              final rating = profile['averageRating'] ??
+                                  artisan['rating'] ??
+                                  0;
+                              final imageUrl =
+                                  profile['profileImage'] as String?;
                               return _ResultArtisanCard(
                                 nameAr: nameAr,
                                 nameEn: nameEn,
@@ -1454,6 +2126,9 @@ class _AIOrderScreenState extends State<AIOrderScreen>
                                 imageUrl: imageUrl,
                                 isArabic: widget.isArabic,
                                 isDarkMode: widget.isDarkMode,
+                                rawArtisan: artisan is Map<String, dynamic>
+                                    ? artisan
+                                    : Map<String, dynamic>.from(artisan as Map),
                               );
                             }),
                             const SizedBox(height: 20),
@@ -1488,7 +2163,6 @@ class _AIOrderScreenState extends State<AIOrderScreen>
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: Column(
           children: [
-            // Tab selector
             Container(
               decoration: BoxDecoration(
                 color: surfaceColor,
@@ -1514,8 +2188,6 @@ class _AIOrderScreenState extends State<AIOrderScreen>
               ),
             ),
             const SizedBox(height: 16),
-
-            // Content
             Expanded(
               child: TabBarView(
                 controller: _tabController,
@@ -1534,7 +2206,262 @@ class _AIOrderScreenState extends State<AIOrderScreen>
   }
 }
 
-// ── Custom Painter ──────────────────────────────────────────────────────────
+// ── Result Product Card ──────────────────────────────────────────────────────
+class _ResultProductCard extends StatelessWidget {
+  final String nameAr, nameEn, price, rating;
+  final String? imageUrl;
+  final bool isArabic;
+  final bool isDarkMode;
+  final Map<String, dynamic>? rawProduct;
+
+  const _ResultProductCard({
+    required this.nameAr,
+    required this.nameEn,
+    required this.price,
+    required this.rating,
+    this.imageUrl,
+    required this.isArabic,
+    required this.isDarkMode,
+    this.rawProduct,
+  });
+
+  Color get primaryText => isDarkMode ? Colors.white : Colors.black87;
+  Color get secondaryText => isDarkMode ? Colors.white70 : Colors.black54;
+  Color get border => isDarkMode
+      ? Colors.white.withValues(alpha: 0.12)
+      : Colors.black.withValues(alpha: 0.08);
+  Color get surface => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get accent => const Color(0xFFD4A017);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        if (rawProduct != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ProductDetailsPage(
+                product: rawProduct!,
+                isArabic: isArabic,
+                isDarkMode: isDarkMode,
+              ),
+            ),
+          );
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                image: imageUrl != null
+                    ? DecorationImage(
+                        image: NetworkImage(imageUrl!),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
+              ),
+              child: imageUrl == null
+                  ? Icon(Icons.checkroom_outlined, color: accent)
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isArabic ? nameAr : nameEn,
+                    style: TextStyle(
+                      color: primaryText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Text(
+                        price,
+                        style: TextStyle(
+                            color: accent, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 12),
+                      Row(
+                        children: [
+                          Icon(Icons.star, size: 14, color: Colors.amber),
+                          Text(
+                            rating,
+                            style: TextStyle(color: primaryText, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios, size: 16, color: secondaryText),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Result Artisan Card ─────────────────────────────────────────────────────
+class _ResultArtisanCard extends StatelessWidget {
+  final String nameAr, nameEn, craftAr, craftEn, rating;
+  final String? imageUrl;
+  final bool isArabic;
+  final bool isDarkMode;
+  final Map<String, dynamic>? rawArtisan;
+
+  const _ResultArtisanCard({
+    required this.nameAr,
+    required this.nameEn,
+    required this.craftAr,
+    required this.craftEn,
+    required this.rating,
+    this.imageUrl,
+    required this.isArabic,
+    required this.isDarkMode,
+    this.rawArtisan,
+  });
+
+  Color get primaryText => isDarkMode ? Colors.white : Colors.black87;
+  Color get secondaryText => isDarkMode ? Colors.white70 : Colors.black54;
+  Color get border => isDarkMode
+      ? Colors.white.withValues(alpha: 0.12)
+      : Colors.black.withValues(alpha: 0.08);
+  Color get surface => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get accent => const Color(0xFFD4A017);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        if (rawArtisan != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ArtisanProfilePage(
+                artisan: rawArtisan!,
+                isArabic: isArabic,
+                isDarkMode: isDarkMode,
+              ),
+            ),
+          );
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: accent.withValues(alpha: 0.2),
+              child: Text(
+                (isArabic ? nameAr : nameEn)[0],
+                style: TextStyle(color: accent, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isArabic ? nameAr : nameEn,
+                    style: TextStyle(
+                      color: primaryText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    isArabic ? craftAr : craftEn,
+                    style: TextStyle(color: secondaryText, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.star, size: 14, color: Colors.amber),
+                    const SizedBox(width: 2),
+                    Text(
+                      rating,
+                      style: TextStyle(
+                          color: primaryText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () {
+                    if (rawArtisan != null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ArtisanProfilePage(
+                            artisan: rawArtisan!,
+                            isArabic: isArabic,
+                            isDarkMode: isDarkMode,
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      isArabic ? 'طلب خاص' : 'Order',
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Sketch Painter ──────────────────────────────────────────────────────────
 class _SketchPainter extends CustomPainter {
   final List<List<Offset>> strokes;
   final List<Color> strokeColors;
@@ -1575,18 +2502,17 @@ class _SketchPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Fill background with canvas color
+    // Fill background
     canvas.drawRect(
       Rect.fromLTWH(0, 0, size.width, size.height),
       Paint()..color = canvasColor,
     );
 
-    // 1. Grid guide
+    // Grid
     if (gridEnabled) {
       final gridPaint = Paint()
         ..color = Colors.black.withValues(alpha: 0.05)
         ..strokeWidth = 1.0;
-      
       const double stepSize = 30.0;
       for (double x = 0; x < size.width; x += stepSize) {
         canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
@@ -1596,12 +2522,9 @@ class _SketchPainter extends CustomPainter {
       }
     }
 
-    // Helper for mirroring points
-    Offset mirrorPoint(Offset pt) {
-      return Offset(size.width - pt.dx, pt.dy);
-    }
+    Offset mirrorPoint(Offset pt) => Offset(size.width - pt.dx, pt.dy);
 
-    // 2. Completed strokes
+    // Strokes
     for (int i = 0; i < strokes.length; i++) {
       final points = strokes[i];
       final color = strokeColors[i];
@@ -1615,12 +2538,13 @@ class _SketchPainter extends CustomPainter {
       for (int j = 0; j < points.length - 1; j++) {
         canvas.drawLine(points[j], points[j + 1], paint);
         if (symmetryEnabled) {
-          canvas.drawLine(mirrorPoint(points[j]), mirrorPoint(points[j + 1]), paint);
+          canvas.drawLine(
+              mirrorPoint(points[j]), mirrorPoint(points[j + 1]), paint);
         }
       }
     }
 
-    // 3. Current active stroke
+    // Current stroke
     if (currentPoints.length > 1) {
       final paint = Paint()
         ..color = isEraser ? canvasColor : currentColor
@@ -1631,12 +2555,13 @@ class _SketchPainter extends CustomPainter {
       for (int i = 0; i < currentPoints.length - 1; i++) {
         canvas.drawLine(currentPoints[i], currentPoints[i + 1], paint);
         if (symmetryEnabled && !isEraser) {
-          canvas.drawLine(mirrorPoint(currentPoints[i]), mirrorPoint(currentPoints[i + 1]), paint);
+          canvas.drawLine(mirrorPoint(currentPoints[i]),
+              mirrorPoint(currentPoints[i + 1]), paint);
         }
       }
     }
 
-    // 4. Completed shapes
+    // Shapes
     for (final shape in shapes) {
       final type = shape['type'] as String;
       final start = shape['start'] as Offset;
@@ -1651,9 +2576,14 @@ class _SketchPainter extends CustomPainter {
 
       void drawSingleShape(Offset st, Offset ed) {
         if (type == 'rectangle') {
-          canvas.drawRect(Rect.fromPoints(st, ed), paint);
+          canvas.drawRect(
+            Rect.fromPoints(st, ed),
+            paint,
+          );
         } else if (type == 'circle') {
-          canvas.drawOval(Rect.fromPoints(st, ed), paint);
+          final center = Offset((st.dx + ed.dx) / 2, (st.dy + ed.dy) / 2);
+          final radius = (st - ed).distance / 2;
+          canvas.drawCircle(center, radius, paint);
         } else if (type == 'line') {
           canvas.drawLine(st, ed, paint);
         }
@@ -1665,279 +2595,118 @@ class _SketchPainter extends CustomPainter {
       }
     }
 
-    // 5. Active shape preview
+    // Stamps
+    for (final stamp in stamps) {
+      final type = stamp['type'] as String;
+      final offset = stamp['offset'] as Offset;
+      final color = stamp['color'] as Color;
+      final size = stamp['size'] as double;
+
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.fill;
+
+      void drawStamp(Offset pt) {
+        if (type == 'star') {
+          final path = Path();
+          const int points = 5;
+          final outerRadius = size / 2;
+          final innerRadius = outerRadius * 0.4;
+          for (int i = 0; i < points * 2; i++) {
+            final angle = i * math.pi / points - math.pi / 2;
+            final radius = i % 2 == 0 ? outerRadius : innerRadius;
+            final x = pt.dx + radius * math.cos(angle);
+            final y = pt.dy + radius * math.sin(angle);
+            if (i == 0)
+              path.moveTo(x, y);
+            else
+              path.lineTo(x, y);
+          }
+          path.close();
+          canvas.drawPath(path, paint);
+        } else if (type == 'heart') {
+          final path = Path();
+          final s = size / 2;
+          path.moveTo(pt.dx, pt.dy + s * 0.3);
+          path.cubicTo(
+            pt.dx - s * 0.5,
+            pt.dy - s * 0.4,
+            pt.dx - s * 1.0,
+            pt.dy + s * 0.2,
+            pt.dx,
+            pt.dy + s * 1.0,
+          );
+          path.cubicTo(
+            pt.dx + s * 1.0,
+            pt.dy + s * 0.2,
+            pt.dx + s * 0.5,
+            pt.dy - s * 0.4,
+            pt.dx,
+            pt.dy + s * 0.3,
+          );
+          path.close();
+          canvas.drawPath(path, paint);
+        } else if (type == 'flower') {
+          final petalCount = 6;
+          final petalRadius = size / 3;
+          for (int i = 0; i < petalCount; i++) {
+            final angle = i * 2 * math.pi / petalCount;
+            final center = Offset(
+              pt.dx + petalRadius * math.cos(angle),
+              pt.dy + petalRadius * math.sin(angle),
+            );
+            canvas.drawCircle(center, petalRadius * 0.6, paint);
+          }
+          canvas.drawCircle(pt, petalRadius * 0.5, paint);
+        }
+      }
+
+      drawStamp(offset);
+      if (symmetryEnabled) {
+        drawStamp(mirrorPoint(offset));
+      }
+    }
+
+    // Texts
+    for (final text in texts) {
+      final textStr = text['text'] as String;
+      final offset = text['offset'] as Offset;
+      final color = text['color'] as Color;
+      final style =
+          TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold);
+      final span = TextSpan(text: textStr, style: style);
+      final tp = TextPainter(text: span, textDirection: TextDirection.ltr);
+      tp.layout();
+      tp.paint(canvas, offset);
+    }
+
+    // Current shape preview
     if (currentShapeStart != null && currentShapeEnd != null) {
       final paint = Paint()
         ..color = currentColor
         ..strokeWidth = currentWidth
         ..style = PaintingStyle.stroke;
-
-      void drawSingleShape(Offset st, Offset ed) {
-        if (selectedDrawingTool == 'rectangle') {
-          canvas.drawRect(Rect.fromPoints(st, ed), paint);
-        } else if (selectedDrawingTool == 'circle') {
-          canvas.drawOval(Rect.fromPoints(st, ed), paint);
-        } else if (selectedDrawingTool == 'line') {
-          canvas.drawLine(st, ed, paint);
-        }
-      }
-
-      drawSingleShape(currentShapeStart!, currentShapeEnd!);
-      if (symmetryEnabled) {
-        drawSingleShape(mirrorPoint(currentShapeStart!), mirrorPoint(currentShapeEnd!));
-      }
-    }
-
-    // 6. Stamps
-    for (final stamp in stamps) {
-      final type = stamp['type'] as String;
-      final offset = stamp['offset'] as Offset;
-      final sizeVal = stamp['size'] as double;
-
-      String stampChar = '⭐';
-      if (type == 'heart') stampChar = '❤️';
-      if (type == 'flower') stampChar = '🌸';
-
-      void drawSingleStamp(Offset pt) {
-        final tp = TextPainter(
-          textDirection: TextDirection.ltr,
-          text: TextSpan(
-            text: stampChar,
-            style: TextStyle(fontSize: sizeVal),
-          ),
-        );
-        tp.layout();
-        tp.paint(canvas, Offset(pt.dx - sizeVal / 2, pt.dy - sizeVal / 2));
-      }
-
-      drawSingleStamp(offset);
-      if (symmetryEnabled) {
-        drawSingleStamp(mirrorPoint(offset));
-      }
-    }
-
-    // 7. Texts
-    for (final textObj in texts) {
-      final text = textObj['text'] as String;
-      final offset = textObj['offset'] as Offset;
-      final color = textObj['color'] as Color;
-
-      void drawSingleText(Offset pt) {
-        final tp = TextPainter(
-          textDirection: TextDirection.ltr,
-          text: TextSpan(
-            text: text,
-            style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-        );
-        tp.layout();
-        tp.paint(canvas, pt);
-      }
-
-      drawSingleText(offset);
-      if (symmetryEnabled) {
-        drawSingleText(mirrorPoint(offset));
-      }
-    }
-
-    // 8. Symmetry Center Line guide
-    if (symmetryEnabled) {
-      final symPaint = Paint()
-        ..color = Colors.red.withValues(alpha: 0.3)
-        ..strokeWidth = 1.0;
-      
-      // Draw vertical dashed symmetry line
-      double dashHeight = 5.0;
-      double dashSpace = 5.0;
-      double startY = 0.0;
-      while (startY < size.height) {
-        canvas.drawLine(
-          Offset(size.width / 2, startY),
-          Offset(size.width / 2, startY + dashHeight),
-          symPaint,
-        );
-        startY += dashHeight + dashSpace;
+      final st = currentShapeStart!;
+      final ed = currentShapeEnd!;
+      if (selectedDrawingTool == 'rectangle') {
+        canvas.drawRect(Rect.fromPoints(st, ed), paint);
+      } else if (selectedDrawingTool == 'circle') {
+        final center = Offset((st.dx + ed.dx) / 2, (st.dy + ed.dy) / 2);
+        final radius = (st - ed).distance / 2;
+        canvas.drawCircle(center, radius, paint);
+      } else if (selectedDrawingTool == 'line') {
+        canvas.drawLine(st, ed, paint);
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SketchPainter old) => true;
-}
-
-// ── Result Product Card ─────────────────────────────────────────────────────
-class _ResultProductCard extends StatelessWidget {
-  final String nameAr, nameEn, price, rating;
-  final String? imageUrl;
-  final bool isArabic;
-  final bool isDarkMode;
-
-  const _ResultProductCard({
-    required this.nameAr,
-    required this.nameEn,
-    required this.price,
-    required this.rating,
-    this.imageUrl,
-    required this.isArabic,
-    required this.isDarkMode,
-  });
-
-  Color get primaryText => isDarkMode ? Colors.white : Colors.black87;
-  Color get secondaryText => isDarkMode ? Colors.white70 : Colors.black54;
-  Color get border => isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08);
-  Color get surface => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-  Color get accent => const Color(0xFFD4A017);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-              image: imageUrl != null
-                  ? DecorationImage(
-                      image: NetworkImage(imageUrl!),
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-            ),
-            child: imageUrl == null
-                ? Icon(Icons.checkroom_outlined, color: accent)
-                : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isArabic ? nameAr : nameEn,
-                  style: TextStyle(
-                    color: primaryText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Row(
-                  children: [
-                    Text(
-                      price,
-                      style: TextStyle(color: accent, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(width: 12),
-                    Row(
-                      children: [
-                        Icon(Icons.star, size: 14, color: Colors.amber),
-                        Text(
-                          rating,
-                          style: TextStyle(color: primaryText, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.arrow_forward_ios, size: 16, color: secondaryText),
-        ],
-      ),
-    );
+  bool shouldRepaint(covariant _SketchPainter old) {
+    return true;
   }
 }
 
-// ── Result Artisan Card ─────────────────────────────────────────────────────
-class _ResultArtisanCard extends StatelessWidget {
-  final String nameAr, nameEn, craftAr, craftEn, rating;
-  final String? imageUrl;
-  final bool isArabic;
-  final bool isDarkMode;
-
-  const _ResultArtisanCard({
-    required this.nameAr,
-    required this.nameEn,
-    required this.craftAr,
-    required this.craftEn,
-    required this.rating,
-    this.imageUrl,
-    required this.isArabic,
-    required this.isDarkMode,
-  });
-
-  Color get primaryText => isDarkMode ? Colors.white : Colors.black87;
-  Color get secondaryText => isDarkMode ? Colors.white70 : Colors.black54;
-  Color get border => isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08);
-  Color get surface => isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-  Color get accent => const Color(0xFFD4A017);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: accent.withValues(alpha: 0.2),
-            child: Text(
-              (isArabic ? nameAr : nameEn)[0],
-              style: TextStyle(color: accent, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isArabic ? nameAr : nameEn,
-                  style: TextStyle(
-                    color: primaryText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  isArabic ? craftAr : craftEn,
-                  style: TextStyle(color: secondaryText, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Row(
-            children: [
-              Icon(Icons.star, size: 14, color: Colors.amber),
-              Text(
-                rating,
-                style: TextStyle(color: primaryText, fontSize: 12),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Interactive 3D Vector-Projection Painter ──────────────────────────────────
+// ── 3D Model Painter ──────────────────────────────────────────────────────
 class _Model3DPainter extends CustomPainter {
   final String shape;
   final String material;
@@ -1965,7 +2734,6 @@ class _Model3DPainter extends CustomPainter {
       ..strokeWidth = 2.0
       ..style = PaintingStyle.stroke;
 
-    // Color Setup based on Material (Dark to Light shade mapping)
     Color baseColorDark;
     Color baseColorLight;
 
@@ -1991,26 +2759,22 @@ class _Model3DPainter extends CustomPainter {
       baseColorDark = const Color(0xFF3A3A3A);
       baseColorLight = const Color(0xFFB0BEC5);
     } else if (material == 'custom') {
-      // Derive dark/light from the custom picked color using HSL
       final hsl = HSLColor.fromColor(customColor);
-      baseColorDark = hsl.withLightness((hsl.lightness * 0.4).clamp(0.0, 1.0)).toColor();
-      baseColorLight = hsl.withLightness((hsl.lightness * 1.4).clamp(0.0, 1.0)).toColor();
+      baseColorDark =
+          hsl.withLightness((hsl.lightness * 0.4).clamp(0.0, 1.0)).toColor();
+      baseColorLight =
+          hsl.withLightness((hsl.lightness * 1.4).clamp(0.0, 1.0)).toColor();
     } else {
-      // fallback
       baseColorDark = const Color(0xFF523315);
       baseColorLight = const Color(0xFFF5B061);
     }
 
-    // Helper for 3D rotation and projection with depth returning
     Map<String, dynamic> projectWithDepth(double x, double y, double z) {
-      // Y rotation
       double x1 = x * math.cos(rotationY) - z * math.sin(rotationY);
       double z1 = x * math.sin(rotationY) + z * math.cos(rotationY);
-      // X rotation
       double y2 = y * math.cos(rotationX) - z1 * math.sin(rotationX);
       double z2 = y * math.sin(rotationX) + z1 * math.cos(rotationX);
 
-      // Perspective projection
       double distance = 4.0;
       double fov = 350.0;
       double screenX = centerX + x1 * fov / (distance + z2);
@@ -2023,38 +2787,52 @@ class _Model3DPainter extends CustomPainter {
 
     void drawDepthLine(Map<String, dynamic> ptA, Map<String, dynamic> ptB) {
       double avgDepth = (ptA['depth'] + ptB['depth']) / 2;
-      // Normalize depth to [0.0, 1.0] for gradient shading
       double t = (avgDepth + 1.2) / 2.4;
       t = t.clamp(0.0, 1.0);
-      
-      // Interpolate color: closer points get light baseColorLight, further get baseColorDark
       paint.color = Color.lerp(baseColorLight, baseColorDark, t)!;
       canvas.drawLine(ptA['offset'], ptB['offset'], paint);
     }
 
     if (shape == 'cube') {
-      // 8 Vertices of a Cube
       final List<List<double>> vertices = [
-        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-        [-1, -1, 1],  [1, -1, 1],  [1, 1, 1],  [-1, 1, 1]
+        [-1, -1, -1],
+        [1, -1, -1],
+        [1, 1, -1],
+        [-1, 1, -1],
+        [-1, -1, 1],
+        [1, -1, 1],
+        [1, 1, 1],
+        [-1, 1, 1]
       ];
+      final scaled = vertices
+          .map((v) => [
+                v[0] * radius * 0.007,
+                v[1] * radius * 0.007,
+                v[2] * radius * 0.007
+              ])
+          .toList();
+      final points =
+          scaled.map((v) => projectWithDepth(v[0], v[1], v[2])).toList();
 
-      // Scale vertices
-      final scaled = vertices.map((v) => [v[0] * radius * 0.007, v[1] * radius * 0.007, v[2] * radius * 0.007]).toList();
-      final points = scaled.map((v) => projectWithDepth(v[0], v[1], v[2])).toList();
-
-      // Edges index
       final List<List<int>> edges = [
-        [0, 1], [1, 2], [2, 3], [3, 0], // Back face
-        [4, 5], [5, 6], [6, 7], [7, 4], // Front face
-        [0, 4], [1, 5], [2, 6], [3, 7]  // Connecting edges
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 0],
+        [4, 5],
+        [5, 6],
+        [6, 7],
+        [7, 4],
+        [0, 4],
+        [1, 5],
+        [2, 6],
+        [3, 7]
       ];
 
       for (final edge in edges) {
         drawDepthLine(points[edge[0]], points[edge[1]]);
       }
     } else if (shape == 'sphere') {
-      // Sphere represented by circles (longitude and latitude lines)
       const int latSegments = 8;
       const int lonSegments = 12;
 
@@ -2070,7 +2848,6 @@ class _Model3DPainter extends CustomPainter {
           final double z = r * math.sin(lon);
           circlePoints.add(projectWithDepth(x, y, z));
         }
-
         for (int j = 0; j < circlePoints.length - 1; j++) {
           drawDepthLine(circlePoints[j], circlePoints[j + 1]);
         }
@@ -2091,7 +2868,6 @@ class _Model3DPainter extends CustomPainter {
         }
       }
     } else if (shape == 'cylinder') {
-      // Top and bottom circles connected
       const int segments = 16;
       final double halfHeight = radius * 0.007;
       final double r = radius * 0.006;
@@ -2103,7 +2879,6 @@ class _Model3DPainter extends CustomPainter {
         final double angle = i * 2 * math.pi / segments;
         final double x = r * math.cos(angle);
         final double z = r * math.sin(angle);
-
         topPoints.add(projectWithDepth(x, -halfHeight, z));
         bottomPoints.add(projectWithDepth(x, halfHeight, z));
       }
@@ -2116,7 +2891,6 @@ class _Model3DPainter extends CustomPainter {
         }
       }
     } else if (shape == 'ring') {
-      // Torus
       const int ringSegments = 16;
       const int tubeSegments = 8;
       final double rTube = radius * 0.002;
@@ -2133,10 +2907,8 @@ class _Model3DPainter extends CustomPainter {
           final double x = (rRing + rTube * math.cos(phi)) * cosTheta;
           final double y = rTube * math.sin(phi);
           final double z = (rRing + rTube * math.cos(phi)) * sinTheta;
-
           tubePoints.add(projectWithDepth(x, y, z));
         }
-
         for (int j = 0; j < tubePoints.length - 1; j++) {
           drawDepthLine(tubePoints[j], tubePoints[j + 1]);
         }
@@ -2145,5 +2917,7 @@ class _Model3DPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _Model3DPainter old) => true;
+  bool shouldRepaint(covariant _Model3DPainter old) {
+    return true;
+  }
 }

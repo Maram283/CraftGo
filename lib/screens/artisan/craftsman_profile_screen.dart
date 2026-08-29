@@ -10,6 +10,9 @@ import 'add_product_screen.dart';
 import 'craftsman_offers_screen.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
+import '../../services/api_service.dart';
+import '../../services/payment_service.dart';
+import '../../widgets/id_camera_screen.dart';
 
 class CraftsmanProfileScreen extends StatefulWidget {
   final bool isArabic;
@@ -240,12 +243,6 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
     return false;
   }
 
-  Future<void> _addPortfolioItem(Map<String, dynamic> data) async {
-    final result = await CraftsmanService.addPortfolioItem(data);
-    if (result != null) {
-      await _fetchPortfolio();
-    }
-  }
 
   Future<void> _deletePortfolioItem(String itemId) async {
     final success = await CraftsmanService.deletePortfolioItem(itemId);
@@ -266,7 +263,7 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
       );
       return pickedFile;
     } catch (e) {
-      print('Image pick error: $e');
+      debugPrint('Image pick error: $e');
       return null;
     }
   }
@@ -667,28 +664,6 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
       textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
-        appBar: AppBar(
-          backgroundColor: surface,
-          elevation: 0,
-          title: Text(
-            t('حسابي', 'My Profile'),
-            style: GoogleFonts.cairo(
-                color: text, fontWeight: FontWeight.bold, fontSize: 20),
-          ),
-          actions: [
-            IconButton(
-              icon: Icon(widget.isDarkMode ? Icons.light_mode : Icons.dark_mode,
-                  color: text),
-              onPressed: widget.onToggleTheme,
-            ),
-            TextButton(
-              onPressed: widget.onToggleLanguage,
-              child: Text(t('EN', 'عربي'),
-                  style: GoogleFonts.cairo(
-                      color: text, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
         body: RefreshIndicator(
           onRefresh: () async {
             await _fetchProfile();
@@ -1394,6 +1369,44 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
                       trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                       onTap: _showChangePasswordDialog,
                     ),
+                    _settingsTile(
+                      icon: Icons.account_balance_outlined,
+                      label: t('إعدادات حساب Stripe لصرف الأرباح', 'Stripe Express Payout Setup'),
+                      trailing: const Icon(Icons.open_in_new, size: 16),
+                      onTap: () async {
+                        final success = await PaymentService.openPayoutOnboarding();
+                        if (!success && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                t('تعذر فتح رابط إعدادات السحب من Stripe', 'Could not open Stripe Payout setup link'),
+                              ),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    _settingsTile(
+                      icon: Icons.verified_user_outlined,
+                      label: t('توثيق الهوية والشارة الذهبية', 'Identity Verification & Badge'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (trustedHands)
+                            Icon(Icons.stars_rounded, color: accent, size: 18)
+                          else
+                            Text(
+                              t('غير موثق', 'Not Verified'),
+                              style: TextStyle(color: dim, fontSize: 12),
+                            ),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.arrow_forward_ios, size: 14),
+                        ],
+                      ),
+                      onTap: () => _showVerificationBadgeSheet(trustedHands),
+                    ),
+
                     _buildDangerZone(),
                     _settingsTile(
                       icon: Icons.logout,
@@ -1986,45 +1999,6 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
     );
   }
 
-  Widget _buildImagePickerButton() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          t('الصورة (اختياري)', 'Image (Optional)'),
-          style: TextStyle(color: dim, fontSize: 13),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final imageUrl = await _pickAndUploadImage();
-            if (imageUrl != null && mounted) {
-              // We can store this in a temporary variable and add to the data when saving
-              // For now, we'll just show a success message
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(t('تم رفع الصورة ✅', 'Image uploaded ✅')),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            }
-          },
-          icon: Icon(Icons.photo_camera, color: accent),
-          label: Text(
-            t('اختر صورة من المعرض', 'Pick image from gallery'),
-            style: TextStyle(color: accent),
-          ),
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(color: accent),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   // ─── Settings Tile ──────────────────────────────────────────────────────
   Widget _settingsTile({
     required IconData icon,
@@ -2070,8 +2044,153 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
     );
   }
 
+  // ── Verification Badge Sheet ───────────────────────────────────────────
+  void _showVerificationBadgeSheet(bool isVerifiedBadge) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Icon(
+                  isVerifiedBadge ? Icons.verified_user_rounded : Icons.shield_outlined,
+                  color: accent,
+                  size: 26,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    t('توثيق الهوية والشارة الذهبية', 'Identity Verification & Badge'),
+                    style: GoogleFonts.cairo(
+                      color: text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (isVerifiedBadge) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: accent.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.stars_rounded, color: accent, size: 32),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t('حسابك موثق بالشارة الذهبية! 🏆', 'Verified Artisan Badge Active 🏆'),
+                            style: GoogleFonts.cairo(
+                              color: accent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            t('تم التحقق من هويتك بنجاح وتظهر الشارة للمترددين على متجرك.', 'Your identity has been verified. The badge is displayed on your store.'),
+                            style: GoogleFonts.cairo(color: dim, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              Text(
+                t(
+                  'توثيق الهوية يمنحك الشارة الذهبية (Trusted Hands) لزيادة ثقة المشترين في متجرك وحرفيتك.',
+                  'Identity verification awards you the Golden Trusted Badge, boosting customer confidence in your artisan store.',
+                ),
+                style: GoogleFonts.cairo(color: dim, fontSize: 13, height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final result = await Navigator.push<Map<String, dynamic>>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => IDCameraScreen(isArabic: widget.isArabic),
+                      ),
+                    );
+                    if (result != null && mounted) {
+                      await ApiService.put(
+                        '/craftsman/profile/${widget.craftsmanId}',
+                        body: {
+                          'idVerificationDetails': result,
+                        },
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            t('تم إرسال وثائق الهوية بنجاح! سيتم مراجعتها من قبل الإدارة لمنحك الشارة الذهبية.', 'ID documents submitted! Admin will review to award your badge.'),
+                          ),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: Text(
+                    t('بدء توثيق الهوية (Scan ID)', 'Start ID Verification'),
+                    style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Privacy Sheet ──────────────────────────────────────────────────────
   void _showPrivacySheet() {
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -2265,7 +2384,7 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
             onPressed: () async {
               final appState = context.read<AppState>();
               Navigator.pop(ctx); // close dialog
-              await appState.logout(); // <-- Fix: actually log out
+              appState.logout(); // <-- Fix: actually log out
 
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(

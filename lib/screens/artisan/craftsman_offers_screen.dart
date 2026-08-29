@@ -8,6 +8,7 @@ import '../hire_order/hire_response_screen.dart';
 import '../custom_order/artisan_templates_screen.dart';
 import 'add_product_screen.dart';
 import '../../services/products_service.dart';
+import '../../services/payment_service.dart';
 import '../../services/api_service.dart';
 
 class CraftsmanOffersScreen extends StatefulWidget {
@@ -316,11 +317,7 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
         appBar: AppBar(
           backgroundColor: bg,
           elevation: 0,
-          title: Text(
-            t('عروضي', 'My Offers'),
-            style: GoogleFonts.cairo(
-                color: text, fontWeight: FontWeight.bold, fontSize: 20),
-          ),
+          toolbarHeight: 0,
           bottom: TabBar(
             controller: _tabController,
             labelColor: accent,
@@ -806,6 +803,25 @@ class _CraftsmanOffersScreenState extends State<CraftsmanOffersScreen>
                     IconButton(
                       onPressed: () => setState(() => _earningsFuture = _loadEarnings()),
                       icon: Icon(Icons.refresh, color: accent),
+                    ),
+                    const SizedBox(width: 4),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: () async {
+                        final launched = await PaymentService.openPayoutOnboarding();
+                        if (!launched && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(t('تعذر فتح صفحة السحب عبر Stripe', 'Could not open Stripe Payout page'))),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.account_balance_outlined, size: 14),
+                      label: Text(t('سحب', 'Payout'), style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 11)),
                     ),
                   ],
                 ),

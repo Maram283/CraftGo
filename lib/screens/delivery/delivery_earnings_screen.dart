@@ -1,8 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
 import '../../services/delivery_service.dart';
+import '../../services/payment_service.dart';
+import '../../services/api_service.dart';
 
 class DeliveryEarningsScreen extends StatefulWidget {
   const DeliveryEarningsScreen({super.key});
@@ -18,10 +21,10 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
 
   // Real data state variables
   double _balance = 0.0;
+  bool _hasStripeAccount = false;
   List<Map<String, dynamic>> _weeklyEarnings = [];
   List<Map<String, dynamic>> _breakdown = [];
   List<Map<String, dynamic>> _payoutHistory = [];
-  Map<String, dynamic>? _bankAccount;
 
   @override
   void initState() {
@@ -55,6 +58,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
     if (data != null) {
       setState(() {
         _balance = (data['balance'] as num?)?.toDouble() ?? 0.0;
+        _hasStripeAccount = data['hasStripeAccount'] == true;
 
         _weeklyEarnings = List<Map<String, dynamic>>.from(
           data['weeklyEarnings'] ?? [],
@@ -73,15 +77,13 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
           data['payoutHistory'] ?? [],
         );
 
-        _bankAccount = data['bankAccount'] as Map<String, dynamic>?;
-
         _isLoading = false;
       });
     } else {
       setState(() {
         _isLoading = false;
         _errorMessage = context.read<AppState>().isArabic
-            ? '┘╪┤┘ ┘┘è ╪ز╪ص┘à┘è┘ ╪ذ┘è╪د┘╪د╪ز ╪د┘╪ث╪▒╪ذ╪د╪ص'
+            ? 'فشل في تحميل بيانات الأرباح'
             : 'Failed to load earnings data.';
       });
     }
@@ -98,7 +100,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
     return const Color(0xFFD4A017);
   }
 
-  // ظ¤ظ¤ Theme helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Theme helpers ─────────────────────────────────────────────────
   Color get bg => context.watch<AppState>().isDarkMode
       ? const Color(0xFF0D1420)
       : const Color(0xFFF5F6F8);
@@ -131,7 +133,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
           backgroundColor: bg,
           elevation: 0,
           title: Text(
-            t('╪د┘╪ث╪▒╪ذ╪د╪ص', 'Earnings'),
+            t('الأرباح', 'Earnings'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -165,8 +167,6 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                           _buildEarningsBreakdown(isArabic, isDarkMode),
                           const SizedBox(height: 24),
                           _buildPayoutHistory(isArabic, isDarkMode),
-                          const SizedBox(height: 24),
-                          _buildBankAccount(isArabic, isDarkMode),
                           const SizedBox(height: 40),
                         ],
                       ),
@@ -188,7 +188,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
           ElevatedButton(
             onPressed: _fetchEarningsData,
             style: ElevatedButton.styleFrom(backgroundColor: accent),
-            child: Text(t('╪ح╪╣╪د╪»╪ر ╪د┘┘à╪ص╪د┘ê┘╪ر', 'Retry'),
+            child: Text(t('إعادة المحاولة', 'Retry'),
                 style: TextStyle(color: Colors.black)),
           ),
         ],
@@ -219,7 +219,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                t('╪د┘┘à╪ص┘╪╕╪ر', 'Wallet'),
+                t('المحفظة', 'Wallet'),
                 style: GoogleFonts.cairo(color: dim, fontSize: 14),
               ),
               Icon(Icons.account_balance_wallet_rounded,
@@ -228,7 +228,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'ظéز ${_balance.toStringAsFixed(2)}',
+            '₪ ${_balance.toStringAsFixed(2)}',
             style: GoogleFonts.cairo(
               color: accent,
               fontSize: 34,
@@ -236,26 +236,63 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
             ),
           ),
           Text(
-            t('╪د┘╪▒╪╡┘è╪» ╪د┘┘à╪ز╪د╪ص ┘┘╪│╪ص╪ذ', 'Available Balance'),
+            t('الرصيد المتاح للسحب', 'Available Balance'),
             style: GoogleFonts.cairo(color: dim, fontSize: 13),
           ),
           const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: () => _showPayoutDialog(context, isArabic, isDarkMode),
-            icon: const Icon(Icons.arrow_circle_down_rounded, size: 18),
-            label: Text(
-              t('╪│╪ص╪ذ ╪د┘╪▒╪╡┘è╪»', 'Request Payout'),
-              style:
-                  GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 15),
+          if (!_hasStripeAccount)
+            ElevatedButton.icon(
+              onPressed: () async {
+                final launched = await PaymentService.openPayoutOnboarding();
+                if (!launched && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('تعذر فتح صفحة ربط حساب Stripe',
+                          'Could not open Stripe account linking')),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('تم فتح صفحة ربط حساب Stripe',
+                          'Stripe account linking page opened')),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.link_rounded, size: 18),
+              label: Text(
+                t('ربط حساب Stripe', 'Link Stripe Account'),
+                style: GoogleFonts.cairo(
+                    fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blueAccent,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 48),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+            )
+          else
+            ElevatedButton.icon(
+              onPressed: () => _showPayoutDialog(context, isArabic, isDarkMode),
+              icon: const Icon(Icons.arrow_circle_down_rounded, size: 18),
+              label: Text(
+                t('سحب الرصيد', 'Request Payout'),
+                style: GoogleFonts.cairo(
+                    fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(double.infinity, 48),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.black,
-              minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
-          ),
         ],
       ),
     );
@@ -264,7 +301,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
   Widget _buildPeriodToggle(bool isArabic) {
     final periods = ['Today', 'Week', 'Month'];
     final labels = isArabic
-        ? ['╪د┘┘è┘ê┘à', '┘ç╪░╪د ╪د┘╪ث╪│╪ذ┘ê╪╣', '┘ç╪░╪د ╪د┘╪┤┘ç╪▒']
+        ? ['اليوم', 'هذا الأسبوع', 'هذا الشهر']
         : ['Today', 'This Week', 'This Month'];
 
     return Container(
@@ -322,7 +359,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('╪د┘╪ث╪▒╪ذ╪د╪ص ╪د┘┘è┘ê┘à┘è╪ر', 'Daily Earnings'),
+            t('الأرباح اليومية', 'Daily Earnings'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -335,7 +372,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Text(
-                        t('┘╪د ╪ز┘ê╪ش╪» ╪ذ┘è╪د┘╪د╪ز ┘à╪ز╪د╪ص╪ر', 'No chart data available'),
+                        t('لا توجد بيانات متاحة', 'No chart data available'),
                         style: GoogleFonts.cairo(color: dim)),
                   ),
                 )
@@ -352,7 +389,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                     return Column(
                       children: [
                         Text(
-                          'ظéز${amount.toStringAsFixed(0)}',
+                          '₪${amount.toStringAsFixed(0)}',
                           style: GoogleFonts.cairo(color: dim, fontSize: 10),
                         ),
                         const SizedBox(height: 4),
@@ -409,7 +446,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('╪ز┘╪د╪╡┘è┘ ╪د┘╪ث╪▒╪ذ╪د╪ص', 'Earnings Breakdown'),
+            t('تفاصيل الأرباح', 'Earnings Breakdown'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -447,8 +484,8 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                   ),
                   Text(
                     amount >= 0
-                        ? '+ظéز${amount.toStringAsFixed(2)}'
-                        : '-ظéز${amount.abs().toStringAsFixed(2)}',
+                        ? '+₪${amount.toStringAsFixed(2)}'
+                        : '-₪${amount.abs().toStringAsFixed(2)}',
                     style: GoogleFonts.cairo(
                       color: amount >= 0 ? Colors.green : Colors.red,
                       fontWeight: FontWeight.bold,
@@ -464,7 +501,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                t('╪╡╪د┘┘è ╪د┘╪ث╪▒╪ذ╪د╪ص', 'Net Earnings'),
+                t('صافي الأرباح', 'Net Earnings'),
                 style: GoogleFonts.cairo(
                   color: text,
                   fontWeight: FontWeight.bold,
@@ -472,7 +509,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                 ),
               ),
               Text(
-                'ظéز${netTotal.toStringAsFixed(2)}',
+                '₪${netTotal.toStringAsFixed(2)}',
                 style: GoogleFonts.cairo(
                   color: accent,
                   fontWeight: FontWeight.bold,
@@ -498,7 +535,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('╪│╪ش┘ ╪د┘╪│╪ص┘ê╪ذ╪د╪ز', 'Payout History'),
+            t('سجل السحوبات', 'Payout History'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -510,7 +547,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                t('┘╪د ┘è┘ê╪ش╪» ╪│╪ش┘ ╪│╪ص┘ê╪ذ╪د╪ز ╪│╪د╪ذ┘é', 'No payout history found'),
+                t('لا يوجد سجل سحوبات سابق', 'No payout history found'),
                 style: GoogleFonts.cairo(color: dim, fontSize: 12),
               ),
             )
@@ -519,8 +556,8 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
               final statusRaw = item['status']?.toString() ?? 'Pending';
               final status = isArabic
                   ? statusRaw == 'Completed'
-                      ? '┘à┘â╪ز┘à┘'
-                      : '┘é┘è╪» ╪د┘┘à╪╣╪د┘╪ش╪ر'
+                      ? 'مكتمل'
+                      : 'قيد المعالجة'
                   : statusRaw;
               final statusColor =
                   statusRaw == 'Completed' ? Colors.green : Colors.amber;
@@ -557,7 +594,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                       ],
                     ),
                     Text(
-                      'ظéز${item['amount']}',
+                      '₪${item['amount']}',
                       style: GoogleFonts.cairo(
                         color: text,
                         fontWeight: FontWeight.bold,
@@ -573,67 +610,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
     );
   }
 
-  Widget _buildBankAccount(bool isArabic, bool isDarkMode) {
-    final bankName = _bankAccount?['bankName'] ??
-        t('╪د┘╪ذ┘┘â ╪د┘╪╣╪▒╪ذ┘è - ╪ص╪│╪د╪ذ ╪ز┘ê┘┘è╪▒', 'Arab Bank - Savings Account');
-    final accountNumber =
-        _bankAccount?['accountNumber'] ?? '**** **** **** 1234';
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.blueAccent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.account_balance_rounded,
-                color: Colors.blueAccent, size: 26),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  bankName,
-                  style: GoogleFonts.cairo(
-                    color: text,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                Text(
-                  accountNumber,
-                  style: GoogleFonts.cairo(color: dim, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: IconButton(
-              icon: Icon(Icons.edit_rounded, color: accent, size: 18),
-              onPressed: () =>
-                  _showEditBankDialog(context, isArabic, isDarkMode),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ظ¤ظ¤ظ¤ Dialogs ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ─── Dialogs ──────────────────────────────────────────────────────────
 
   void _showPayoutDialog(BuildContext context, bool isArabic, bool isDarkMode) {
     final amountCtrl = TextEditingController();
@@ -644,7 +621,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
         backgroundColor: surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          t('╪│╪ص╪ذ ╪د┘╪▒╪╡┘è╪»', 'Request Payout'),
+          t('سحب الرصيد', 'Request Payout'),
           style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold),
         ),
         content: Column(
@@ -652,7 +629,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              t('╪ث╪»╪«┘ ╪د┘┘à╪ذ┘╪║ ╪د┘╪░┘è ╪ز╪▒┘è╪» ╪│╪ص╪ذ┘ç',
+              t('أدخل المبلغ الذي تريد سحبه',
                   'Enter the amount you want to withdraw'),
               style: GoogleFonts.cairo(color: dim, fontSize: 13),
             ),
@@ -681,150 +658,113 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              t('╪د┘╪▒╪╡┘è╪» ╪د┘┘à╪ز╪د╪ص: ظéز${_balance.toStringAsFixed(2)}',
-                  'Available: ظéز${_balance.toStringAsFixed(2)}'),
+              t('الرصيد المتاح: ₪${_balance.toStringAsFixed(2)}',
+                  'Available: ₪${_balance.toStringAsFixed(2)}'),
               style: GoogleFonts.cairo(color: dim, fontSize: 12),
             ),
           ],
         ),
         actions: [
+          // Cancel button
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(t('╪ح┘╪║╪د╪ة', 'Cancel'), style: TextStyle(color: dim)),
+            child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final amountStr = amountCtrl.text.trim();
-              final amount = double.tryParse(amountStr);
-              if (amount == null || amount <= 0 || amount > _balance) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      t('╪د┘╪▒╪ش╪د╪ة ╪ح╪»╪«╪د┘ ┘à╪ذ┘╪║ ╪╡╪ص┘è╪ص',
-                          'Please enter a valid amount'),
+          // Stripe Onboarding button (if not onboarded)
+          if (!_hasStripeAccount)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: accent,
+                side: BorderSide(color: accent),
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final launched = await PaymentService.openPayoutOnboarding();
+                if (!launched && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('تعذر فتح صفحة ربط حساب Stripe',
+                          'Could not open Stripe account linking')),
+                      backgroundColor: Colors.red,
                     ),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-                return;
-              }
-
-              Navigator.pop(ctx);
-
-              // Refreshes data after submission
-              _fetchEarningsData();
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    t('╪ز┘à ╪ح╪▒╪│╪د┘ ╪╖┘╪ذ ╪د┘╪│╪ص╪ذ ╪ذ┘╪ش╪د╪ص',
-                        'Payout request sent successfully'),
-                  ),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.black,
+                  );
+                }
+              },
+              icon: const Icon(Icons.link_rounded, size: 18),
+              label: Text(t('ربط حساب Stripe', 'Link Stripe Account')),
             ),
-            child: Text(
-              t('╪ز╪ث┘â┘è╪»', 'Confirm'),
-              style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          // Confirm Payout button (only if onboarded)
+          if (_hasStripeAccount)
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () async {
+                final amountStr = amountCtrl.text.trim();
+                final amount = double.tryParse(amountStr);
+                if (amount == null || amount <= 0 || amount > _balance) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('الرجاء إدخال مبلغ صحيح',
+                          'Please enter a valid amount')),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                  return;
+                }
 
-  void _showEditBankDialog(
-      BuildContext context, bool isArabic, bool isDarkMode) {
-    final bankNameCtrl = TextEditingController(
-      text: _bankAccount?['bankName'] ?? '',
-    );
-    final accountCtrl = TextEditingController(
-      text: _bankAccount?['accountNumber'] ?? '',
-    );
+                // Close dialog
+                Navigator.pop(ctx);
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          t('╪ز╪╣╪»┘è┘ ╪د┘╪ص╪│╪د╪ذ ╪د┘╪ذ┘┘â┘è', 'Edit Bank Account'),
-          style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: bankNameCtrl,
-              style: TextStyle(color: text),
-              decoration: InputDecoration(
-                labelText: t('╪د╪│┘à ╪د┘╪ذ┘┘â', 'Bank Name'),
-                labelStyle: TextStyle(color: dim),
-                filled: true,
-                fillColor: isDarkMode
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.02),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
+                // Call payout API
+                try {
+                  final response =
+                      await ApiService.post('/delivery/payout/request', body: {
+                    'driverId': context.read<AppState>().userId,
+                    'amount': amount,
+                  });
+                  if (response.statusCode == 200) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(t('تم السحب بنجاح', 'Payout successful')),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    _fetchEarningsData(); // refresh balance
+                  } else {
+                    final error = jsonDecode(response.body);
+                    if (error['onboardRequired']) {
+                      // Open Stripe onboarding
+                      final launched =
+                          await PaymentService.openPayoutOnboarding();
+                      if (!launched) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(t('تعذر فتح صفحة الإعداد',
+                                'Could not open onboarding')),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    } else {
+                      throw Exception(error['error'] ?? 'Payout failed');
+                    }
+                  }
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('فشل السحب: $e', 'Payout failed: $e')),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+              child: Text(
+                t('تأكيد', 'Confirm'),
+                style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: accountCtrl,
-              style: TextStyle(color: text),
-              decoration: InputDecoration(
-                labelText: t('╪▒┘é┘à ╪د┘╪ص╪│╪د╪ذ', 'Account Number'),
-                labelStyle: TextStyle(color: dim),
-                filled: true,
-                fillColor: isDarkMode
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.02),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t('╪ح┘╪║╪د╪ة', 'Cancel'), style: TextStyle(color: dim)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              setState(() {
-                _bankAccount = {
-                  'bankName': bankNameCtrl.text,
-                  'accountNumber': accountCtrl.text,
-                };
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content:
-                      Text(t('╪ز┘à ╪ز╪ص╪»┘è╪س ╪د┘╪ص╪│╪د╪ذ ╪د┘╪ذ┘┘â┘è', 'Bank account updated')),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.black,
-            ),
-            child: Text(
-              t('╪ص┘╪╕', 'Save'),
-              style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
-            ),
-          ),
         ],
       ),
     );

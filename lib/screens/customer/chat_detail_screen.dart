@@ -552,6 +552,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         appBar: AppBar(
           backgroundColor: backgroundColor,
           elevation: 0,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back,
+              color: primaryTextColor,
+            ),
+            onPressed: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context, rootNavigator: true).pop();
+              }
+            },
+          ),
           titleSpacing: 0,
           title: InkWell(
             onTap: widget.otherUserId.trim().isNotEmpty

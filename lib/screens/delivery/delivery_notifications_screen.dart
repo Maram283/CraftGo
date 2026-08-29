@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
@@ -26,20 +26,15 @@ class _DeliveryNotificationsScreenState
     _fetchNotifications();
   }
 
-  /// Helper to retrieve driver ID safely from AppState
   String _getDriverId() {
     final appState = context.read<AppState>();
-    // Replace `currentUser?.id` with `userId` or `currentUser?['id']` if your AppState stores it differently
-    return appState.userId ?? appState.userId ?? '';
+    return appState.userId ?? '';
   }
 
-  // ظ¤ظ¤ Fetch Notifications ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   Future<void> _fetchNotifications() async {
     final driverId = _getDriverId();
     if (driverId.isEmpty) {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
       return;
     }
 
@@ -69,7 +64,7 @@ class _DeliveryNotificationsScreenState
     }
   }
 
-  // ظ¤ظ¤ Theme helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Theme helpers ─────────────────────────────────────────────────
   Color get bg => context.watch<AppState>().isDarkMode
       ? const Color(0xFF0D1420)
       : const Color(0xFFF5F6F8);
@@ -96,7 +91,6 @@ class _DeliveryNotificationsScreenState
   int get _unreadCount =>
       _notifications.where((n) => n['read'] == false).length;
 
-  // ظ¤ظ¤ Actions ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
   Future<void> _markAllAsRead() async {
     final driverId = _getDriverId();
     setState(() {
@@ -112,7 +106,7 @@ class _DeliveryNotificationsScreenState
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(t('╪ز┘à ╪ز╪ص╪»┘è╪» ╪د┘┘â┘ ┘â┘à┘é╪▒┘ê╪ة', 'All marked as read')),
+        content: Text(t('تم تحديد الكل كمقروء', 'All marked as read')),
         backgroundColor: Colors.green,
       ),
     );
@@ -140,54 +134,56 @@ class _DeliveryNotificationsScreenState
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
-        appBar: AppBar(
-          backgroundColor: bg,
-          elevation: 0,
-          title: Text(
-            t('╪د┘╪ح╪┤╪╣╪د╪▒╪د╪ز', 'Notifications'),
-            style: GoogleFonts.cairo(
-              color: text,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
-          ),
-          actions: [
-            if (_unreadCount > 0)
-              TextButton(
-                onPressed: _markAllAsRead,
-                child: Text(
-                  t('╪ز╪ص╪»┘è╪» ╪د┘┘â┘ ┘â┘à┘é╪▒┘ê╪ة', 'Mark all as read'),
-                  style: GoogleFonts.cairo(
-                    color: accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-          ],
-        ),
         body: Column(
           children: [
-            // ظ¤ظ¤ Filter Chips ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            // ── Custom Header ──────────────────────────────────────────
+            Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _filterChip('All', t('╪د┘┘â┘', 'All')),
-                  const SizedBox(width: 8),
-                  _filterChip('order', t('╪د┘╪╖┘╪ذ╪د╪ز', 'Orders')),
-                  const SizedBox(width: 8),
-                  _filterChip('system', t('╪د┘┘╪╕╪د┘à', 'System')),
-                  const SizedBox(width: 8),
-                  _filterChip('payout', t('╪د┘╪│╪ص╪ذ', 'Payout')),
-                  const SizedBox(width: 8),
-                  _filterChip('promotion', t('╪د┘╪╣╪▒┘ê╪╢', 'Promotions')),
+                  Text(
+                    t('الإشعارات', 'Notifications'),
+                    style: GoogleFonts.cairo(
+                      color: text,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  if (_unreadCount > 0)
+                    TextButton(
+                      onPressed: _markAllAsRead,
+                      child: Text(
+                        t('تحديد الكل كمقروء', 'Mark all as read'),
+                        style: GoogleFonts.cairo(
+                          color: accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
-
-            // ظ¤ظ¤ Notification List ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Filter Chips ─────────────────────────────────────────
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  _filterChip('All', t('الكل', 'All')),
+                  const SizedBox(width: 8),
+                  _filterChip('order', t('الطلبات', 'Orders')),
+                  const SizedBox(width: 8),
+                  _filterChip('system', t('النظام', 'System')),
+                  const SizedBox(width: 8),
+                  _filterChip('payout', t('السحب', 'Payout')),
+                  const SizedBox(width: 8),
+                  _filterChip('promotion', t('العروض', 'Promotions')),
+                ],
+              ),
+            ),
+            // ── Notification List ──────────────────────────────────
             Expanded(
               child: _isLoading
                   ? Center(child: CircularProgressIndicator(color: accent))
@@ -276,7 +272,7 @@ class _DeliveryNotificationsScreenState
               ),
               const SizedBox(height: 16),
               Text(
-                t('┘╪د ╪ز┘ê╪ش╪» ╪ح╪┤╪╣╪د╪▒╪د╪ز', 'No notifications'),
+                t('لا توجد إشعارات', 'No notifications'),
                 style: GoogleFonts.cairo(
                   color: text,
                   fontSize: 18,
@@ -285,7 +281,7 @@ class _DeliveryNotificationsScreenState
               ),
               const SizedBox(height: 8),
               Text(
-                t('╪│╪ز╪╕┘ç╪▒ ╪د┘╪ح╪┤╪╣╪د╪▒╪د╪ز ┘ç┘╪د', 'Notifications will appear here'),
+                t('ستظهر الإشعارات هنا', 'Notifications will appear here'),
                 style: GoogleFonts.cairo(color: dim, fontSize: 14),
               ),
             ],
@@ -303,7 +299,7 @@ class _DeliveryNotificationsScreenState
           Icon(Icons.error_outline, size: 48, color: Colors.red.shade400),
           const SizedBox(height: 12),
           Text(
-            t('┘╪┤┘ ┘┘è ╪ز╪ص┘à┘è┘ ╪د┘╪ح╪┤╪╣╪د╪▒╪د╪ز', 'Failed to load notifications'),
+            t('فشل في تحميل الإشعارات', 'Failed to load notifications'),
             style: GoogleFonts.cairo(color: text, fontSize: 16),
           ),
           const SizedBox(height: 12),
@@ -311,7 +307,7 @@ class _DeliveryNotificationsScreenState
             onPressed: _fetchNotifications,
             style: ElevatedButton.styleFrom(backgroundColor: accent),
             child: Text(
-              t('╪ح╪╣╪د╪»╪ر ╪د┘┘à╪ص╪د┘ê┘╪ر', 'Retry'),
+              t('إعادة المحاولة', 'Retry'),
               style: GoogleFonts.cairo(color: Colors.black),
             ),
           ),
@@ -321,7 +317,7 @@ class _DeliveryNotificationsScreenState
   }
 }
 
-// ظ¤ظ¤ظ¤ Notification Card ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+// ─── Notification Card ─────────────────────────────────────────────────
 
 class _NotificationCard extends StatelessWidget {
   final Map<String, dynamic> notification;
@@ -376,18 +372,45 @@ class _NotificationCard extends StatelessWidget {
     return accent;
   }
 
+  String _getTitle(Map<String, dynamic> notification) {
+    if (isArabic) {
+      return notification['titleAr'] ??
+          notification['title'] ??
+          notification['titleEn'] ??
+          '';
+    }
+    return notification['titleEn'] ??
+        notification['title'] ??
+        notification['titleAr'] ??
+        '';
+  }
+
+  String _getBody(Map<String, dynamic> notification) {
+    if (isArabic) {
+      return notification['bodyAr'] ??
+          notification['body'] ??
+          notification['bodyEn'] ??
+          '';
+    }
+    return notification['bodyEn'] ??
+        notification['body'] ??
+        notification['bodyAr'] ??
+        '';
+  }
+
+  String _getTimestamp(Map<String, dynamic> notification) {
+    // Use the existing timestamp field or fallback to createdAt
+    return notification['timestamp'] ?? notification['createdAt'] ?? '';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final title =
-        (isArabic ? notification['title'] : notification['titleEn']) ??
-            notification['title'] ??
-            '';
-    final body = (isArabic ? notification['body'] : notification['bodyEn']) ??
-        notification['body'] ??
-        '';
+    final title = _getTitle(notification);
+    final body = _getBody(notification);
     final color = _parseColor(notification['color']);
     final isRead = notification['read'] == true;
     final icon = _getIcon(notification['icon']);
+    final timestamp = _getTimestamp(notification);
 
     return GestureDetector(
       onTap: onTap,
@@ -453,13 +476,14 @@ class _NotificationCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    notification['timestamp'] ?? '',
-                    style: GoogleFonts.cairo(
-                      color: dim.withValues(alpha: 0.6),
-                      fontSize: 11,
+                  if (timestamp.isNotEmpty)
+                    Text(
+                      timestamp,
+                      style: GoogleFonts.cairo(
+                        color: dim.withValues(alpha: 0.6),
+                        fontSize: 11,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

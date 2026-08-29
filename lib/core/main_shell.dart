@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../screens/customer/client_dashboard.dart';
@@ -12,7 +13,6 @@ import '../screens/customer/cart_screen.dart';
 import '../screens/customer/notifications_screen.dart';
 import '../screens/customer/favorites_screen.dart';
 import '../services/session_service.dart';
-import '../widgets/role_selection_screen.dart';
 
 class MainShell extends StatefulWidget {
   final bool isGuest;
@@ -39,27 +39,19 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _verifySessionBeforeShowingShell() async {
-    // Guest browsing is allowed without a saved login session.
     if (widget.isGuest) {
-      if (mounted) {
-        setState(() => _checkingSession = false);
-      }
+      if (mounted) setState(() => _checkingSession = false);
       return;
     }
 
     final isLoggedIn = await SessionService.hasValidSession();
-
     if (!mounted) return;
 
     if (!isLoggedIn) {
-      // Clear stale in-memory authentication state as well.
       context.read<AppState>().logout();
-
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const RoleSelectionScreen(),
-        ),
-            (route) => false,
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        '/onboarding',
+        (route) => false,
       );
       return;
     }
@@ -67,14 +59,12 @@ class _MainShellState extends State<MainShell> {
     setState(() => _checkingSession = false);
   }
 
-  // ── Read from AppState ──────────────────────────────────────────────
   bool get _isArabic => context.watch<AppState>().isArabic;
   bool get _isDarkMode => context.watch<AppState>().isDarkMode;
 
   void _toggleLanguage() => context.read<AppState>().toggleLanguage();
   void _toggleTheme() => context.read<AppState>().toggleTheme();
 
-  // ── Palette ─────────────────────────────────────────────────────────
   static const Color _gold = Color(0xFFFFD700);
   static const Color _navy = Color(0xFF0D1B33);
 
@@ -86,48 +76,46 @@ class _MainShellState extends State<MainShell> {
   Color get _accent => _isDarkMode ? _gold : _navy;
   Color get _unselected => _isDarkMode ? Colors.white38 : Colors.black38;
 
-  // ── Tab titles ──────────────────────────────────────────────────────
   List<String> get _titles => _isArabic
       ? ['الرئيسية', 'البحث الذكي', 'طلباتي', 'الرسائل', 'حسابي']
       : ['Home', 'AI Search', 'My Orders', 'Chats', 'Profile'];
 
-  // ── Pages ──────────────────────────────────────────────────────────
   List<Widget> get _pages => [
-    ClientDashboard(
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-      onToggleLanguage: _toggleLanguage,
-      onToggleTheme: _toggleTheme,
-      isGuest: widget.isGuest,
-    ),
-    widget.isGuest
-        ? _buildLoginRequiredView(Icons.auto_awesome, _titles[1])
-        : AIOrderScreen(
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-    ),
-    widget.isGuest
-        ? _buildLoginRequiredView(Icons.receipt_long, _titles[2])
-        : MyOrdersScreen(
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-    ),
-    widget.isGuest
-        ? _buildLoginRequiredView(Icons.chat_bubble_outline, _titles[3])
-        : ChatInboxScreen(
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-    ),
-    widget.isGuest
-        ? _buildLoginRequiredView(Icons.person_outline, _titles[4])
-        : CustomerProfileScreen(
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-      onToggleLanguage: _toggleLanguage,
-      onToggleTheme: _toggleTheme,
-      userName: widget.userName ?? 'User',
-    ),
-  ];
+        ClientDashboard(
+          isArabic: _isArabic,
+          isDarkMode: _isDarkMode,
+          onToggleLanguage: _toggleLanguage,
+          onToggleTheme: _toggleTheme,
+          isGuest: widget.isGuest,
+        ),
+        widget.isGuest
+            ? _buildLoginRequiredView(Icons.auto_awesome, _titles[1])
+            : AIOrderScreen(
+                isArabic: _isArabic,
+                isDarkMode: _isDarkMode,
+              ),
+        widget.isGuest
+            ? _buildLoginRequiredView(Icons.receipt_long, _titles[2])
+            : MyOrdersScreen(
+                isArabic: _isArabic,
+                isDarkMode: _isDarkMode,
+              ),
+        widget.isGuest
+            ? _buildLoginRequiredView(Icons.chat_bubble_outline, _titles[3])
+            : ChatInboxScreen(
+                isArabic: _isArabic,
+                isDarkMode: _isDarkMode,
+              ),
+        widget.isGuest
+            ? _buildLoginRequiredView(Icons.person_outline, _titles[4])
+            : CustomerProfileScreen(
+                isArabic: _isArabic,
+                isDarkMode: _isDarkMode,
+                onToggleLanguage: _toggleLanguage,
+                onToggleTheme: _toggleTheme,
+                userName: widget.userName ?? 'User',
+              ),
+      ];
 
   Widget _buildLoginRequiredView(IconData icon, String title) {
     return Scaffold(
@@ -265,54 +253,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: Text(
-          _isArabic ? 'تسجيل الخروج' : 'Logout',
-          style: TextStyle(color: _primaryText),
-        ),
-        content: Text(
-          _isArabic
-              ? 'هل أنت متأكد من رغبتك في تسجيل الخروج؟'
-              : 'Are you sure you want to logout?',
-          style: TextStyle(color: _primaryText),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              _isArabic ? 'إلغاء' : 'Cancel',
-              style: TextStyle(color: _primaryText),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-
-              await SessionService.clearSession();
-
-              if (!mounted) return;
-
-              await context.read<AppState>().logout();
-
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                '/onboarding',
-                    (route) => false,
-              );
-            },
-            child: Text(
-              _isArabic ? 'تسجيل الخروج' : 'Logout',
-              style: const TextStyle(color: Colors.redAccent),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_checkingSession) {
@@ -337,22 +277,47 @@ class _MainShellState extends State<MainShell> {
             elevation: 0,
             scrolledUnderElevation: 0,
             automaticallyImplyLeading: false,
-            titleSpacing: 20,
+            titleSpacing: 0,
+            leadingWidth: 96,
             title: Text(
-              _titles[_currentIndex],
-              style: TextStyle(
-                color: _primaryText,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+              'CraftGo',
+              style: GoogleFonts.playfairDisplay(
+                color: _accent,
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
+              ),
+            ),
+            centerTitle: true,
+            leading: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _topBarButton(
+                    icon: Icons.language,
+                    label: _isArabic ? 'EN' : 'عربي',
+                    onTap: _toggleLanguage,
+                    color: _primaryText,
+                    bg: _surface,
+                    border: _border,
+                  ),
+                  const SizedBox(width: 4),
+                  _topBarButton(
+                    icon: _isDarkMode
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    label: '',
+                    onTap: _toggleTheme,
+                    color: _primaryText,
+                    bg: _surface,
+                    border: _border,
+                  ),
+                ],
               ),
             ),
             actions: [
-              // Favorites
-              _IconBtn(
+              _iconButton(
                 icon: Icons.favorite_border_rounded,
-                color: _primaryText,
-                surface: _surface,
-                border: _border,
                 onTap: () {
                   if (widget.isGuest) {
                     _showGuestPromptDialog();
@@ -368,15 +333,13 @@ class _MainShellState extends State<MainShell> {
                     );
                   }
                 },
-              ),
-              const SizedBox(width: 8),
-
-              // Cart
-              _IconBtn(
-                icon: Icons.shopping_cart_outlined,
                 color: _primaryText,
-                surface: _surface,
+                bg: _surface,
                 border: _border,
+              ),
+              const SizedBox(width: 4),
+              _iconButton(
+                icon: Icons.shopping_cart_outlined,
                 onTap: () {
                   if (widget.isGuest) {
                     _showGuestPromptDialog();
@@ -392,65 +355,42 @@ class _MainShellState extends State<MainShell> {
                     );
                   }
                 },
-              ),
-              const SizedBox(width: 8),
-
-              // Notifications
-              _IconBtn(
-                icon: Icons.notifications_none_rounded,
                 color: _primaryText,
-                surface: _surface,
+                bg: _surface,
                 border: _border,
-                badge: true,
-                onTap: () {
-                  if (widget.isGuest) {
-                    _showGuestPromptDialog();
-                  } else {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => NotificationsScreen(
-                          isArabic: _isArabic,
-                          isDarkMode: _isDarkMode,
-                        ),
-                      ),
-                    );
-                  }
-                },
               ),
-              const SizedBox(width: 8),
-
-              // Language toggle
-              _TextBtn(
-                label: _isArabic ? 'EN' : 'عربي',
-                icon: Icons.language_rounded,
-                color: _primaryText,
-                surface: _surface,
-                border: _border,
-                onTap: _toggleLanguage,
+              const SizedBox(width: 4),
+              Stack(
+                children: [
+                  _iconButton(
+                    icon: Icons.notifications_none_rounded,
+                    onTap: () {
+                      if (widget.isGuest) {
+                        _showGuestPromptDialog();
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => NotificationsScreen(
+                              isArabic: _isArabic,
+                              isDarkMode: _isDarkMode,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    color: _primaryText,
+                    bg: _surface,
+                    border: _border,
+                    showBadge: true,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-
-              // Theme toggle
-              _IconBtn(
-                icon: _isDarkMode
-                    ? Icons.light_mode_outlined
-                    : Icons.dark_mode_outlined,
-                color: _primaryText,
-                surface: _surface,
-                border: _border,
-                onTap: _toggleTheme,
-              ),
-              const SizedBox(width: 8),
-
-              // Guest Exit
+              const SizedBox(width: 4),
               if (widget.isGuest)
-                _TextBtn(
-                  label: _isArabic ? 'خروج' : 'Exit',
+                _topBarButton(
                   icon: Icons.exit_to_app_rounded,
-                  color: Colors.redAccent,
-                  surface: _surface,
-                  border: _border,
+                  label: _isArabic ? 'خروج' : 'Exit',
                   onTap: () {
                     Navigator.pushReplacement(
                       context,
@@ -459,15 +399,21 @@ class _MainShellState extends State<MainShell> {
                       ),
                     );
                   },
+                  color: Colors.redAccent,
+                  bg: _surface,
+                  border: _border,
                 ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 8),
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
               child: Divider(height: 1, color: _border),
             ),
           ),
-          body: IndexedStack(index: _currentIndex, children: _pages),
+          body: IndexedStack(
+            index: _currentIndex,
+            children: _pages,
+          ),
           bottomNavigationBar: Container(
             decoration: BoxDecoration(
               color: _surface,
@@ -532,12 +478,84 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
-}
 
-// ─── All helper classes (_NavItem, _NavItemCenter, _IconBtn, _TextBtn, etc.) remain unchanged ───
-// ─────────────────────────────────────────────────────────────────────────────
-// Bottom nav items
-// ─────────────────────────────────────────────────────────────────────────────
+  Widget _topBarButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    required Color color,
+    required Color bg,
+    required Color border,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _iconButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color color,
+    required Color bg,
+    required Color border,
+    bool showBadge = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: bg,
+          shape: BoxShape.circle,
+          border: Border.all(color: border),
+        ),
+        child: Stack(
+          children: [
+            Icon(icon, size: 18, color: color),
+            if (showBadge)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFF4444),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _NavItem extends StatelessWidget {
   final IconData icon;
@@ -628,424 +646,6 @@ class _NavItemCenter extends StatelessWidget {
                 color: sel ? accent : accent.withValues(alpha: 0.6),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// AppBar sub-widgets
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _IconBtn extends StatelessWidget {
-  final IconData icon;
-  final Color color, surface, border;
-  final bool badge;
-  final VoidCallback onTap;
-
-  const _IconBtn({
-    required this.icon,
-    required this.color,
-    required this.surface,
-    required this.border,
-    this.badge = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: border),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(icon, size: 20, color: color),
-            if (badge)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFF4444),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TextBtn extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color, surface, border;
-  final VoidCallback onTap;
-
-  const _TextBtn({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.surface,
-    required this.border,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Placeholder — delete once you wire in the real screen
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _Placeholder extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isDarkMode;
-  final Color accent, primaryText, secondaryText;
-
-  const _Placeholder({
-    required this.label,
-    required this.icon,
-    required this.isDarkMode,
-    required this.accent,
-    required this.primaryText,
-    required this.secondaryText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: accent.withValues(alpha: 0.35)),
-          const SizedBox(height: 16),
-          Text(
-            label,
-            style: TextStyle(
-              color: primaryText,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Coming soon',
-            style: TextStyle(color: secondaryText, fontSize: 14),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Profile Placeholder with Logout Button
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _ProfilePlaceholder extends StatelessWidget {
-  final String label;
-  final bool isArabic;
-  final bool isDarkMode;
-  final Color accent, primaryText, secondaryText, surface, border;
-  final String userName;
-  final VoidCallback onToggleLanguage;
-  final VoidCallback onToggleTheme;
-  final VoidCallback onLogout;
-
-  const _ProfilePlaceholder({
-    required this.label,
-    required this.isArabic,
-    required this.isDarkMode,
-    required this.accent,
-    required this.primaryText,
-    required this.secondaryText,
-    required this.surface,
-    required this.border,
-    required this.userName,
-    required this.onToggleLanguage,
-    required this.onToggleTheme,
-    required this.onLogout,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Profile Avatar
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.2),
-                      blurRadius: 15,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-                child: const CircleAvatar(
-                  backgroundColor: Color(0xFF1C2431),
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 40,
-                    color: Color(0xFFD4A017),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                userName,
-                style: TextStyle(
-                  color: primaryText,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isArabic ? 'زبون' : 'Customer',
-                style: TextStyle(color: secondaryText, fontSize: 14),
-              ),
-              const SizedBox(height: 30),
-
-              // Menu Items
-              _ProfileMenuItem(
-                icon: Icons.person_outline_rounded,
-                label: isArabic ? 'تعديل الملف الشخصي' : 'Edit Profile',
-                isDarkMode: isDarkMode,
-                primaryText: primaryText,
-                secondaryText: secondaryText,
-                surface: surface,
-                border: border,
-                onTap: () {},
-              ),
-              _ProfileMenuItem(
-                icon: Icons.shopping_bag_outlined,
-                label: isArabic ? 'طلباتي' : 'My Orders',
-                isDarkMode: isDarkMode,
-                primaryText: primaryText,
-                secondaryText: secondaryText,
-                surface: surface,
-                border: border,
-                onTap: () {},
-              ),
-              _ProfileMenuItem(
-                icon: Icons.favorite_border,
-                label: isArabic ? 'المفضلة' : 'Wishlist',
-                isDarkMode: isDarkMode,
-                primaryText: primaryText,
-                secondaryText: secondaryText,
-                surface: surface,
-                border: border,
-                onTap: () {},
-              ),
-              _ProfileMenuItem(
-                icon: Icons.settings_outlined,
-                label: isArabic ? 'الإعدادات' : 'Settings',
-                isDarkMode: isDarkMode,
-                primaryText: primaryText,
-                secondaryText: secondaryText,
-                surface: surface,
-                border: border,
-                onTap: () {},
-              ),
-              const SizedBox(height: 30),
-
-              // Language & Theme Toggles in Profile
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _ProfileToggleButton(
-                    icon: Icons.language,
-                    label: isArabic ? 'EN' : 'عربي',
-                    isDarkMode: isDarkMode,
-                    primaryText: primaryText,
-                    surface: surface,
-                    border: border,
-                    onTap: onToggleLanguage,
-                  ),
-                  const SizedBox(width: 12),
-                  _ProfileToggleButton(
-                    icon: isDarkMode
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                    label: '',
-                    isDarkMode: isDarkMode,
-                    primaryText: primaryText,
-                    surface: surface,
-                    border: border,
-                    onTap: onToggleTheme,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 30),
-
-              // Logout Button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: onLogout,
-                  icon: const Icon(Icons.logout, color: Colors.redAccent),
-                  label: Text(
-                    isArabic ? 'تسجيل الخروج' : 'Logout',
-                    style: const TextStyle(color: Colors.redAccent),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.redAccent),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileMenuItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isDarkMode;
-  final Color primaryText, secondaryText, surface, border;
-  final VoidCallback onTap;
-
-  const _ProfileMenuItem({
-    required this.icon,
-    required this.label,
-    required this.isDarkMode,
-    required this.primaryText,
-    required this.secondaryText,
-    required this.surface,
-    required this.border,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-        color: isDarkMode
-            ? Colors.white.withValues(alpha: 0.04)
-            : Colors.black.withValues(alpha: 0.02),
-      ),
-      child: ListTile(
-        leading: Icon(icon, color: const Color(0xFFD4A017)),
-        title: Text(label, style: TextStyle(color: primaryText)),
-        trailing: Icon(Icons.arrow_forward_ios, size: 16, color: secondaryText),
-        onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
-  }
-}
-
-class _ProfileToggleButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isDarkMode;
-  final Color primaryText, surface, border;
-  final VoidCallback onTap;
-
-  const _ProfileToggleButton({
-    required this.icon,
-    required this.label,
-    required this.isDarkMode,
-    required this.primaryText,
-    required this.surface,
-    required this.border,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: primaryText),
-            if (label.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: primaryText,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
           ],
         ),
       ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/api_service.dart';
+import '../../services/dispute_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ReviewSubmissionScreen — تقديم تقييم
@@ -190,6 +191,151 @@ class _ReviewSubmissionScreenState extends State<ReviewSubmissionScreen> {
   void dispose() {
     _commentController.dispose();
     super.dispose();
+  }
+
+  // ── Report Issue Dialog (Customer side) ─────────────────────────────
+  void _showReportDialog() {
+    String _selectedCategory = 'other';
+    String _selectedAction = 'refund';
+    final _descController = TextEditingController();
+    bool _submitting = false;
+
+    final categories = [
+      ['damaged_in_transit', t('تلف أثناء التوصيل', 'Damaged in Transit')],
+      ['wrong_item',         t('منتج خاطئ', 'Wrong Item Delivered')],
+      ['quality_issue',      t('جودة رديئة', 'Quality Issue')],
+      ['other',              t('أخرى', 'Other')],
+    ];
+
+    final rawId = widget.order['id']?.toString() ?? '';
+    final orderType = widget.order['type']?.toString();
+    final customOrderRequestId = widget.order['customOrderRequestId']?.toString() ??
+        (orderType == 'custom' ? rawId : null);
+    final hireRequestId = widget.order['hireRequestId']?.toString() ??
+        (orderType == 'hire' ? rawId : null);
+    final orderId = (customOrderRequestId == null && hireRequestId == null) ? rawId : null;
+    final deliveryOrderId = widget.order['deliveryOrderId']?.toString() ??
+        widget.order['DeliveryOrder']?['id']?.toString();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            t('إبلاغ عن مشكلة', 'Report an Issue'),
+            style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('نوع المشكلة', 'Issue Category'),
+                    style: GoogleFonts.cairo(color: dim, fontSize: 13)),
+                const SizedBox(height: 6),
+                ...categories.map((cat) => RadioListTile<String>(
+                  value: cat[0],
+                  groupValue: _selectedCategory,
+                  onChanged: (v) => setDialogState(() => _selectedCategory = v!),
+                  title: Text(cat[1], style: GoogleFonts.cairo(color: text, fontSize: 14)),
+                  activeColor: Colors.redAccent,
+                  contentPadding: EdgeInsets.zero,
+                )),
+                const Divider(height: 24),
+                Text(t('ماذا تريد؟', 'What resolution do you want?'),
+                    style: GoogleFonts.cairo(color: dim, fontSize: 13)),
+                const SizedBox(height: 6),
+                RadioListTile<String>(
+                  value: 'refund',
+                  groupValue: _selectedAction,
+                  onChanged: (v) => setDialogState(() => _selectedAction = v!),
+                  title: Text(t('استرداد المبلغ', 'Full Refund'), style: GoogleFonts.cairo(color: text, fontSize: 14)),
+                  activeColor: Colors.redAccent,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                RadioListTile<String>(
+                  value: 'none',
+                  groupValue: _selectedAction,
+                  onChanged: (v) => setDialogState(() => _selectedAction = v!),
+                  title: Text(t('حل ودي فقط', 'Just Report (No Refund)'), style: GoogleFonts.cairo(color: text, fontSize: 14)),
+                  activeColor: Colors.redAccent,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _descController,
+                  style: TextStyle(color: text),
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText: t('صف المشكلة بالتفصيل...', 'Describe the issue in detail...'),
+                    hintStyle: TextStyle(color: dim),
+                    filled: true,
+                    fillColor: bg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: _submitting ? null : () async {
+                if (_descController.text.trim().length < 10) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(t('يرجى إدخال وصف بأكثر من 10 أحرف', 'Please enter at least 10 characters')),
+                    backgroundColor: Colors.orange,
+                  ));
+                  return;
+                }
+                setDialogState(() => _submitting = true);
+                try {
+                  await DisputeService.submitDispute(
+                    orderId: orderId,
+                    customOrderRequestId: customOrderRequestId,
+                    hireRequestId: hireRequestId,
+                    deliveryOrderId: deliveryOrderId,
+                    issueCategory: _selectedCategory,
+                    description: _descController.text.trim(),
+                    requestedAction: _selectedAction,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(t('تم إرسال البلاغ للإدارة بنجاح', 'Report sent to admin successfully')),
+                      backgroundColor: Colors.green,
+                    ));
+                  }
+                } catch (e) {
+                  setDialogState(() => _submitting = false);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(t('فشل الإرسال: $e', 'Submit failed: $e')),
+                      backgroundColor: Colors.redAccent,
+                    ));
+                  }
+                }
+              },
+              child: _submitting
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : Text(t('إرسال البلاغ', 'Submit Report'), style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -392,6 +538,25 @@ class _ReviewSubmissionScreenState extends State<ReviewSubmissionScreen> {
                 ),
               ),
             ),
+            // Report Issue Button
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: _showReportDialog,
+                icon: const Icon(Icons.flag_outlined, color: Colors.redAccent, size: 18),
+                label: Text(
+                  t('إبلاغ عن مشكلة', 'Report an Issue'),
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Colors.redAccent),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),

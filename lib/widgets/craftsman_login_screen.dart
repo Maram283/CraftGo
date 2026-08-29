@@ -1,8 +1,8 @@
-﻿import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../app_state.dart';
+import '../theme/app_palette.dart';
 import '../services/auth_service.dart';
 import '../services/session_service.dart';
 import '../widgets/craftsman_registration_screen.dart';
@@ -47,23 +47,21 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
 
   // Colors mapping
   Color get backgroundColor =>
-      isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+      isDarkMode ? AppPalette.background(true) : AppPalette.background(false);
 
-  Color get primaryTextColor => isDarkMode ? Colors.white : Colors.black87;
+  Color get primaryTextColor => AppPalette.primaryText(isDarkMode);
 
-  Color get secondaryTextColor => isDarkMode ? Colors.white70 : Colors.black54;
+  Color get secondaryTextColor => AppPalette.secondaryText(isDarkMode);
 
-  Color get inputFillColor =>
-      isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get inputFillColor => AppPalette.inputBackground(isDarkMode);
 
-  Color get borderColor => isDarkMode ? Colors.white12 : Colors.black12;
+  Color get borderColor => AppPalette.borderColor(isDarkMode);
 
-  Color get topIconColor => isDarkMode ? Colors.white : Colors.black87;
+  Color get topIconColor => AppPalette.topIconColor(isDarkMode);
 
-  Color get topButtonBackground =>
-      isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get topButtonBackground => AppPalette.topButtonBackground(isDarkMode);
 
-  Color get chipBorderColor => isDarkMode ? Colors.white12 : Colors.black12;
+  Color get chipBorderColor => AppPalette.borderColor(isDarkMode);
 
   void toggleLanguage() {
     setState(() {
@@ -154,11 +152,15 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     gradient: const LinearGradient(
-                                      colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
+                                      colors: [
+                                        Color(0xFFF7B500),
+                                        Color(0xFFD89A00)
+                                      ],
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(0xFFF7B500).withValues(alpha: 0.3),
+                                        color: const Color(0xFFF7B500)
+                                            .withValues(alpha: 0.3),
                                         blurRadius: 20,
                                         spreadRadius: 2,
                                         offset: const Offset(0, 6),
@@ -166,7 +168,9 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                     ],
                                   ),
                                   child: Icon(
-                                    widget.selectedCategory['icon'] as IconData? ?? Icons.login,
+                                    widget.selectedCategory['icon']
+                                            as IconData? ??
+                                        Icons.login,
                                     size: 40,
                                     color: Colors.black,
                                   ),
@@ -187,12 +191,15 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                               const SizedBox(height: 5),
                               // Dynamic category subtitle
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFD4A017).withValues(alpha: 0.1),
+                                  color: const Color(0xFFD4A017)
+                                      .withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: const Color(0xFFD4A017).withValues(alpha: 0.25),
+                                    color: const Color(0xFFD4A017)
+                                        .withValues(alpha: 0.25),
                                   ),
                                 ),
                                 child: Text(
@@ -220,7 +227,9 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                               ),
                               const SizedBox(height: 20),
                               _buildTextField(
-                                label: isArabic ? "ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±" : "Password",
+                                label: isArabic
+                                    ? "ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±"
+                                    : "Password",
                                 icon: Icons.lock_outline,
                                 isPassword: true,
                                 controller: _passwordController,
@@ -281,91 +290,109 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                   onPressed: isLoading
                                       ? null
                                       : () async {
-                                    if (!_formKey.currentState!.validate()) return;
-                                    setState(() => isLoading = true);
+                                          if (!_formKey.currentState!
+                                              .validate()) return;
+                                          setState(() => isLoading = true);
 
-                                    final email = _emailController.text.trim();
-                                    final password = _passwordController.text;
+                                          final email =
+                                              _emailController.text.trim();
+                                          final password =
+                                              _passwordController.text;
 
-                                    // Capture context-dependents before async gaps
-                                    final nav = Navigator.of(context);
-                                    final messenger = ScaffoldMessenger.of(context);
-                                    final appState = context.read<AppState>();
+                                          // Capture context-dependents before async gaps
+                                          final nav = Navigator.of(context);
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          final appState =
+                                              context.read<AppState>();
 
-                                    final result = await AuthService.login(email, password);
+                                          final result =
+                                              await AuthService.login(
+                                                  email, password);
 
-                                    setState(() => isLoading = false);
+                                          setState(() => isLoading = false);
 
-                                    if (!mounted) return;
+                                          if (!mounted) return;
 
-                                    if (result != null) {
-                                      final token = await SessionService.getToken() ?? '';
-                                      if (!mounted) return;
+                                          if (result != null) {
+                                            final token = await SessionService
+                                                    .getToken() ??
+                                                '';
+                                            if (!mounted) return;
 
-                                      final roles = List<String>.from(result['roles'] ?? ['customer']);
-                                      // ًں”چ DEBUG: ط·ط¨ط§ط¹ط© ط§ظ„ظ€ roles ط§ظ„ط±ط§ط¬ط¹ط© ظ…ظ† ط§ظ„ط¨ط§ظƒ-ط¥ظ†ط¯
-                                      debugPrint('ًں”چ [CraftsmanLogin] result keys: ${result.keys.toList()}');
-                                      debugPrint('ًں”چ [CraftsmanLogin] roles from backend: $roles');
-                                      debugPrint('ًں”چ [CraftsmanLogin] raw result[roles]: ${result['roles']}');
-                                      final isVerified = result['isVerified'] == true;
-                                      appState.setAuth(
-                                        userId: result['id']?.toString() ?? '',
-                                        userName: result['name'] ?? '',
-                                        token: token,
-                                        roles: roles,
-                                        isVerified: isVerified,
-                                      );
+                                            final roles = List<String>.from(
+                                                result['roles'] ??
+                                                    ['customer']);
+                                            // ًں”چ DEBUG: ط·ط¨ط§ط¹ط© ط§ظ„ظ€ roles ط§ظ„ط±ط§ط¬ط¹ط© ظ…ظ† ط§ظ„ط¨ط§ظƒ-ط¥ظ†ط¯
+                                            debugPrint(
+                                                'ًں”چ [CraftsmanLogin] result keys: ${result.keys.toList()}');
+                                            debugPrint(
+                                                'ًں”چ [CraftsmanLogin] roles from backend: $roles');
+                                            debugPrint(
+                                                'ًں”چ [CraftsmanLogin] raw result[roles]: ${result['roles']}');
+                                            final isVerified =
+                                                result['isVerified'] == true;
+                                            appState.setAuth(
+                                              userId:
+                                                  result['id']?.toString() ??
+                                                      '',
+                                              userName: result['name'] ?? '',
+                                              token: token,
+                                              roles: roles,
+                                              isVerified: isVerified,
+                                            );
 
-                                      // â”€â”€ ظ‡ط°ظ‡ ط´ط§ط´ط© ط­ط±ظپظٹظٹظ† â€” ظ†ظڈظپط¹ظ‘ظ„ ط¯ط§ط¦ظ…ط§ظ‹ role artisan â”€â”€
-                                      if (roles.contains('artisan')) {
-                                        appState.setActiveRole('artisan');
-                                        nav.pushAndRemoveUntil(
-                                          MaterialPageRoute(
-                                            builder: (_) => appState.getShellForActiveRole(),
-                                          ),
-                                              (route) => false,
-                                        );
-                                      } else {
-                                        // ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ
-                                        messenger.showSnackBar(
-                                          SnackBar(
-                                            content: Text(isArabic
-                                                ? 'ظ‡ط°ط§ ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ. ظٹط±ط¬ظ‰ ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط­ط±ظپظٹ ط¬ط¯ظٹط¯.'
-                                                : 'This account is not registered as an artisan.'),
-                                            backgroundColor: Colors.red,
-                                          ),
-                                        );
-                                      }
-                                    } else {
-                                      messenger.showSnackBar(
-                                        SnackBar(
-                                          content: Text(isArabic
-                                              ? 'ظپط´ظ„طھ ط§ظ„ط¹ظ…ظ„ظٹط©طŒ طھط£ظƒط¯ ظ…ظ† ط§ظ„ط¨ظٹط§ظ†ط§طھ'
-                                              : 'Failed. Check your credentials.'),
-                                          backgroundColor: Colors.red,
-                                        ),
-                                      );
-                                    }
-                                  },
+                                            // â”€â”€ ظ‡ط°ظ‡ ط´ط§ط´ط© ط­ط±ظپظٹظٹظ† â€” ظ†ظڈظپط¹ظ‘ظ„ ط¯ط§ط¦ظ…ط§ظ‹ role artisan â”€â”€
+                                            if (roles.contains('artisan')) {
+                                              appState.setActiveRole('artisan');
+                                              nav.pushAndRemoveUntil(
+                                                MaterialPageRoute(
+                                                  builder: (_) => appState
+                                                      .getShellForActiveRole(),
+                                                ),
+                                                (route) => false,
+                                              );
+                                            } else {
+                                              // ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  content: Text(isArabic
+                                                      ? 'ظ‡ط°ط§ ط§ظ„ط­ط³ط§ط¨ ط؛ظٹط± ظ…ط³ط¬ظ„ ظƒط­ط±ظپظٹ. ظٹط±ط¬ظ‰ ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط­ط±ظپظٹ ط¬ط¯ظٹط¯.'
+                                                      : 'This account is not registered as an artisan.'),
+                                                  backgroundColor: Colors.red,
+                                                ),
+                                              );
+                                            }
+                                          } else {
+                                            messenger.showSnackBar(
+                                              SnackBar(
+                                                content: Text(isArabic
+                                                    ? 'ظپط´ظ„طھ ط§ظ„ط¹ظ…ظ„ظٹط©طŒ طھط£ظƒط¯ ظ…ظ† ط§ظ„ط¨ظٹط§ظ†ط§طھ'
+                                                    : 'Failed. Check your credentials.'),
+                                                backgroundColor: Colors.red,
+                                              ),
+                                            );
+                                          }
+                                        },
                                   child: isLoading
                                       ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2.5,
-                                    ),
-                                  )
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            color: Colors.white,
+                                            strokeWidth: 2.5,
+                                          ),
+                                        )
                                       : Text(
-                                    isArabic ? "ط¯ط®ظˆظ„" : "Login",
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDarkMode
-                                          ? Colors.black
-                                          : Colors.white,
-                                    ),
-                                  ),
+                                          isArabic ? "ط¯ط®ظˆظ„" : "Login",
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            color: isDarkMode
+                                                ? Colors.black
+                                                : Colors.white,
+                                          ),
+                                        ),
                                 ),
                               ),
                               const SizedBox(height: 24),
@@ -375,7 +402,9 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    isArabic ? 'ظ„ظٹط³ ظ„ط¯ظٹظƒ ط­ط³ط§ط¨طں ' : 'No account? ',
+                                    isArabic
+                                        ? 'ظ„ظٹط³ ظ„ط¯ظٹظƒ ط­ط³ط§ط¨طں '
+                                        : 'No account? ',
                                     style: TextStyle(
                                       color: secondaryTextColor,
                                       fontSize: 14,
@@ -386,18 +415,23 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
                                       Navigator.pushReplacement(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => CraftsmanRegistrationScreen(
-                                            selectedCategory: widget.selectedCategory,
+                                          builder: (_) =>
+                                              CraftsmanRegistrationScreen(
+                                            selectedCategory:
+                                                widget.selectedCategory,
                                             isArabic: isArabic,
                                             isDarkMode: isDarkMode,
-                                            onToggleLanguage: widget.onToggleLanguage,
+                                            onToggleLanguage:
+                                                widget.onToggleLanguage,
                                             onToggleTheme: widget.onToggleTheme,
                                           ),
                                         ),
                                       );
                                     },
                                     child: Text(
-                                      isArabic ? 'ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط¬ط¯ظٹط¯' : 'Create New Account',
+                                      isArabic
+                                          ? 'ط¥ظ†ط´ط§ط، ط­ط³ط§ط¨ ط¬ط¯ظٹط¯'
+                                          : 'Create New Account',
                                       style: const TextStyle(
                                         color: Color(0xFFD4A017),
                                         fontSize: 14,
@@ -491,4 +525,3 @@ class _CraftsmanLoginScreenState extends State<CraftsmanLoginScreen> {
     );
   }
 }
-

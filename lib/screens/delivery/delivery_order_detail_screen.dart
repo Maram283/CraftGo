@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -127,13 +127,13 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
           title:
-              Text(isAr ? '╪ز╪ث┘â┘è╪» ╪د┘╪▒┘à╪▓ ╪د┘╪│╪▒┘ّ┘è' : 'Enter Customer Delivery PIN'),
+              Text(isAr ? 'تأكيد الرمز السرّي' : 'Enter Customer Delivery PIN'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 isAr
-                    ? '┘è╪▒╪ش┘ë ╪ح╪»╪«╪د┘ ╪▒┘à╪▓ ╪د┘╪ز╪ث┘â┘è╪» ╪د┘╪ز╪د╪ذ╪╣ ┘┘╪╣┘à┘è┘ ┘╪ز╪│┘┘è┘à ╪د┘╪┤╪ص┘╪ر:'
+                    ? 'يرجى إدخال رمز التأكيد التابع للعميل لتسليم الشحنة:'
                     : 'Ask customer for their 4-digit order confirmation PIN:',
                 style: const TextStyle(fontSize: 13),
               ),
@@ -148,7 +148,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                     letterSpacing: 8,
                     fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
-                  hintText: 'ظتظتظتظت',
+                  hintText: '••••',
                   errorText: pinError,
                   border: const OutlineInputBorder(),
                 ),
@@ -158,28 +158,25 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(isAr ? '╪ح┘╪║╪د╪ة' : 'Cancel'),
+              child: Text(isAr ? 'إلغاء' : 'Cancel'),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD4A017)),
               onPressed: () {
                 final enteredPin = pinController.text.trim();
-                final expectedPin =
-                    _orderData?['deliveryPin']?.toString() ?? '';
-
-                if (expectedPin.isNotEmpty && enteredPin != expectedPin) {
+                if (enteredPin.length < 4) {
                   setModalState(() {
-                    pinError = isAr ? '╪د┘╪▒┘à╪▓ ╪║┘è╪▒ ╪╡╪ص┘è╪ص' : 'Invalid PIN code';
+                    pinError = isAr ? 'يرجى إدخال 4 أرقام' : 'Enter 4 digits';
                   });
                   return;
                 }
 
                 Navigator.pop(ctx);
-                _handleConfirmDelivery();
+                _handleConfirmDeliveryWithPin(enteredPin);
               },
               child: Text(
-                isAr ? '╪ز╪ث┘â┘è╪» ╪د┘╪ز╪│┘┘è┘à' : 'Verify & Complete',
+                isAr ? 'تأكيد التسليم' : 'Verify & Complete',
                 style: const TextStyle(
                     color: Colors.black, fontWeight: FontWeight.bold),
               ),
@@ -196,22 +193,22 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
 
     final Map<String, Map<String, String>> reasonsMap = {
       'customer_unreachable': {
-        'ar': '╪د┘╪╣┘à┘è┘ ┘╪د ┘è╪ش┘è╪ذ / ┘è╪ز╪╣╪░╪▒ ╪د┘┘ê╪╡┘ê┘ ╪ح┘┘è┘ç',
+        'ar': 'العميل لا يجيب / يتعذر الوصول إليه',
         'en': 'Customer unreachable / No response'
       },
       'incorrect_address': {
-        'ar': '╪╣┘┘ê╪د┘ ╪د┘╪ز╪│┘┘è┘à ╪║┘è╪▒ ╪╡╪ص┘è╪ص',
+        'ar': 'عنوان التسليم غير صحيح',
         'en': 'Incorrect delivery address'
       },
       'item_damaged': {
-        'ar': '╪د┘╪┤╪ص┘╪ر ┘à╪ز╪╢╪▒╪▒╪ر ╪ث┘ê ╪ز╪د┘┘╪ر',
+        'ar': 'الشحنة متضررة أو تالفة',
         'en': 'Item damaged or broken'
       },
       'vehicle_issue': {
-        'ar': '╪╣╪╖┘ ┘┘è ┘à╪▒┘â╪ذ╪ر ╪د┘╪ز┘ê╪╡┘è┘',
+        'ar': 'عطل في مركبة التوصيل',
         'en': 'Vehicle breakdown or emergency'
       },
-      'other': {'ar': '╪│╪ذ╪ذ ╪ت╪«╪▒', 'en': 'Other reason'}
+      'other': {'ar': 'سبب آخر', 'en': 'Other reason'}
     };
 
     showDialog(
@@ -219,7 +216,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
           title:
-              Text(isAr ? '╪ح┘╪║╪د╪ة / ╪د┘╪ح╪ذ┘╪د╪║ ╪╣┘ ┘à╪┤┘â┘╪ر' : 'Cancel / Report Issue'),
+              Text(isAr ? 'إلغاء / الإبلاغ عن مشكلة' : 'Cancel / Report Issue'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -227,7 +224,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
               children: [
                 Text(
                   isAr
-                      ? '╪د╪«╪ز╪▒ ╪│╪ذ╪ذ ╪ح┘╪║╪د╪ة ╪د┘╪╖┘╪ذ:'
+                      ? 'اختر سبب إلغاء الطلب:'
                       : 'Select reason for cancellation:',
                   style: const TextStyle(fontSize: 13),
                 ),
@@ -261,7 +258,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: isAr
-                        ? '┘à┘╪د╪ص╪╕╪د╪ز ╪ح╪╢╪د┘┘è╪ر (╪د╪«╪ز┘è╪د╪▒┘è)...'
+                        ? 'ملاحظات إضافية (اختياري)...'
                         : 'Additional details (optional)...',
                     border: const OutlineInputBorder(),
                   ),
@@ -272,7 +269,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(isAr ? '╪▒╪ش┘ê╪╣' : 'Back'),
+              child: Text(isAr ? 'رجوع' : 'Back'),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
@@ -291,7 +288,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                 );
               },
               child: Text(
-                isAr ? '╪ز╪ث┘â┘è╪» ╪د┘╪ح┘╪║╪د╪ة' : 'Confirm Cancel',
+                isAr ? 'تأكيد الإلغاء' : 'Confirm Cancel',
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.bold),
               ),
@@ -327,7 +324,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isAr
-              ? '╪ز┘à ╪ح┘╪║╪د╪ة ╪د┘╪╖┘╪ذ ┘ê╪ز╪│╪ش┘è┘ ╪د┘╪│╪ذ╪ذ ╪ذ┘╪ش╪د╪ص'
+              ? 'تم إلغاء الطلب وتسجيل السبب بنجاح'
               : 'Order cancelled successfully'),
           backgroundColor: Colors.orange,
         ),
@@ -337,7 +334,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isAr
-              ? '┘╪┤┘ ╪ح┘╪║╪د╪ة ╪د┘╪╖┘╪ذ╪î ┘è╪▒╪ش┘ë ╪د┘┘à╪ص╪د┘ê┘╪ر ┘╪د╪ص┘é╪د┘ï'
+              ? 'فشل إلغاء الطلب، يرجى المحاولة لاحقاً'
               : 'Failed to cancel order, please try again'),
           backgroundColor: Colors.red,
         ),
@@ -345,15 +342,15 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
     }
   }
 
-  Future<void> _handleConfirmDelivery() async {
+  Future<void> _handleConfirmDeliveryWithPin(String pin) async {
     final orderId = _orderData?['id']?.toString() ?? widget.orderId;
     if (orderId == null || orderId.isEmpty) return;
 
     setState(() => _isUpdating = true);
 
-    final result = await DeliveryService.updateOrderStatus(
+    final result = await DeliveryService.verifyDeliveryPinOrQR(
       orderId: orderId,
-      status: 'delivered',
+      pin: pin,
     );
 
     if (!mounted) return;
@@ -361,16 +358,25 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
     setState(() => _isUpdating = false);
     final isAr = context.read<AppState>().isArabic;
 
-    if (result != null) {
+    if (result != null && result['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isAr
-              ? '╪ز┘à ╪ز╪ث┘â┘è╪» ╪د┘╪ز┘ê╪╡┘è┘ ╪ذ┘╪ش╪د╪ص'
-              : 'Delivery confirmed successfully'),
+              ? '✅ تم تأكيد التوصيل وتحرير المبلغ بنجاح!'
+              : '✅ Delivery verified & escrow released successfully!'),
           backgroundColor: Colors.green,
         ),
       );
       Navigator.pop(context, true);
+    } else {
+      final errorMsg = result?['error'] ??
+          (isAr ? 'رمز التأكيد غير صحيح' : 'Invalid PIN code');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMsg),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -404,7 +410,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          '${isAr ? '╪ز┘╪د╪╡┘è┘ ╪د┘╪╖┘╪ذ' : 'Order Details'} $currentOrderId',
+          '${isAr ? 'تفاصيل الطلب' : 'Order Details'} $currentOrderId',
           style: TextStyle(
               color: textColor, fontSize: 16, fontWeight: FontWeight.bold),
         ),
@@ -436,13 +442,13 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
             const SizedBox(height: 12),
             Text(
                 _errorMessage ??
-                    (isAr ? '┘┘à ┘è╪ز┘à ╪د┘╪╣╪س┘ê╪▒ ╪╣┘┘ë ╪د┘╪╖┘╪ذ' : 'Order not found'),
+                    (isAr ? 'لم يتم العثور على الطلب' : 'Order not found'),
                 style: TextStyle(color: textColor, fontSize: 16)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _fetchOrderDetail,
               style: ElevatedButton.styleFrom(backgroundColor: accent),
-              child: Text(isAr ? '╪ح╪╣╪د╪»╪ر ╪د┘┘à╪ص╪د┘ê┘╪ر' : 'Retry',
+              child: Text(isAr ? 'إعادة المحاولة' : 'Retry',
                   style: const TextStyle(color: Colors.black)),
             ),
           ],
@@ -473,14 +479,14 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
     final customerName = customerMap?['name']?.toString() ??
         (isAr ? order['customerName'] : order['customerNameEn'])?.toString() ??
         order['customerName']?.toString() ??
-        (isAr ? '╪╣┘à┘è┘ ┘â╪▒╪د┘╪ز ╪ش┘ê' : 'CraftGo Customer');
+        (isAr ? 'عميل كرافت جو' : 'CraftGo Customer');
 
     final customerPhone = customerMap?['phone']?.toString() ??
         order['customerPhone']?.toString() ??
         '';
 
     final craftsmanName = craftsmanMap?['name']?.toString() ??
-        (isAr ? '╪ص╪▒┘┘è ┘â╪▒╪د┘╪ز ╪ش┘ê' : 'CraftGo Artisan');
+        (isAr ? 'حرفي كرافت جو' : 'CraftGo Artisan');
 
     final craftsmanPhone = craftsmanMap?['phone']?.toString() ??
         order['pickupPhone']?.toString() ??
@@ -540,7 +546,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isAr ? '╪│╪ذ╪ذ ╪د┘╪ح┘╪║╪د╪ة:' : 'Cancellation Reason:',
+                                isAr ? 'سبب الإلغاء:' : 'Cancellation Reason:',
                                 style: const TextStyle(
                                   color: Colors.red,
                                   fontWeight: FontWeight.bold,
@@ -551,7 +557,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                               Text(
                                 cancelReason?.toString() ??
                                     (isAr
-                                        ? '┘┘à ┘è╪ز┘à ╪ز╪ص╪»┘è╪» ╪│╪ذ╪ذ ╪د┘╪ح┘╪║╪د╪ة'
+                                        ? 'لم يتم تحديد سبب الإلغاء'
                                         : 'No specific reason provided'),
                                 style: TextStyle(
                                   color: textColor,
@@ -594,7 +600,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                         decoration: BoxDecoration(
                             color: Colors.red.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(8)),
-                        child: Text(isAr ? 'ظأبي╕ ┘é╪د╪ذ┘ ┘┘┘â╪│╪▒' : 'ظأبي╕ Fragile',
+                        child: Text(isAr ? '⚠️ قابل للكسر' : '⚠️ Fragile',
                             style: const TextStyle(
                                 color: Colors.red,
                                 fontWeight: FontWeight.bold,
@@ -607,7 +613,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                           color: accent.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(8)),
                       child: Text(
-                        '${isAr ? "╪د┘┘ê╪▓┘" : "Weight"}: ${weight.toStringAsFixed(1)} kg',
+                        '${isAr ? "الوزن" : "Weight"}: ${weight.toStringAsFixed(1)} kg',
                         style: TextStyle(
                             color: accent,
                             fontWeight: FontWeight.bold,
@@ -630,7 +636,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isAr ? '┘à┘ê╪د╪╡┘╪د╪ز ╪د┘╪┤╪ص┘╪ر' : 'Package Specs',
+                        isAr ? 'مواصفات الشحنة' : 'Package Specs',
                         style: TextStyle(
                             color: accent,
                             fontWeight: FontWeight.bold,
@@ -639,22 +645,22 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                       const SizedBox(height: 10),
                       _infoRow(
                           icon: Icons.inventory_2_outlined,
-                          label: isAr ? '╪د┘┘à┘╪ز╪ش' : 'Product',
+                          label: isAr ? 'المنتج' : 'Product',
                           value: productTitle?.toString() ?? 'N/A',
                           textColor: textColor,
                           dim: dim),
                       const SizedBox(height: 8),
                       _infoRow(
                           icon: Icons.straighten,
-                          label: isAr ? '╪د┘┘à╪│╪د┘╪ر' : 'Distance',
+                          label: isAr ? 'المسافة' : 'Distance',
                           value: '$distance km',
                           textColor: textColor,
                           dim: dim),
                       const SizedBox(height: 8),
                       _infoRow(
                           icon: Icons.attach_money,
-                          label: isAr ? '╪د┘╪ث╪▒╪ذ╪د╪ص' : 'Earnings',
-                          value: 'ظéز${earnings.toStringAsFixed(2)}',
+                          label: isAr ? 'الأرباح' : 'Earnings',
+                          value: '₪${earnings.toStringAsFixed(2)}',
                           textColor: textColor,
                           dim: dim,
                           iconColor: Colors.green),
@@ -683,7 +689,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 isAr
-                                    ? '╪ز┘é╪»┘è╪▒ ┘ê┘é╪ز ╪د┘╪ز┘ê╪╡┘è┘ (AI)'
+                                    ? 'تقدير وقت التوصيل (AI)'
                                     : 'AI Delivery Estimate',
                                 style: TextStyle(
                                     color: textColor,
@@ -702,14 +708,14 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                                       height: 16,
                                       child: CircularProgressIndicator(
                                           strokeWidth: 2))
-                                  : Text(isAr ? '╪د╪ص╪│╪ذ ╪د┘╪ت┘' : 'Calculate'),
+                                  : Text(isAr ? 'احسب الآن' : 'Calculate'),
                             ),
                         ],
                       ),
                       if (_aiEstimation != null) ...[
                         const SizedBox(height: 8),
                         Text(
-                          '${isAr ? "╪د┘┘ê┘é╪ز ╪د┘┘à╪ز┘ê┘é╪╣" : "ETA"}: ${_aiEstimation!['estimatedMinutes']} ${isAr ? "╪»┘é┘è┘é╪ر" : "mins"}',
+                          '${isAr ? "الوقت المتوقع" : "ETA"}: ${_aiEstimation!['estimatedMinutes']} ${isAr ? "دقيقة" : "mins"}',
                           style: TextStyle(
                               color: textColor,
                               fontSize: 15,
@@ -731,7 +737,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                 // Craftsman Section
                 _infoRow(
                   icon: Icons.storefront,
-                  label: isAr ? '╪د┘╪ص╪▒┘┘è' : 'Craftsman',
+                  label: isAr ? 'الحرفي' : 'Craftsman',
                   value: '$craftsmanName',
                   textColor: textColor,
                   dim: dim,
@@ -743,7 +749,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                 const SizedBox(height: 8),
                 _infoRow(
                     icon: Icons.location_on_outlined,
-                    label: isAr ? '╪د┘╪د╪│╪ز┘╪د┘à' : 'Pickup',
+                    label: isAr ? 'الاستلام' : 'Pickup',
                     value: pickup?.toString() ?? '',
                     textColor: textColor,
                     dim: dim,
@@ -754,7 +760,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                 // Customer Section
                 _infoRow(
                   icon: Icons.person_outline,
-                  label: isAr ? '╪د┘╪╣┘à┘è┘' : 'Customer',
+                  label: isAr ? 'العميل' : 'Customer',
                   value: '$customerName',
                   textColor: textColor,
                   dim: dim,
@@ -765,7 +771,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                 const SizedBox(height: 8),
                 _infoRow(
                     icon: Icons.location_on,
-                    label: isAr ? '╪د┘╪ز╪│┘┘è┘à' : 'Dropoff',
+                    label: isAr ? 'التسليم' : 'Dropoff',
                     value: dropoff?.toString() ?? '',
                     textColor: textColor,
                     dim: dim,
@@ -804,7 +810,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                                 ),
                               ),
                               child: Text(
-                                isAr ? '╪ح┘╪║╪د╪ة ╪د┘╪╖┘╪ذ' : 'Cancel Order',
+                                isAr ? 'إلغاء الطلب' : 'Cancel Order',
                                 style: const TextStyle(
                                   color: Colors.red,
                                   fontWeight: FontWeight.bold,
@@ -825,7 +831,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                                   color: Colors.black),
                               label: Text(
                                 isAr
-                                    ? '╪ز╪ث┘â┘è╪» ╪د┘╪ز┘ê╪╡┘è┘ (PIN)'
+                                    ? 'تأكيد التوصيل (PIN)'
                                     : 'Confirm Delivery (PIN)',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold,
@@ -847,7 +853,7 @@ class _DeliveryOrderDetailScreenState extends State<DeliveryOrderDetailScreen> {
                       height: 52,
                       child: OutlinedButton(
                         onPressed: () => Navigator.pop(context),
-                        child: Text(isAr ? '╪▒╪ش┘ê╪╣' : 'Back',
+                        child: Text(isAr ? 'رجوع' : 'Back',
                             style: TextStyle(
                                 color: dim, fontWeight: FontWeight.bold)),
                       ),

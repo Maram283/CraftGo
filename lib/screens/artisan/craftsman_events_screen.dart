@@ -249,7 +249,9 @@ class _CraftsmanEventsScreenState extends State<CraftsmanEventsScreen>
         widget.isArabic ? event['locationAr'] : event['locationEn'];
     final artisans = event['artisans'];
     final maxCapacity = event['maxCapacity'];
-    final gradient = event['gradient'] as List<Color>;
+    final gradient = event['gradient'] is List<Color>
+        ? (event['gradient'] as List<Color>)
+        : const [Color(0xFF1976D2), Color(0xFF009688)];
     final isRegistered = event['registered'] ?? false;
     final isInvited = event['invited'] ?? false;
 

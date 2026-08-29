@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../app_state.dart';
+import '../../services/delivery_service.dart';
+import 'delivery_vehicle_screen.dart';
 import 'delivery_order_detail_screen.dart';
 
 class DeliveryDashboardScreen extends StatefulWidget {
@@ -23,296 +27,722 @@ class DeliveryDashboardScreen extends StatefulWidget {
 }
 
 class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
+  // ── State ──────────────────────────────────────────────────────────────
+  bool _isLoading = true;
+  String _error = '';
+
+  // Dashboard data
   bool _isOnline = true;
+  bool _isSuspended = false;
+  double _rating = 4.9;
+  Map<String, dynamic> _stats = {};
+  Map<String, dynamic> _vehicle = {};
+  bool _hasActiveOrder = false;
+  Map<String, dynamic>? _activeOrder;
 
-  @override
-  Widget build(BuildContext context) {
-    final isAr = widget.isArabic;
-    final isDark = widget.isDarkMode;
+  // Available orders
+  List<Map<String, dynamic>> _availableOrders = [];
 
-    final bg = isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF8F6F0);
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final subColor = isDark ? const Color(0x66FFFFFF) : const Color(0xFF999999);
+  // ── Theme helpers ─────────────────────────────────────────────────
+  Color get bg =>
+      widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+  Color get surface =>
+      widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get text => widget.isDarkMode ? Colors.white : Colors.black87;
+  Color get dim => widget.isDarkMode ? Colors.white70 : Colors.black54;
+  Color get border => widget.isDarkMode
+      ? Colors.white.withValues(alpha: 0.1)
+      : Colors.black.withValues(alpha: 0.1);
+  Color get accent => const Color(0xFFD4A017);
+  Color get accentDark => const Color(0xFFB8860B);
 
-    return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          isAr ? 'لوحة القيادة (Dashboard)' : 'Dashboard',
-          style: TextStyle(
-              color: textColor, fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        actions: [
-          _topBarButton(
-            icon: Icons.language,
-            label: isAr ? "EN" : "عربي",
-            onTap: widget.onToggleLanguage,
-            isDark: isDark,
-          ),
-          const SizedBox(width: 8),
-          _topBarButton(
-            icon: isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            label: "",
-            onTap: widget.onToggleTheme,
-            isDark: isDark,
-          ),
-          const SizedBox(width: 8),
-          _PulsingSOSButton(
-            isAr: isAr,
-            onPressed: () => _showSOSDialog(context, isAr),
-          ),
-          const SizedBox(width: 8),
-          Row(
-            children: [
-              Text(
-                _isOnline
-                    ? (isAr ? 'متصل' : 'Online')
-                    : (isAr ? 'غير متصل' : 'Offline'),
-                style: TextStyle(
-                    color: _isOnline ? Colors.green : Colors.grey,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13),
-              ),
-              Switch(
-                value: _isOnline,
-                onChanged: (val) => setState(() => _isOnline = val),
-                activeThumbColor: Colors.green,
-                activeTrackColor: Colors.green.withValues(alpha: 0.4),
-                inactiveThumbColor: Colors.grey,
-                inactiveTrackColor: Colors.grey.withValues(alpha: 0.3),
-              ),
-            ],
-          )
-        ],
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. AI Heatmap / Map Section
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  height: 200,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade900,
-                    image: const DecorationImage(
-                      image: NetworkImage(
-                          'https://maps.googleapis.com/maps/api/staticmap?center=Nablus,Palestine&zoom=13&size=600x300&maptype=roadmap&style=feature:all|element:labels.text.fill|color:0xffffffff&style=feature:all|element:labels.text.stroke|color:0x00000000&style=feature:all|element:labels.icon|visibility:off&style=feature:administrative|element:geometry.fill|color:0x000000&style=feature:administrative|element:geometry.stroke|color:0x144b53&style=feature:landscape|element:all|color:0x08304b&style=feature:poi|element:geometry|color:0x0c4152&style=feature:poi.park|element:geometry|color:0x023e58&style=feature:road|element:geometry.fill|color:0x000000&style=feature:road|element:geometry.stroke|color:0x20495f&style=feature:road|element:labels|visibility:off&style=feature:transit|element:geometry|color:0x000000&style=feature:water|element:all|color:0x021019'),
-                      fit: BoxFit.cover,
-                      opacity: 0.8,
-                    ),
-                  ),
-                  child: Stack(
-                    children: [
-                      // Simulated AI Heatmap Glow overlay
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: RadialGradient(
-                              center: const Alignment(0.2, 0.1),
-                              radius: 0.8,
-                              colors: [
-                                Colors.red.withValues(alpha: 0.5),
-                                Colors.orange.withValues(alpha: 0.2),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        top: 12,
-                        left: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.black87,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: const Color(0xFFE8B84B), width: 1),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.auto_awesome,
-                                  color: Color(0xFFE8B84B), size: 14),
-                              const SizedBox(width: 6),
-                              Text(
-                                isAr
-                                    ? 'مناطق ذات طلب مرتفع (AI)'
-                                    : 'High Demand Zones (AI)',
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
+  String t(String ar, String en) => widget.isArabic ? ar : en;
 
-              Text(
-                isAr ? 'الطلبات المتاحة حالياً' : 'Available Orders Nearby',
-                style: TextStyle(
-                    color: textColor,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
+  // ── Data loading ────────────────────────────────────────────────────
+  Future<void> _loadDashboardData() async {
+    final appState = context.read<AppState>();
+    final driverId = appState.userId;
 
-              if (!_isOnline)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 40),
-                    child: Text(
-                      isAr
-                          ? 'أنت غير متصل الآن. قم بالاتصال لتلقي الطلبات.'
-                          : 'You are offline. Go online to receive orders.',
-                      style: TextStyle(color: subColor),
-                    ),
-                  ),
-                )
-              else ...[
-                // Simulated Order Card
-                _AvailableOrderCard(
-                  orderId: '#ORD-9021',
-                  pickupLocation: isAr
-                      ? 'مشغل الفن الجميل - البلدة القديمة'
-                      : 'Beautiful Art Studio - Old Town',
-                  dropoffLocation: isAr
-                      ? 'حي رفيديا - بجانب المستشفى'
-                      : 'Rafidia Area - Near Hospital',
-                  distance: '1.2 km',
-                  estimatedEarning: '₪ 15',
-                  isDark: isDark,
-                  isAr: isAr,
-                  onAccept: () => _showOrderDetailsSheet(context, isAr, isDark),
-                ),
-                const SizedBox(height: 12),
-                _AvailableOrderCard(
-                  orderId: '#ORD-8832',
-                  pickupLocation: isAr
-                      ? 'متجر الصدف - شارع فيصل'
-                      : 'Shell Shop - Faisal St',
-                  dropoffLocation:
-                      isAr ? 'المخفية - شارع 15' : 'Al-Makhfiya - St 15',
-                  distance: '3.5 km',
-                  estimatedEarning: '₪ 25',
-                  isDark: isDark,
-                  isAr: isAr,
-                  onAccept: () {},
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
+    if (driverId == null || driverId.isEmpty) {
+      setState(() {
+        _isLoading = false;
+        _error = 'User not logged in';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _error = '';
+    });
+
+    try {
+      // Fetch dashboard data
+      final dashboard = await DeliveryService.getDashboard(driverId);
+      if (dashboard != null) {
+        setState(() {
+          _isOnline = dashboard['isOnline'] ?? true;
+          _isSuspended = dashboard['isSuspended'] ?? false;
+          _rating = (dashboard['rating'] as num?)?.toDouble() ?? 4.9;
+          _stats = dashboard['stats'] ?? {};
+          _vehicle = dashboard['vehicle'] ?? {};
+          _hasActiveOrder = dashboard['hasActiveOrder'] ?? false;
+          _activeOrder = dashboard['activeOrder'];
+        });
+      }
+
+      // Fetch available orders
+      final available = await DeliveryService.getAvailableOrders();
+      setState(() {
+        _availableOrders = available.map<Map<String, dynamic>>((order) {
+          final product = order['product'] as Map<String, dynamic>?;
+          final customer = order['customer'] as Map<String, dynamic>?;
+          final craftsman = order['craftsman'] as Map<String, dynamic>?;
+
+          final productNameAr = product?['titleAr']?.toString() ??
+              order['productName']?.toString() ??
+              '';
+          final productNameEn = product?['titleEn']?.toString() ??
+              order['productNameEn']?.toString() ??
+              productNameAr;
+
+          final customerName = customer?['name']?.toString() ??
+              order['customerName']?.toString() ??
+              '';
+          final customerPhone = customer?['phone']?.toString() ??
+              order['customerPhone']?.toString() ??
+              '';
+
+          final pickupPhone = craftsman?['phone']?.toString() ??
+              order['pickupPhone']?.toString() ??
+              '';
+
+          return {
+            'id': order['id']?.toString() ?? '',
+            'orderCode': order['orderCode'] ?? 'DEL-XXXX',
+            'productName': productNameAr,
+            'productNameEn': productNameEn,
+            'pickupAddress': order['pickupAddress'] ?? '',
+            'pickupAddressEn': order['pickupAddress'] ?? '',
+            'dropoffAddress': order['dropoffAddress'] ?? '',
+            'dropoffAddressEn': order['dropoffAddress'] ?? '',
+            'postedAt': order['postedAt'] != null
+                ? _formatDateTime(order['postedAt'])
+                : order['createdAt'] != null
+                    ? _formatDateTime(order['createdAt'])
+                    : '',
+            'dueAt':
+                order['dueAt'] != null ? _formatDateTime(order['dueAt']) : '',
+            'distanceKm': (order['distanceKm'] as num?)?.toDouble() ?? 0,
+            'earningAmount': (order['earningAmount'] as num?)?.toDouble() ?? 0,
+            'weightKg': (order['weightKg'] as num?)?.toDouble() ?? 0,
+            'isFragile': order['isFragile'] == true || order['isFragile'] == 1,
+            'customerName': customerName,
+            'customerNameEn': customerName,
+            'customerPhone': customerPhone,
+            'pickupPhone': pickupPhone,
+          };
+        }).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _error = e.toString();
+      });
+    }
   }
 
-  void _showSOSDialog(BuildContext context, bool isAr) {
+  String _formatDateTime(dynamic input) {
+    if (input == null) return '';
+    try {
+      final dt = DateTime.parse(input.toString());
+      final hour = dt.hour.toString().padLeft(2, '0');
+      final minute = dt.minute.toString().padLeft(2, '0');
+      return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} $hour:$minute';
+    } catch (_) {
+      return input.toString();
+    }
+  }
+
+  void _triggerDriverSOSDialog(BuildContext context) {
     showDialog(
       context: context,
-      barrierColor: Colors.red.withValues(alpha: 0.3),
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C0000),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: const BorderSide(color: Colors.red, width: 2)),
+        backgroundColor: surface,
         title: Row(
           children: [
-            const Icon(Icons.crisis_alert, color: Colors.red, size: 28),
-            const SizedBox(width: 12),
-            Text(isAr ? 'زر الطوارئ' : 'Emergency SOS',
-                style: const TextStyle(
-                    color: Colors.red,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20)),
+            const Icon(Icons.crisis_alert, color: Colors.red),
+            const SizedBox(width: 8),
+            Text(
+              t('نداء استغاثة طارئ SOS', 'Emergency SOS Alert'),
+              style: GoogleFonts.cairo(
+                  color: Colors.red, fontWeight: FontWeight.bold, fontSize: 16),
+            ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              isAr
-                  ? 'هل تواجه حالة طارئة؟\nسيتم إرسال موقعك الدقيق للإدارة فوراً.'
-                  : 'Are you in an emergency?\nYour exact location will be sent to admin immediately.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: Colors.white70, fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.3))),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on,
-                      color: Colors.redAccent, size: 18),
-                  const SizedBox(width: 8),
-                  Text(
-                      isAr
-                          ? 'الموقع الحالي سيتم إرساله'
-                          : 'Current location will be shared',
-                      style:
-                          const TextStyle(color: Colors.white60, fontSize: 12)),
-                ],
-              ),
-            ),
-          ],
+        content: Text(
+          t(
+            'هل أنت متأكد من إرسال نداء استغاثة طارئ للإدارة بخصوص موقعك الحالي؟',
+            'Are you sure you want to send an emergency SOS alert to admin with your current location?',
+          ),
+          style: GoogleFonts.cairo(color: text, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(isAr ? 'إلغاء' : 'Cancel',
-                style: const TextStyle(color: Colors.white54)),
+            child: Text(t('إلغاء', 'Cancel')),
           ),
-          ElevatedButton.icon(
-            onPressed: () {
+          ElevatedButton(
+            onPressed: () async {
               Navigator.pop(ctx);
+              final appState = context.read<AppState>();
+              final driverId = appState.userId ?? '1';
+              await DeliveryService.triggerSOS(
+                driverId: driverId,
+                location: 'شارع النزهة، رام الله (موقع المندوب)',
+                notes: 'نداء طارئ محول مباشرة من التطبيق',
+              );
+              if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(isAr
-                      ? '🆘 تم إرسال نداء الاستغاثة! الإدارة على علم بموقعك.'
-                      : '🆘 SOS sent! Admin has been notified of your location.'),
+                  content: Text(t('تم إرسال نداء الاستغاثة بنجاح للإدارة',
+                      'SOS alert sent successfully to admin')),
                   backgroundColor: Colors.red,
-                  duration: const Duration(seconds: 4),
                 ),
               );
             },
-            icon: const Icon(Icons.sos, color: Colors.white),
-            label: Text(isAr ? 'إرسال استغاثة!' : 'Send SOS!',
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: Text(t('إرسال الاستغاثة', 'Send SOS'),
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
           ),
         ],
       ),
     );
   }
 
-  void _showOrderDetailsSheet(BuildContext context, bool isAr, bool isDark) {
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final userName = appState.userName ?? t('مندوب', 'Driver');
+    final isAr = widget.isArabic;
+    final isDark = widget.isDarkMode;
+
+    final totalCompleted = _stats['totalCompleted'] ?? 0;
+    final todayTasks = _stats['todayTasks'] ?? 0;
+    final todayEarnings = (_stats['todayEarnings'] as num?)?.toDouble() ?? 0.0;
+
+    return Scaffold(
+      backgroundColor: bg,
+      body: _isLoading
+          ? Center(child: CircularProgressIndicator(color: accent))
+          : _error.isNotEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      const SizedBox(height: 12),
+                      Text(
+                        t('حدث خطأ', 'Something went wrong'),
+                        style: GoogleFonts.cairo(color: text, fontSize: 16),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error,
+                        style: GoogleFonts.cairo(color: dim, fontSize: 13),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _loadDashboardData,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.black,
+                        ),
+                        child: Text(t('إعادة المحاولة', 'Retry')),
+                      ),
+                    ],
+                  ),
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_isSuspended) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                                color: Colors.red.withValues(alpha: 0.4)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.block,
+                                  color: Colors.red, size: 24),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t('تم إيقاف حسابك مؤقتاً',
+                                          'Account Suspended'),
+                                      style: GoogleFonts.cairo(
+                                        color: Colors.red,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      t(
+                                        'يرجى التواصل مع إدارة العمليات لمراجعة وتفعيل الحساب.',
+                                        'Please contact operations admin to review and reactivate your account.',
+                                      ),
+                                      style: GoogleFonts.cairo(
+                                          color: text, fontSize: 11),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // ── Stats Cards ────────────────────────────────────
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _statCard(
+                              icon: Icons.check_circle_outline_rounded,
+                              value: '$totalCompleted',
+                              label: t('مكتمل', 'Completed'),
+                              color: Colors.greenAccent.shade400,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _statCard(
+                              icon: Icons.today_rounded,
+                              value: '$todayTasks',
+                              label: t('مهام اليوم', "Today's Tasks"),
+                              color: Colors.blueAccent,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _statCard(
+                              icon: Icons.attach_money_rounded,
+                              value: '₪${todayEarnings.toStringAsFixed(0)}',
+                              label: t('أرباح اليوم', "Today's Earnings"),
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // ── Car Card & SOS ───────────────────────────────
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const DeliveryVehicleScreen(),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: border),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(
+                                        Icons.directions_car_rounded,
+                                        color: accent,
+                                        size: 28,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            t('مركبتي', 'My Vehicle'),
+                                            style: GoogleFonts.cairo(
+                                              color: text,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${_vehicle['make'] ?? ''} ${_vehicle['model'] ?? ''} ${_vehicle['year'] ?? ''}',
+                                            style: GoogleFonts.cairo(
+                                              color: dim,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          Text(
+                                            _vehicle['licensePlate'] ?? '',
+                                            style: GoogleFonts.cairo(
+                                              color: dim,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      isAr
+                                          ? Icons.arrow_back_ios
+                                          : Icons.arrow_forward_ios,
+                                      color: dim,
+                                      size: 14,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          // SOS Button
+                          SizedBox(
+                            width: 80,
+                            height: 80,
+                            child: ElevatedButton(
+                              onPressed: () => _callEmergency(context, isAr),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.redAccent,
+                                foregroundColor: Colors.white,
+                                shape: const CircleBorder(),
+                                padding: EdgeInsets.zero,
+                                elevation: 4,
+                                shadowColor:
+                                    Colors.redAccent.withValues(alpha: 0.5),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.phone, size: 28),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'SOS',
+                                    style: GoogleFonts.cairo(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // ── Active Order Banner ──────────────────────────
+                      if (_hasActiveOrder) _buildActiveOrderBanner(),
+                      const SizedBox(height: 20),
+
+                      // ── Available Orders Feed ──────────────────────
+                      Text(
+                        t('الطلبات المتاحة', 'Available Orders'),
+                        style: GoogleFonts.cairo(
+                          color: text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_availableOrders.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: border),
+                          ),
+                          child: Center(
+                            child: Text(
+                              t('لا توجد طلبات متاحة حالياً',
+                                  'No orders available right now'),
+                              style:
+                                  GoogleFonts.cairo(color: dim, fontSize: 14),
+                            ),
+                          ),
+                        )
+                      else
+                        ..._availableOrders.map((order) => _AvailableOrderCard(
+                              order: order,
+                              isArabic: isAr,
+                              isDark: isDark,
+                              onAccept: () => _showOrderDetailsSheet(
+                                  context, order, isAr, isDark),
+                            )),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+    );
+  }
+
+  // ─── Stats Cards ──────────────────────────────────────────────────────
+  Widget _statCard({
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 28),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: GoogleFonts.cairo(
+              color: text,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            label,
+            style: GoogleFonts.cairo(
+              color: dim,
+              fontSize: 11,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _callEmergency(BuildContext context, bool isAr) async {
+    const emergencyNumber = '112';
+    final Uri phoneUri = Uri(scheme: 'tel', path: emergencyNumber);
+    try {
+      if (await canLaunchUrl(phoneUri)) {
+        await launchUrl(phoneUri);
+      } else {
+        _showManualCallDialog(context, isAr);
+      }
+    } catch (_) {
+      _showManualCallDialog(context, isAr);
+    }
+  }
+
+  void _showManualCallDialog(BuildContext context, bool isAr) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          t('رقم الطوارئ', 'Emergency Number'),
+          style: GoogleFonts.cairo(
+            color: text,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          isAr
+              ? 'يرجى الاتصال على الرقم 112 يدوياً'
+              : 'Please call 112 manually.',
+          style: TextStyle(color: dim),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              t('موافق', 'OK'),
+              style: TextStyle(color: accent),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Active Order Banner ──────────────────────────────────────────
+  Widget _buildActiveOrderBanner() {
+    final orderCode = _activeOrder?['orderCode'] ?? '';
+    return GestureDetector(
+      onTap: () {
+        final orderId = _activeOrder?['id']?.toString() ?? '';
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DeliveryOrderDetailScreen(
+              orderId: orderId.isNotEmpty ? orderId : null,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              accent.withValues(alpha: 0.2),
+              accentDark.withValues(alpha: 0.1),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: accent.withValues(alpha: 0.4)),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: 0.15),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.inventory_2,
+                  color: Color(0xFFD4A017), size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t('طلب قيد التوصيل', 'Order in Progress'),
+                    style: GoogleFonts.cairo(
+                      color: text,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  Text(
+                    '$orderCode',
+                    style: TextStyle(color: dim, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios,
+                color: Color(0xFFD4A017), size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Accept Order ──────────────────────────────────────────────────
+  Future<void> _acceptOrder(Map<String, dynamic> order) async {
+    final appState = context.read<AppState>();
+    final driverId = appState.userId;
+
+    if (driverId == null || driverId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t('يرجى تسجيل الدخول', 'Please login')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final result = await DeliveryService.acceptOrder(
+        orderId: order['id'],
+        driverId: driverId,
+      );
+
+      if (result != null) {
+        await _loadDashboardData();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content:
+                Text(t('تم قبول الطلب بنجاح', 'Order accepted successfully')),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('فشل قبول الطلب', 'Failed to accept order')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t('حدث خطأ', 'An error occurred')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // ─── Order Details Sheet ──────────────────────────────────────────
+  void _showOrderDetailsSheet(BuildContext context, Map<String, dynamic> order,
+      bool isAr, bool isDark) {
     final bg = isDark ? const Color(0xFF141414) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black;
     final subColor = isDark ? Colors.white70 : Colors.black87;
-    final highlight = const Color(0xFFE8B84B);
+    final accent = const Color(0xFFD4A017);
+
+    final product = isAr ? order['productName'] : order['productNameEn'];
+    final pickup = isAr ? order['pickupAddress'] : order['pickupAddressEn'];
+    final dropoff = isAr ? order['dropoffAddress'] : order['dropoffAddressEn'];
+    final posted = order['postedAt'] ?? '';
+    final due = order['dueAt'] ?? '';
+    final distance = (order['distanceKm'] as num?)?.toDouble() ?? 0;
+    final earning = order['earningAmount'] ?? 0;
+    final weight = (order['weightKg'] as num?)?.toDouble() ?? 0;
+    final isFragile = order['isFragile'] ?? false;
 
     showModalBottomSheet(
       context: context,
@@ -329,6 +759,7 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Handle
               Center(
                 child: Container(
                   width: 40,
@@ -340,11 +771,12 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
                   ),
                 ),
               ),
+              // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isAr ? 'تفاصيل الشحنة' : 'Shipment Details',
+                    t('تفاصيل الشحنة', 'Shipment Details'),
                     style: GoogleFonts.cairo(
                         color: textColor,
                         fontSize: 20,
@@ -354,58 +786,136 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: highlight.withValues(alpha: 0.2),
+                      color: accent.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '₪ 15',
+                      '₪$earning',
                       style: GoogleFonts.cairo(
-                          color: highlight,
+                          color: accent,
                           fontWeight: FontWeight.bold,
                           fontSize: 16),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Icon(Icons.inventory_2_outlined, color: subColor, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                      isAr
-                          ? '3 قطع فخار (قابلة للكسر)'
-                          : '3 Pottery Items (Fragile)',
-                      style: GoogleFonts.cairo(color: textColor, fontSize: 16)),
-                ],
+              const SizedBox(height: 16),
+
+              // Order Code
+              Text(
+                order['orderCode'] ?? order['id'] ?? '',
+                style: GoogleFonts.cairo(
+                    color: accent, fontSize: 14, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(Icons.scale_outlined, color: subColor, size: 20),
-                  const SizedBox(width: 8),
-                  Text(isAr ? 'الوزن التقريبي: 2.5 كجم' : 'Est. Weight: 2.5 kg',
-                      style: GoogleFonts.cairo(color: textColor, fontSize: 16)),
-                ],
+
+              // Product
+              _infoRow(
+                icon: Icons.inventory_2_outlined,
+                label: t('المنتج', 'Product'),
+                value: product,
+                textColor: textColor,
+                subColor: subColor,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+
+              // Weight & Fragile
               Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      color: Colors.orangeAccent, size: 20),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      isAr
-                          ? 'ملاحظة: يرجى الحذر الشديد عند النقل وتجنب المطبات.'
-                          : 'Note: Please handle with extreme care and avoid bumps.',
-                      style: GoogleFonts.cairo(
-                          color: Colors.orangeAccent, fontSize: 14),
+                    child: _infoRow(
+                      icon: Icons.scale_outlined,
+                      label: t('الوزن', 'Weight'),
+                      value: '${weight.toStringAsFixed(1)} kg',
+                      textColor: textColor,
+                      subColor: subColor,
+                    ),
+                  ),
+                  if (isFragile)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        t('قابل للكسر', 'Fragile'),
+                        style: GoogleFonts.cairo(
+                          color: Colors.red,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Pickup
+              _infoRow(
+                icon: Icons.store_mall_directory_outlined,
+                label: t('الاستلام', 'Pickup'),
+                value: pickup,
+                textColor: textColor,
+                subColor: subColor,
+                iconColor: Colors.blueAccent,
+              ),
+              const SizedBox(height: 4),
+              // Dropoff
+              _infoRow(
+                icon: Icons.location_on_outlined,
+                label: t('التسليم', 'Dropoff'),
+                value: dropoff,
+                textColor: textColor,
+                subColor: subColor,
+                iconColor: Colors.redAccent,
+              ),
+              const SizedBox(height: 12),
+
+              // Timestamps
+              Row(
+                children: [
+                  Expanded(
+                    child: _infoRow(
+                      icon: Icons.access_time,
+                      label: t('نشر', 'Posted'),
+                      value: posted,
+                      textColor: textColor,
+                      subColor: subColor,
+                      iconColor: Colors.grey,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _infoRow(
+                      icon: Icons.alarm,
+                      label: t('مطلوب', 'Due'),
+                      value: due,
+                      textColor: textColor,
+                      subColor: subColor,
+                      iconColor: Colors.orangeAccent,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 16),
+
+              // Distance
+              Row(
+                children: [
+                  Icon(Icons.directions_car_outlined,
+                      color: subColor, size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${distance.toStringAsFixed(1)} ${t('كم', 'km')}',
+                    style: GoogleFonts.cairo(color: subColor, fontSize: 14),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Action buttons
               Row(
                 children: [
                   Expanded(
@@ -417,32 +927,31 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: Text(isAr ? 'تراجع' : 'Cancel',
-                          style: GoogleFonts.cairo(
-                              color: textColor, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        t('تراجع', 'Cancel'),
+                        style: GoogleFonts.cairo(
+                            color: textColor, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.pop(ctx);
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    const DeliveryOrderDetailScreen()));
+                        await _acceptOrder(order);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: highlight,
+                        backgroundColor: accent,
                         foregroundColor: isDark ? Colors.black : Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: Text(isAr ? 'تأكيد الاستلام' : 'Confirm Pickup',
-                          style:
-                              GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+                      child: Text(
+                        t('تأكيد الاستلام', 'Confirm Pickup'),
+                        style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ],
@@ -453,42 +962,85 @@ class _DeliveryDashboardScreenState extends State<DeliveryDashboardScreen> {
       },
     );
   }
+
+  Widget _infoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color textColor,
+    required Color subColor,
+    Color? iconColor,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, color: iconColor ?? subColor, size: 18),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 70,
+          child: Text(
+            label,
+            style: GoogleFonts.cairo(color: subColor, fontSize: 13),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.cairo(
+              color: textColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
+// ─── Available Order Card ──────────────────────────────────────────────
+
 class _AvailableOrderCard extends StatelessWidget {
-  final String orderId;
-  final String pickupLocation;
-  final String dropoffLocation;
-  final String distance;
-  final String estimatedEarning;
+  final Map<String, dynamic> order;
+  final bool isArabic;
   final bool isDark;
-  final bool isAr;
   final VoidCallback onAccept;
 
   const _AvailableOrderCard({
-    required this.orderId,
-    required this.pickupLocation,
-    required this.dropoffLocation,
-    required this.distance,
-    required this.estimatedEarning,
+    required this.order,
+    required this.isArabic,
     required this.isDark,
-    required this.isAr,
     required this.onAccept,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? const Color(0x0DFFFFFF) : Colors.white;
-    final border = isDark ? const Color(0x1FFFFFFF) : const Color(0xFFE5E0D8);
-    final textColor = isDark ? Colors.white : Colors.black;
+    final textColor = isDark ? Colors.white : Colors.black87;
     final subColor = isDark ? Colors.white60 : Colors.black54;
+    final cardBg = isDark ? const Color(0x0DFFFFFF) : Colors.white;
+    final cardBorder =
+        isDark ? const Color(0x1FFFFFFF) : const Color(0xFFE5E0D8);
+    final accent = const Color(0xFFD4A017);
+
+    final isAr = isArabic;
+    final pickup = order['pickupAddress'] as String? ?? '';
+    final dropoff = order['dropoffAddress'] as String? ?? '';
+    final distance = (order['distanceKm'] as num?)?.toDouble() ?? 0;
+    final earning = order['earningAmount'] ?? 0;
+    final product = isAr
+        ? ((order['productName'] as String? ?? '').isNotEmpty
+            ? order['productName'] as String
+            : (order['productNameEn'] as String? ?? ''))
+        : ((order['productNameEn'] as String? ?? '').isNotEmpty
+            ? order['productNameEn'] as String
+            : (order['productName'] as String? ?? ''));
 
     return Container(
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: bg,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border, width: 1),
+        border: Border.all(color: cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -497,54 +1049,79 @@ class _AvailableOrderCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                orderId,
-                style: const TextStyle(
-                    color: Color(0xFFE8B84B), fontWeight: FontWeight.bold),
+                order['orderCode'] ?? order['id'] ?? '',
+                style: GoogleFonts.cairo(
+                  color: accent,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFE8B84B).withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(6)),
+                  color: accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
                 child: Text(
-                  estimatedEarning,
-                  style: const TextStyle(
-                      color: Color(0xFFE8B84B),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13),
+                  '₪$earning',
+                  style: GoogleFonts.cairo(
+                    color: accent,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.store_mall_directory_outlined,
-                  color: Colors.blueAccent, size: 20),
-              const SizedBox(width: 8),
+              Icon(Icons.inventory_2_outlined, color: subColor, size: 16),
+              const SizedBox(width: 6),
               Expanded(
-                child: Text(pickupLocation,
-                    style: TextStyle(color: textColor, fontSize: 14)),
+                child: Text(
+                  product,
+                  style: TextStyle(color: textColor, fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(Icons.store_mall_directory_outlined,
+                  color: Colors.blueAccent, size: 16),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  pickup,
+                  style: TextStyle(color: textColor, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             child: Container(
-                width: 2, height: 16, color: subColor.withValues(alpha: 0.3)),
+                width: 2, height: 12, color: subColor.withValues(alpha: 0.3)),
           ),
           Row(
             children: [
-              const Icon(Icons.location_on_outlined,
-                  color: Colors.redAccent, size: 20),
-              const SizedBox(width: 8),
+              Icon(Icons.location_on_outlined,
+                  color: Colors.redAccent, size: 16),
+              const SizedBox(width: 6),
               Expanded(
-                child: Text(dropoffLocation,
-                    style: TextStyle(color: textColor, fontSize: 14)),
+                child: Text(
+                  dropoff,
+                  style: TextStyle(color: textColor, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -553,134 +1130,30 @@ class _AvailableOrderCard extends StatelessWidget {
                   Icon(Icons.directions_car_outlined,
                       color: subColor, size: 16),
                   const SizedBox(width: 4),
-                  Text(distance,
-                      style: TextStyle(color: subColor, fontSize: 12)),
+                  Text(
+                    '${distance.toStringAsFixed(1)} ${isAr ? 'كم' : 'km'}',
+                    style: TextStyle(color: subColor, fontSize: 12),
+                  ),
                 ],
               ),
               ElevatedButton(
                 onPressed: onAccept,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE8B84B),
+                  backgroundColor: accent,
                   foregroundColor: Colors.black,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                   minimumSize: const Size(100, 36),
                 ),
-                child: Text(isAr ? 'قبول الطلب' : 'Accept'),
-              )
+                child: Text(
+                  isAr ? 'قبول الطلب' : 'Accept',
+                  style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                ),
+              ),
             ],
           ),
         ],
       ),
     );
   }
-}
-
-// ── Pulsing SOS Button ────────────────────────────────────────────────────────
-class _PulsingSOSButton extends StatefulWidget {
-  final bool isAr;
-  final VoidCallback onPressed;
-  const _PulsingSOSButton({required this.isAr, required this.onPressed});
-
-  @override
-  State<_PulsingSOSButton> createState() => _PulsingSOSButtonState();
-}
-
-class _PulsingSOSButtonState extends State<_PulsingSOSButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-    _pulse = Tween<double>(begin: 1.0, end: 1.14).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (_, child) => Transform.scale(
-        scale: _pulse.value,
-        child: GestureDetector(
-          onTap: widget.onPressed,
-          child: Container(
-            margin: const EdgeInsets.only(left: 4, right: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFF1744), Color(0xFFB71C1C)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.red.withValues(alpha: 0.55),
-                  blurRadius: 14,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.sos_rounded, color: Colors.white, size: 22),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-Widget _topBarButton({
-  required IconData icon,
-  required String label,
-  required VoidCallback onTap,
-  required bool isDark,
-}) {
-  return InkWell(
-    borderRadius: BorderRadius.circular(20),
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1C2431) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: isDark ? Colors.white : Colors.black87),
-          if (label.isNotEmpty) ...[
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
 }

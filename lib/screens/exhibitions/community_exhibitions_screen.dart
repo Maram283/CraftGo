@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
@@ -20,7 +20,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
   bool _isLoading = true;
   String _error = '';
 
-  // ظ¤ظ¤ Theme helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Theme helpers ────────────────────────────────────────────────
   Color get bg => context.watch<AppState>().isDarkMode
       ? const Color(0xFF0D1420)
       : const Color(0xFFF5F6F8);
@@ -46,7 +46,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
     _loadExhibitions();
   }
 
-  // ظ¤ظ¤ Robust date parser (Timezone-safe) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Robust date parser (Timezone-safe) ──────────────────────────────────────────────
   static DateTime? _parseFlexibleDate(dynamic input) {
     if (input == null) return null;
     if (input is DateTime) return input;
@@ -88,14 +88,14 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
     return null;
   }
 
-  // ظ¤ظ¤ Status determiner ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Status determiner ──────────────────────────────────────────────
   static String _determineStatus(
       dynamic backendStatus, DateTime? start, DateTime? end) {
     if (backendStatus != null && backendStatus.toString().isNotEmpty) {
       final bs = backendStatus.toString().trim().toLowerCase();
-      if (bs == 'active' || bs == '┘╪┤╪╖' || bs == 'ongoing') return 'Active';
-      if (bs == 'upcoming' || bs == '┘é╪د╪»┘à' || bs == 'future') return 'Upcoming';
-      if (bs == 'past' || bs == '┘à┘╪ز┘ç┘è' || bs == 'completed' || bs == 'ended') {
+      if (bs == 'active' || bs == 'نشط' || bs == 'ongoing') return 'Active';
+      if (bs == 'upcoming' || bs == 'قادم' || bs == 'future') return 'Upcoming';
+      if (bs == 'past' || bs == 'منتهي' || bs == 'completed' || bs == 'ended') {
         return 'Past';
       }
     }
@@ -117,7 +117,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
     return 'Upcoming';
   }
 
-  // ظ¤ظ¤ Soft pastel gradient generator ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Soft pastel gradient generator ────────────────────────────────
   List<Color> _getPastelGradient(int index) {
     const pastelPalettes = [
       [Color(0xFFB8C0FF), Color(0xFFC8B6FF)],
@@ -130,7 +130,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
     return pastelPalettes[index % pastelPalettes.length];
   }
 
-  // ظ¤ظ¤ Load exhibitions ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Load exhibitions ────────────────────────────────────────────────
   Future<void> _loadExhibitions() async {
     setState(() {
       _isLoading = true;
@@ -141,7 +141,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
       if (data.isNotEmpty) {
         int index = 0;
         final mapped = data.map<Map<String, dynamic>>((item) {
-          // ظ¤ظ¤ 1. Parse raw dates matching ExhibitionDetailScreen ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 1. Parse raw dates matching ExhibitionDetailScreen ──────
           final rawStart =
               (item['startDate'] ?? item['start_date'] ?? item['start'] ?? '')
                   .toString();
@@ -152,7 +152,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
           final startDt = _parseFlexibleDate(rawStart);
           final endDt = _parseFlexibleDate(rawEnd);
 
-          // ظ¤ظ¤ 2. Parse selectedDates if explicitly provided ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 2. Parse selectedDates if explicitly provided ────────────
           List<DateTime> parsedSelectedDates = [];
           final selectedDatesRaw = item['selectedDates'] ??
               item['selected_dates'] ??
@@ -170,7 +170,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
             parsedSelectedDates.sort((a, b) => a.compareTo(b));
           }
 
-          // ظ¤ظ¤ 3. Clean date strings for display ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 3. Clean date strings for display ────────────────────────
           String startDateStr =
               rawStart.contains('T') ? rawStart.split('T')[0] : rawStart;
           if (startDateStr.isEmpty && startDt != null) {
@@ -185,11 +185,11 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                 '${endDt.year}-${endDt.month.toString().padLeft(2, '0')}-${endDt.day.toString().padLeft(2, '0')}';
           }
 
-          // ظ¤ظ¤ 4. Determine status ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 4. Determine status ────────────────────────────────────
           final rawStatus = item['status'] ?? item['state'];
           String status = _determineStatus(rawStatus, startDt, endDt);
 
-          // ظ¤ظ¤ 5. Parse participants matching ExhibitionDetailScreen ظ¤ظ¤
+          // ── 5. Parse participants matching ExhibitionDetailScreen ──
           final craftsmenRaw = item['ExhibitionCraftsmen'] ??
               item['exhibitionCraftsmen'] ??
               item['exhibition_craftsmen'] ??
@@ -262,7 +262,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
               .where((p) => (p['name'] as String).isNotEmpty)
               .toList();
 
-          // ظ¤ظ¤ 6. Gradient ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 6. Gradient ─────────────────────────────────────────────
           List<Color> gradientColors = _getPastelGradient(index++);
           if (item['gradient'] != null &&
               item['gradient'] is List &&
@@ -276,7 +276,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
             } catch (_) {}
           }
 
-          // ظ¤ظ¤ 7. Schedule ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 7. Schedule ─────────────────────────────────────────────
           final scheduleRaw = item['schedules'] ??
               item['Schedules'] ??
               item['schedule'] ??
@@ -284,7 +284,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
               [];
           final scheduleList = (scheduleRaw is List) ? scheduleRaw : [];
 
-          // ظ¤ظ¤ 8. Image URL ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 8. Image URL ────────────────────────────────────────────
           final imageUrl = item['bannerUrl'] ??
               item['imageUrl'] ??
               item['banner'] ??
@@ -292,7 +292,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
               item['coverImage'] ??
               '';
 
-          // ظ¤ظ¤ 9. Build final map ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+          // ── 9. Build final map ─────────────────────────────────────
           return {
             'id': item['id']?.toString() ?? '',
             'name': item['name'] ?? '',
@@ -353,11 +353,11 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
   String _statusLabel(String status) {
     switch (status) {
       case 'Active':
-        return t('┘╪┤╪╖', 'Active');
+        return t('نشط', 'Active');
       case 'Upcoming':
-        return t('┘é╪د╪»┘à', 'Upcoming');
+        return t('قادم', 'Upcoming');
       default:
-        return t('┘à┘╪ز┘ç┘è', 'Past');
+        return t('منتهي', 'Past');
     }
   }
 
@@ -414,7 +414,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
         backgroundColor: bg,
         body: Column(
           children: [
-            // ظ¤ظ¤ Hero banner ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Hero banner ──────────────────────────────────────────────
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -454,7 +454,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                t('┘à╪ش╪ز┘à╪╣ ╪د┘┘à╪╣╪د╪▒╪╢', 'Exhibition Community'),
+                                t('مجتمع المعارض', 'Exhibition Community'),
                                 style: GoogleFonts.cairo(
                                   color: heroTextColor,
                                   fontSize: 20,
@@ -462,7 +462,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                                 ),
                               ),
                               Text(
-                                t('╪د┘â╪ز╪┤┘╪î ╪┤╪د╪▒┘â╪î ┘ê╪ز┘ê╪د╪╡┘',
+                                t('اكتشف، شارك، وتواصل',
                                     'Discover - Connect - Attend'),
                                 style: GoogleFonts.cairo(
                                   color: heroSubtextColor,
@@ -484,7 +484,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                           style: TextStyle(color: heroTextColor),
                           decoration: InputDecoration(
                             hintText:
-                                t('╪د╪ذ╪ص╪س ╪╣┘ ┘à╪╣╪▒╪╢...', 'Search exhibitions...'),
+                                t('ابحث عن معرض...', 'Search exhibitions...'),
                             hintStyle: TextStyle(
                               color: heroSubtextColor,
                               fontSize: 14,
@@ -516,9 +516,9 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                         ),
                         unselectedLabelStyle: GoogleFonts.cairo(fontSize: 13),
                         tabs: [
-                          Tab(text: t('┘╪┤╪╖╪ر', 'Active')),
-                          Tab(text: t('┘é╪د╪»┘à╪ر', 'Upcoming')),
-                          Tab(text: t('┘à┘╪ز┘ç┘è╪ر', 'Past')),
+                          Tab(text: t('نشطة', 'Active')),
+                          Tab(text: t('قادمة', 'Upcoming')),
+                          Tab(text: t('منتهية', 'Past')),
                         ],
                       ),
                     ],
@@ -527,7 +527,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
               ),
             ),
 
-            // ظ¤ظ¤ Body ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Body ─────────────────────────────────────────────────────
             Expanded(
               child: Container(
                 color: bg,
@@ -542,7 +542,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                                     size: 48, color: Colors.red),
                                 const SizedBox(height: 12),
                                 Text(
-                                  t('╪ص╪»╪س ╪«╪╖╪ث', 'Something went wrong'),
+                                  t('حدث خطأ', 'Something went wrong'),
                                   style: GoogleFonts.cairo(
                                       color: textColor, fontSize: 16),
                                 ),
@@ -560,7 +560,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                                     backgroundColor: accent,
                                     foregroundColor: Colors.black,
                                   ),
-                                  child: Text(t('╪ح╪╣╪د╪»╪ر ╪د┘┘à╪ص╪د┘ê┘╪ر', 'Retry')),
+                                  child: Text(t('إعادة المحاولة', 'Retry')),
                                 ),
                               ],
                             ),
@@ -578,7 +578,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
                                           size: 60, color: dim),
                                       const SizedBox(height: 12),
                                       Text(
-                                        t('┘╪د ╪ز┘ê╪ش╪» ┘à╪╣╪د╪▒╪╢ ╪ص╪د┘┘è╪د┘ï',
+                                        t('لا توجد معارض حالياً',
                                             'No exhibitions right now'),
                                         style: GoogleFonts.cairo(
                                             color: dim, fontSize: 15),
@@ -618,7 +618,7 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
   }
 }
 
-// ظ¤ظ¤ظ¤ Community Card ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+// ─── Community Card ──────────────────────────────────────────────────
 class _ExhibitionCommunityCard extends StatefulWidget {
   final Map<String, dynamic> exhibition;
   final AppState appState;
@@ -654,7 +654,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
 
   String t(String ar, String en) => widget.appState.isArabic ? ar : en;
 
-  // ظ¤ظ¤ظ¤ Mini Calendar ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ─── Mini Calendar ──────────────────────────────────────────────────
   Widget _buildMiniCalendar(
       DateTime start, DateTime end, List<DateTime> selectedDates) {
     final accent = widget.accent;
@@ -673,18 +673,18 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
 
     final monthNames = widget.appState.isArabic
         ? [
-            '┘è┘╪د┘è╪▒',
-            '┘╪ذ╪▒╪د┘è╪▒',
-            '┘à╪د╪▒╪│',
-            '╪ث╪ذ╪▒┘è┘',
-            '┘à╪د┘è┘ê',
-            '┘è┘ê┘┘è┘ê',
-            '┘è┘ê┘┘è┘ê',
-            '╪ث╪║╪│╪╖╪│',
-            '╪│╪ذ╪ز┘à╪ذ╪▒',
-            '╪ث┘â╪ز┘ê╪ذ╪▒',
-            '┘┘ê┘┘à╪ذ╪▒',
-            '╪»┘è╪│┘à╪ذ╪▒'
+            'يناير',
+            'فبراير',
+            'مارس',
+            'أبريل',
+            'مايو',
+            'يونيو',
+            'يوليو',
+            'أغسطس',
+            'سبتمبر',
+            'أكتوبر',
+            'نوفمبر',
+            'ديسمبر'
           ]
         : [
             'Jan',
@@ -702,7 +702,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
           ];
 
     final dayHeaders = widget.appState.isArabic
-        ? ['╪ث╪ص', '╪ح╪س', '╪س┘', '╪ث╪▒', '╪«┘à', '╪ش┘à', '╪│╪ذ']
+        ? ['أح', 'إث', 'ثل', 'أر', 'خم', 'جم', 'سب']
         : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
     return Column(
@@ -729,7 +729,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '${widget.formatDate(start.toIso8601String().split('T')[0])} ظْ ${widget.formatDate(end.toIso8601String().split('T')[0])}',
+                '${widget.formatDate(start.toIso8601String().split('T')[0])} → ${widget.formatDate(end.toIso8601String().split('T')[0])}',
                 style: GoogleFonts.cairo(
                   color: accent,
                   fontSize: 10,
@@ -806,7 +806,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
     );
   }
 
-  // ظ¤ظ¤ظ¤ Booth Distribution ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ─── Booth Distribution ─────────────────────────────────────────────
   Widget _buildBoothDistribution(
       List<dynamic> participants, int rows, int cols) {
     final accent = widget.accent;
@@ -819,7 +819,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          t('╪ز┘ê╪▓┘è╪╣ ╪د┘╪ث┘â╪┤╪د┘â', 'Booth Distribution'),
+          t('توزيع الأكشاك', 'Booth Distribution'),
           style: GoogleFonts.cairo(
             color: textColor,
             fontWeight: FontWeight.bold,
@@ -884,7 +884,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                   ],
                   if (!isOccupied)
                     Text(
-                      t('┘à╪ز╪د╪ص', 'Available'),
+                      t('متاح', 'Available'),
                       style: TextStyle(
                         color: dim,
                         fontSize: 8,
@@ -899,8 +899,8 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _legendItem(accent, t('┘à╪ص╪ش┘ê╪▓', 'Taken')),
-            _legendItem(Colors.transparent, t('┘à╪ز╪د╪ص', 'Available')),
+            _legendItem(accent, t('محجوز', 'Taken')),
+            _legendItem(Colors.transparent, t('متاح', 'Available')),
           ],
         ),
       ],
@@ -938,7 +938,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
     );
   }
 
-  // ظ¤ظ¤ظ¤ Daily Schedule ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ─── Daily Schedule ──────────────────────────────────────────────────
   Widget _buildDailySchedule(List<dynamic> schedule) {
     final textColor = widget.textColor;
     final dim = widget.dim;
@@ -950,7 +950,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          t('╪د┘╪ش╪»┘ê┘ ╪د┘┘è┘ê┘à┘è', 'Daily Schedule'),
+          t('الجدول اليومي', 'Daily Schedule'),
           style: GoogleFonts.cairo(
             color: textColor,
             fontWeight: FontWeight.bold,
@@ -1080,7 +1080,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ظ¤ظ¤ Banner ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Banner ────────────────────────────────────────────────
             Container(
               height: 95,
               decoration: BoxDecoration(
@@ -1199,8 +1199,8 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                           ),
                           child: Text(
                             type == 'Public'
-                                ? t('╪╣╪د┘à', 'Public')
-                                : t('╪«╪د╪╡', 'Private'),
+                                ? t('عام', 'Public')
+                                : t('خاص', 'Private'),
                             style: GoogleFonts.cairo(
                               color: Colors.white70,
                               fontSize: 10,
@@ -1214,7 +1214,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
               ),
             ),
 
-            // ظ¤ظ¤ Quick info row ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Quick info row ──────────────────────────────────────
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Wrap(
@@ -1223,7 +1223,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                 children: [
                   _chip(
                     Icons.calendar_today,
-                    '${widget.formatDate(startDate)} ظْ ${widget.formatDate(endDate)}',
+                    '${widget.formatDate(startDate)} → ${widget.formatDate(endDate)}',
                     widget.dim,
                   ),
                   _chip(
@@ -1233,21 +1233,21 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                   ),
                   _chip(
                     Icons.groups,
-                    '${participants.length}/${capacity > 0 ? capacity : "ظêئ"}',
+                    '${participants.length}/${capacity > 0 ? capacity : "∞"}',
                     accent,
                   ),
                 ],
               ),
             ),
 
-            // ظ¤ظ¤ Attending Artisans ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Attending Artisans ──────────────────────────────────
             if (participants.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Row(
                   children: [
                     Text(
-                      t('╪د┘╪ص╪▒┘┘è┘ê┘ ╪د┘┘à╪┤╪د╪▒┘â┘ê┘:', 'Participating Artisans:'),
+                      t('الحرفيون المشاركون:', 'Participating Artisans:'),
                       style: GoogleFonts.cairo(
                         color: widget.dim,
                         fontSize: 12,
@@ -1306,7 +1306,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                 ),
               ),
 
-            // ظ¤ظ¤ Expand toggle ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Expand toggle ────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: InkWell(
@@ -1317,8 +1317,8 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                   children: [
                     Text(
                       _expanded
-                          ? t('╪ح╪«┘╪د╪ة ╪د┘╪ز┘╪د╪╡┘è┘', 'Hide Details')
-                          : t('╪╣╪▒╪╢ ╪د┘╪ز┘╪د╪╡┘è┘', 'Show Details'),
+                          ? t('إخفاء التفاصيل', 'Hide Details')
+                          : t('عرض التفاصيل', 'Show Details'),
                       style: GoogleFonts.cairo(
                         color: accent,
                         fontSize: 12,
@@ -1337,7 +1337,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
               ),
             ),
 
-            // ظ¤ظ¤ Expanded panel ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Expanded panel ──────────────────────────────────────
             AnimatedCrossFade(
               firstChild: const SizedBox.shrink(),
               secondChild: Padding(
@@ -1371,17 +1371,17 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    // ظ¤ظ¤ Booth Distribution ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+                    // ── Booth Distribution ─────────────────────────
                     _buildBoothDistribution(participants, boothRows, boothCols),
                     const SizedBox(height: 16),
-                    // ظ¤ظ¤ Daily Schedule ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+                    // ── Daily Schedule ─────────────────────────────
                     if (schedule.isNotEmpty) ...[
                       _buildDailySchedule(schedule),
                       const SizedBox(height: 16),
                     ],
-                    // ظ¤ظ¤ Full Participants List ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+                    // ── Full Participants List ─────────────────────
                     Text(
-                      t('┘é╪د╪خ┘à╪ر ╪د┘╪ص╪▒┘┘è┘è┘ ╪د┘┘à╪┤╪د╪▒┘â┘è┘',
+                      t('قائمة الحرفيين المشاركين',
                           'Participating Artisans List'),
                       style: GoogleFonts.cairo(
                         color: widget.textColor,
@@ -1392,7 +1392,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                     const SizedBox(height: 8),
                     if (participants.isEmpty)
                       Text(
-                        t('┘╪د ┘è┘ê╪ش╪» ╪ص╪▒┘┘è┘ê┘ ┘à╪┤╪د╪▒┘â┘ê┘ ╪ص╪ز┘ë ╪د┘╪ت┘',
+                        t('لا يوجد حرفيون مشاركون حتى الآن',
                             'No participating artisans yet'),
                         style: GoogleFonts.cairo(
                           color: widget.dim,
@@ -1471,7 +1471,7 @@ class _ExhibitionCommunityCardState extends State<_ExhibitionCommunityCard> {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    t('┘â╪┤┘â', 'Booth') + ' ${p['boothId']}',
+                                    t('كشك', 'Booth') + ' ${p['boothId']}',
                                     style: GoogleFonts.cairo(
                                       color: widget.dim,
                                       fontSize: 9,

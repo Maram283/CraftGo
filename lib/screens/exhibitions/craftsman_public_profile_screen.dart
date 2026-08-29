@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
@@ -93,7 +93,7 @@ class _CraftsmanPublicProfileScreenState
             final customer = r['customer'] as Map<String, dynamic>? ?? {};
             return {
               'id': r['id']?.toString() ?? '',
-              'customerName': customer['name'] ?? '┘à╪│╪ز╪«╪»┘à',
+              'customerName': customer['name'] ?? 'مستخدم',
               'customerNameEn': customer['name'] ?? 'User',
               'rating': r['rating'] ?? 5,
               'commentAr': r['commentAr'] ?? '',
@@ -150,7 +150,7 @@ class _CraftsmanPublicProfileScreenState
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            t('╪د┘┘à┘┘ ╪د┘╪┤╪«╪╡┘è', 'Profile'),
+            t('الملف الشخصي', 'Profile'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -163,7 +163,7 @@ class _CraftsmanPublicProfileScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ظ¤ظ¤ Header ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+              // ── Header ────────────────────────────────────────────────
               Row(
                 children: [
                   CircleAvatar(
@@ -222,7 +222,7 @@ class _CraftsmanPublicProfileScreenState
               ),
               const SizedBox(height: 20),
 
-              // ظ¤ظ¤ Stats ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+              // ── Stats ──────────────────────────────────────────────────
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(
@@ -235,14 +235,14 @@ class _CraftsmanPublicProfileScreenState
                   children: [
                     _Stat(
                       value: rating.toStringAsFixed(1),
-                      label: t('╪د┘╪ز┘é┘è┘è┘à', 'Rating'),
+                      label: t('التقييم', 'Rating'),
                       accent: accent,
                       dim: dim,
                     ),
                     _StatDivider(color: border),
                     _Stat(
                       value: '$completedOrders',
-                      label: t('╪╖┘╪ذ╪د╪ز ┘à┘â╪ز┘à┘╪ر', 'Completed'),
+                      label: t('طلبات مكتملة', 'Completed'),
                       accent: accent,
                       dim: dim,
                     ),
@@ -261,7 +261,7 @@ class _CraftsmanPublicProfileScreenState
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              t('╪د┘┘à┘╪╢┘╪ر', 'Favorite'),
+                              t('المفضلة', 'Favorite'),
                               style: GoogleFonts.cairo(
                                 color: dim,
                                 fontSize: 11,
@@ -276,11 +276,11 @@ class _CraftsmanPublicProfileScreenState
               ),
               const SizedBox(height: 24),
 
-              // ظ¤ظ¤ Bio ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+              // ── Bio ────────────────────────────────────────────────────
               if (_artisan['bio'] != null &&
                   _artisan['bio'].toString().isNotEmpty) ...[
                 Text(
-                  t('┘╪ذ╪░╪ر', 'About'),
+                  t('نبذة', 'About'),
                   style: GoogleFonts.cairo(
                     color: text,
                     fontSize: 16,
@@ -301,10 +301,10 @@ class _CraftsmanPublicProfileScreenState
                 const SizedBox(height: 24),
               ],
 
-              // ظ¤ظ¤ Specializations ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+              // ── Specializations ──────────────────────────────────────
               if (specializations.isNotEmpty) ...[
                 Text(
-                  t('╪د┘╪ز╪«╪╡╪╡╪د╪ز', 'Specializations'),
+                  t('التخصصات', 'Specializations'),
                   style: GoogleFonts.cairo(
                     color: text,
                     fontSize: 16,
@@ -328,11 +328,11 @@ class _CraftsmanPublicProfileScreenState
                 const SizedBox(height: 24),
               ],
 
-              // ظ¤ظ¤ Portfolio ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+              // ── Portfolio ──────────────────────────────────────────────
               if (_artisan['PortfolioItems'] != null &&
                   (_artisan['PortfolioItems'] as List).isNotEmpty) ...[
                 Text(
-                  t('╪ث╪╣┘à╪د┘┘ç', 'Portfolio'),
+                  t('أعماله', 'Portfolio'),
                   style: GoogleFonts.cairo(
                     color: text,
                     fontSize: 16,
@@ -367,7 +367,7 @@ class _CraftsmanPublicProfileScreenState
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              title ?? t('┘à┘╪ز╪ش', 'Item'),
+                              title ?? t('منتج', 'Item'),
                               style: GoogleFonts.cairo(
                                 color: text,
                                 fontSize: 11,
@@ -385,9 +385,9 @@ class _CraftsmanPublicProfileScreenState
                 const SizedBox(height: 24),
               ],
 
-              // ظ¤ظ¤ Reviews ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+              // ── Reviews ──────────────────────────────────────────────
               Text(
-                t('╪د┘╪ز┘é┘è┘è┘à╪د╪ز', 'Reviews'),
+                t('التقييمات', 'Reviews'),
                 style: GoogleFonts.cairo(
                   color: text,
                   fontSize: 16,
@@ -405,7 +405,7 @@ class _CraftsmanPublicProfileScreenState
                   ),
                   child: Center(
                     child: Text(
-                      t('┘╪د ╪ز┘ê╪ش╪» ╪ز┘é┘è┘è┘à╪د╪ز ╪ص╪ز┘ë ╪د┘╪ت┘', 'No reviews yet'),
+                      t('لا توجد تقييمات حتى الآن', 'No reviews yet'),
                       style: GoogleFonts.cairo(color: dim, fontSize: 14),
                     ),
                   ),
@@ -439,7 +439,7 @@ class _CraftsmanPublicProfileScreenState
   }
 }
 
-// ظ¤ظ¤ظ¤ Helper Widgets ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+// ─── Helper Widgets ──────────────────────────────────────────────────
 
 class _Stat extends StatelessWidget {
   final String value, label;

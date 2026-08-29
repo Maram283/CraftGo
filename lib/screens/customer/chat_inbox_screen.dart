@@ -426,30 +426,39 @@ class _ChatInboxScreenState extends State<ChatInboxScreen> {
       textDirection: direction,
       child: Scaffold(
         backgroundColor: backgroundColor,
-        appBar: AppBar(
-          backgroundColor: backgroundColor,
-          foregroundColor: primaryTextColor,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          title: Text(
-            t('الرسائل', 'Chats'),
-            style: GoogleFonts.cairo(
-              color: primaryTextColor,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          actions: [
-            IconButton(
-              tooltip: t('تحديث', 'Refresh'),
-              onPressed: _loading ? null : _loadChats,
-              icon: Icon(
-                Icons.refresh_rounded,
-                color: secondaryTextColor,
-              ),
-            ),
-          ],
-        ),
+        appBar: Navigator.canPop(context)
+            ? AppBar(
+                backgroundColor: backgroundColor,
+                foregroundColor: primaryTextColor,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: Icon(
+                    widget.isArabic ? Icons.arrow_forward : Icons.arrow_back,
+                    color: primaryTextColor,
+                  ),
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+                title: Text(
+                  t('الرسائل', 'Chats'),
+                  style: GoogleFonts.cairo(
+                    color: primaryTextColor,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: t('تحديث', 'Refresh'),
+                    onPressed: _loading ? null : _loadChats,
+                    icon: Icon(
+                      Icons.refresh_rounded,
+                      color: secondaryTextColor,
+                    ),
+                  ),
+                ],
+              )
+            : null,
         body: Column(
           children: [
             Padding(

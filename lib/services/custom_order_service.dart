@@ -11,7 +11,7 @@ class CustomOrderService {
 
     if (value is Map) {
       return value.map(
-            (key, val) => MapEntry(key.toString(), _toJsonSafe(val)),
+        (key, val) => MapEntry(key.toString(), _toJsonSafe(val)),
       );
     }
 
@@ -62,7 +62,8 @@ class CustomOrderService {
 
   static Future<List<dynamic>> getTemplatesByArtisan(String artisanId) async {
     try {
-      final response = await ApiService.get('/custom-orders/templates/artisan/$artisanId');
+      final response =
+          await ApiService.get('/custom-orders/templates/artisan/$artisanId');
       if (response.statusCode == 200) return jsonDecode(response.body);
       return [];
     } catch (e) {
@@ -70,9 +71,11 @@ class CustomOrderService {
     }
   }
 
-  static Future<Map<String, dynamic>?> getTemplateById(String templateId) async {
+  static Future<Map<String, dynamic>?> getTemplateById(
+      String templateId) async {
     try {
-      final response = await ApiService.get('/custom-orders/templates/$templateId');
+      final response =
+          await ApiService.get('/custom-orders/templates/$templateId');
       if (response.statusCode == 200) return jsonDecode(response.body);
       return null;
     } catch (e) {
@@ -80,9 +83,12 @@ class CustomOrderService {
     }
   }
 
-  static Future<bool> updateTemplate(String templateId, Map<String, dynamic> fields) async {
+  static Future<bool> updateTemplate(
+      String templateId, Map<String, dynamic> fields) async {
     try {
-      final response = await ApiService.put('/custom-orders/templates/$templateId', body: fields);
+      final response = await ApiService.put(
+          '/custom-orders/templates/$templateId',
+          body: fields);
       return response.statusCode == 200;
     } catch (e) {
       return false;
@@ -91,7 +97,8 @@ class CustomOrderService {
 
   static Future<bool> deleteTemplate(String templateId) async {
     try {
-      final response = await ApiService.delete('/custom-orders/templates/$templateId');
+      final response =
+          await ApiService.delete('/custom-orders/templates/$templateId');
       return response.statusCode == 200;
     } catch (e) {
       return false;
@@ -134,7 +141,7 @@ class CustomOrderService {
 
       throw Exception(
         'POST /custom-orders/requests failed '
-            '(${response.statusCode}): ${response.body}',
+        '(${response.statusCode}): ${response.body}',
       );
     } catch (e) {
       rethrow;
@@ -143,7 +150,8 @@ class CustomOrderService {
 
   static Future<List<dynamic>> getRequestsByArtisan(String artisanId) async {
     try {
-      final response = await ApiService.get('/custom-orders/requests/artisan/$artisanId');
+      final response =
+          await ApiService.get('/custom-orders/requests/artisan/$artisanId');
       if (response.statusCode == 200) return jsonDecode(response.body);
       return [];
     } catch (e) {
@@ -153,7 +161,8 @@ class CustomOrderService {
 
   static Future<List<dynamic>> getRequestsByCustomer(String customerId) async {
     try {
-      final response = await ApiService.get('/custom-orders/requests/customer/$customerId');
+      final response =
+          await ApiService.get('/custom-orders/requests/customer/$customerId');
       if (response.statusCode == 200) return jsonDecode(response.body);
       return [];
     } catch (e) {
@@ -170,22 +179,27 @@ class CustomOrderService {
     required String notesEn,
   }) async {
     try {
-      final response = await ApiService.post('/custom-orders/requests/$requestId/respond', body: {
-        'breakdown': breakdown,
-        'tasks': tasks,
-        'deliveryDate': deliveryDate,
-        'notesAr': notesAr,
-        'notesEn': notesEn,
-      });
+      final response = await ApiService.post(
+          '/custom-orders/requests/$requestId/respond',
+          body: {
+            'breakdown': breakdown,
+            'tasks': tasks,
+            'deliveryDate': deliveryDate,
+            'notesAr': notesAr,
+            'notesEn': notesEn,
+          });
       return response.statusCode == 200;
     } catch (e) {
       return false;
     }
   }
 
-  static Future<bool> updateRequestStatus(String requestId, String status) async {
+  static Future<bool> updateRequestStatus(
+      String requestId, String status) async {
     try {
-      final response = await ApiService.patch('/custom-orders/requests/$requestId/status', body: {'status': status});
+      final response = await ApiService.patch(
+          '/custom-orders/requests/$requestId/status',
+          body: {'status': status});
       return response.statusCode == 200;
     } catch (e) {
       return false;
@@ -212,7 +226,7 @@ class CustomOrderService {
 
       debugPrint(
         'Update custom order progress failed '
-            '(${response.statusCode}): ${response.body}',
+        '(${response.statusCode}): ${response.body}',
       );
       return false;
     } catch (e) {
@@ -223,9 +237,31 @@ class CustomOrderService {
 
   static Future<bool> signContract(String requestId) async {
     try {
-      final response = await ApiService.post('/custom-orders/requests/$requestId/sign');
+      final response =
+          await ApiService.post('/custom-orders/requests/$requestId/sign');
       return response.statusCode == 200;
     } catch (e) {
+      return false;
+    }
+  }
+
+// Add to CustomOrderService
+  static Future<bool> updateDeliveryInfo({
+    required String requestId,
+    required String deliveryAddress,
+    required String customerPhone,
+  }) async {
+    try {
+      final response = await ApiService.patch(
+        '/custom-orders/requests/$requestId/delivery',
+        body: {
+          'deliveryAddress': deliveryAddress,
+          'customerPhone': customerPhone,
+        },
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('updateDeliveryInfo error: $e');
       return false;
     }
   }

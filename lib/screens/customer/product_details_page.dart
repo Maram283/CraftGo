@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'artisan_profile_page.dart';
+import 'order_confirmation_screen.dart';
 import 'ai_chatbot_screen.dart' as import_chat;
 import '../../services/api_service.dart';
 import '../../services/products_service.dart';
@@ -165,32 +166,91 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
   Future<void> _buyNow() async {
     final addressController = TextEditingController();
-    final address = await showDialog<String>(
+    final phoneController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: surface,
-        title: Text(t('عنوان التوصيل', 'Delivery address'), style: GoogleFonts.cairo(color: text)),
-        content: TextField(
-          controller: addressController,
-          style: GoogleFonts.cairo(color: text),
-          decoration: InputDecoration(hintText: t('نابلس، اسم الشارع، المبنى...', 'Nablus, street, building...')),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          t('معلومات الطلب والتوصيل', 'Order & Delivery Information'),
+          style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                t(
+                  'يرجى إدخال عنوان التوصيل ورقم الهاتف. سيتم إرسال الطلب إلى الحرفي للمراجعة قبل الدفع.',
+                  'Please enter your delivery address & phone number. Your order will be sent to the artisan for review before payment.',
+                ),
+                style: GoogleFonts.cairo(color: dim, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: addressController,
+                style: GoogleFonts.cairo(color: text),
+                decoration: InputDecoration(
+                  labelText: t('عنوان التوصيل', 'Delivery address'),
+                  labelStyle: GoogleFonts.cairo(color: dim),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: Icon(Icons.location_on_outlined, color: accent),
+                ),
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? t('يرجى إدخال عنوان التوصيل', 'Please enter delivery address')
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                style: GoogleFonts.cairo(color: text),
+                decoration: InputDecoration(
+                  labelText: t('رقم الهاتف', 'Customer Phone Number'),
+                  labelStyle: GoogleFonts.cairo(color: dim),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: Icon(Icons.phone_outlined, color: accent),
+                ),
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? t('يرجى إدخال رقم الهاتف', 'Please enter phone number')
+                    : null,
+              ),
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t('إلغاء', 'Cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
+          ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: accent),
             onPressed: () {
-              final value = addressController.text.trim();
-              if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, true);
+              }
             },
-            child: Text(t('متابعة للدفع', 'Continue to payment')),
+            child: Text(t('إرسال الطلب', 'Place Order'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
-    addressController.dispose();
-    if (address == null || !mounted) return;
+
+    final address = addressController.text.trim();
+    final phone = phoneController.text.trim();
+
+    if (confirmed != true || !mounted) {
+      addressController.dispose();
+      phoneController.dispose();
+      return;
+    }
+
     try {
-      _showSnack(t('جاري تجهيز الدفع الآمن...', 'Preparing secure checkout...'));
+      _showSnack(t('جاري إرسال الطلب...', 'Sending order request...'));
       final created = await ProductsService.createCheckoutOrders(
         items: [{
           'productId': widget.product['id'].toString(),
@@ -198,17 +258,36 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           'buyNow': true,
         }],
         deliveryAddress: address,
+        customerPhone: phone,
       );
-      final orders = List<dynamic>.from(created?['orders'] ?? const []);
-      final ids = orders.map((e) => (e as Map)['id'].toString()).toList();
-      if (ids.isEmpty) throw Exception('Order was not created');
-      final checkout = await ProductsService.startProductCheckout(ids);
-      final uri = Uri.parse(checkout['checkoutUrl'].toString());
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
-      if (!opened) throw Exception('Could not open Stripe Checkout');
-      if (mounted) _showSnack(t('أكملي الدفع التجريبي ثم عودي إلى طلباتك', 'Complete the test payment, then return to My Orders'));
+
+      final orders = List<Map<String, dynamic>>.from(
+        (created?['orders'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+
+      if (orders.isEmpty) throw Exception('Order was not created');
+
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => OrderConfirmationScreen(
+                  isArabic: isArabic,
+                  isDarkMode: isDarkMode,
+                  orders: orders,
+                ),
+              ),
+            );
+          }
+        });
+      }
     } catch (e) {
-      if (mounted) _showSnack(t('تعذر بدء الدفع: $e', 'Could not start checkout: $e'));
+      if (mounted) _showSnack(t('تعذر إنشاء الطلب: $e', 'Could not create order: $e'));
+    } finally {
+      addressController.dispose();
+      phoneController.dispose();
     }
   }
 

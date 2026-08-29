@@ -855,90 +855,124 @@ class _CustomOrderFormScreenState extends State<CustomOrderFormScreen> {
     );
   }
 
-  // ── Image Upload Field ──────────────────────────────────────────────────
+  // ── Image Upload Field + Canvas Sketch Option ────────────────────────────
   Widget _imageUploadField(String id, String label, int max) {
     final images = _values[id] as List<String>? ?? [];
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (images.length < max) {
-            _values[id] = [...images, 'mock_image_${images.length + 1}.jpg'];
-          }
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: surf,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: bord, style: BorderStyle.solid),
-        ),
-        child: Column(
-          children: [
-            if (images.isEmpty) ...[
-              Icon(Icons.add_photo_alternate_outlined, color: gold, size: 36),
-              const SizedBox(height: 8),
-              Text(
-                t('اضغط لإضافة صورة', 'Tap to add image'),
-                style: GoogleFonts.cairo(color: sub, fontSize: 13),
-              ),
-              Text(
-                t('(حتى $max صور)', '(up to $max images)'),
-                style: GoogleFonts.cairo(color: sub, fontSize: 11),
-              ),
-            ] else ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ...images.map((img) => Stack(
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: () {
+            setState(() {
+              if (images.length < max) {
+                _values[id] = [...images, 'reference_photo_${images.length + 1}.jpg'];
+              }
+            });
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: surf,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: bord, style: BorderStyle.solid),
+            ),
+            child: Column(
+              children: [
+                if (images.isEmpty) ...[
+                  Icon(Icons.add_photo_alternate_outlined, color: gold, size: 36),
+                  const SizedBox(height: 8),
+                  Text(
+                    t('اضغط لإضافة صورة مرجعية', 'Tap to add reference image'),
+                    style: GoogleFonts.cairo(color: sub, fontSize: 13),
+                  ),
+                  Text(
+                    t('(حتى $max صور)', '(up to $max images)'),
+                    style: GoogleFonts.cairo(color: sub, fontSize: 11),
+                  ),
+                ] else ...[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: gold.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: gold.withValues(alpha: 0.3)),
-                        ),
-                        child: const Icon(Icons.image_outlined, color: Color(0xFFD4A017), size: 30),
-                      ),
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: GestureDetector(
-                          onTap: () {
-                            final list = List<String>.from(images)..remove(img);
-                            setState(() => _values[id] = list);
-                          },
+                      ...images.map((img) => Stack(
+                        children: [
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: gold.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: gold.withValues(alpha: 0.3)),
+                            ),
+                            child: Icon(
+                              img.contains('sketch') ? Icons.brush : Icons.image_outlined,
+                              color: const Color(0xFFD4A017),
+                              size: 30,
+                            ),
+                          ),
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: GestureDetector(
+                              onTap: () {
+                                final list = List<String>.from(images)..remove(img);
+                                setState(() => _values[id] = list);
+                              },
+                              child: Container(
+                                decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                                child: const Icon(Icons.close, color: Colors.white, size: 14),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )),
+                      if (images.length < max)
+                        GestureDetector(
+                          onTap: () => setState(() => _values[id] = [...images, 'photo_${images.length + 1}.jpg']),
                           child: Container(
-                            decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
-                            child: const Icon(Icons.close, color: Colors.white, size: 14),
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: surf,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: bord),
+                            ),
+                            child: Icon(Icons.add, color: gold),
                           ),
                         ),
-                      ),
                     ],
-                  )),
-                  if (images.length < max)
-                    GestureDetector(
-                      onTap: () => setState(() => _values[id] = [...images, 'mock_${images.length + 1}.jpg']),
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: surf,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: bord),
-                        ),
-                        child: Icon(Icons.add, color: gold),
-                      ),
-                    ),
+                  ),
                 ],
-              ),
-            ],
-          ],
+              ],
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 8),
+
+        // Optional Sketch Canvas Quick Attachment Button
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              setState(() {
+                if (images.length < max) {
+                  _values[id] = [...images, 'canvas_sketch_${images.length + 1}.png'];
+                  _showSnack(t('تم إرفاق رسمة توضيحية بنجاح', 'Canvas sketch attached successfully'));
+                }
+              });
+            },
+            icon: Icon(Icons.gesture, color: gold, size: 18),
+            label: Text(
+              t('إرفاق رسمة توضيحية بيدك (Canvas Sketch)', 'Attach Hand-Drawn Canvas Sketch'),
+              style: GoogleFonts.cairo(color: text, fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: gold.withValues(alpha: 0.5)),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

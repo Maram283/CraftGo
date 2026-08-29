@@ -86,20 +86,20 @@ import 'session_service.dart';
 import 'package:flutter/foundation.dart';
 
 class ApiService {
-  // Automatically detects platform:
-  // - Chrome / Linux / Desktop: localhost
-  // - Android Emulator: 10.0.2.2
+  // ─── BASE URL ──────────────────────────────────────────────────────────
+  // For a physical Android device, use your computer's local IP.
+  // For emulator, use 10.0.2.2. For web/desktop, use localhost.
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:5000/api';
     } else if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5000/api';
+      return 'http://192.168.1.4:5000/api';
     } else {
       return 'http://localhost:5000/api';
     }
   }
 
-  // Helper method to get headers with JWT token
+  // ─── HEADERS ──────────────────────────────────────────────────────────
   static Future<Map<String, String>> _getHeaders() async {
     final token = await SessionService.getToken();
     final headers = {'Content-Type': 'application/json'};
@@ -109,13 +109,12 @@ class ApiService {
     return headers;
   }
 
-  // Generic GET request
+  // ─── HTTP METHODS ────────────────────────────────────────────────────
   static Future<http.Response> get(String endpoint) async {
     final headers = await _getHeaders();
     return await http.get(Uri.parse('$baseUrl$endpoint'), headers: headers);
   }
 
-  // Generic POST request
   static Future<http.Response> post(String endpoint,
       {Map<String, dynamic>? body}) async {
     final headers = await _getHeaders();
@@ -126,7 +125,6 @@ class ApiService {
     );
   }
 
-  // Generic PUT request
   static Future<http.Response> put(String endpoint,
       {Map<String, dynamic>? body}) async {
     final headers = await _getHeaders();
@@ -137,7 +135,6 @@ class ApiService {
     );
   }
 
-  // Generic PATCH request
   static Future<http.Response> patch(String endpoint,
       {Map<String, dynamic>? body}) async {
     final headers = await _getHeaders();
@@ -148,7 +145,6 @@ class ApiService {
     );
   }
 
-  // Generic DELETE request
   static Future<http.Response> delete(String endpoint) async {
     final headers = await _getHeaders();
     return await http.delete(Uri.parse('$baseUrl$endpoint'), headers: headers);

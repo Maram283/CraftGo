@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'custom_order_template.dart';
 import 'custom_order_request.dart';
 import '../../services/custom_order_service.dart';
+import '../../services/payment_service.dart';
 
 class CustomOrderProvider extends ChangeNotifier {
   // ── State ─────────────────────────────────────────────────────────────────
@@ -79,7 +80,7 @@ class CustomOrderProvider extends ChangeNotifier {
       _templates.removeWhere((t) => t.artisanId == artisanId);
       _templates.addAll(
         tData.map(
-              (t) => _templateFromJson(Map<String, dynamic>.from(t)),
+          (t) => _templateFromJson(Map<String, dynamic>.from(t)),
         ),
       );
     } catch (e) {
@@ -120,7 +121,9 @@ class CustomOrderProvider extends ChangeNotifier {
       descriptionEn: t['descriptionEn'] ?? '',
       basePrice: (t['basePrice'] as num).toDouble(),
       estimatedDays: t['estimatedDays'] ?? 1,
-      fields: (t['fields'] as List<dynamic>? ?? []).map((f) => TemplateField.fromJson(Map<String, dynamic>.from(f))).toList(),
+      fields: (t['fields'] as List<dynamic>? ?? [])
+          .map((f) => TemplateField.fromJson(Map<String, dynamic>.from(f)))
+          .toList(),
       createdAt: DateTime.parse(t['createdAt']),
     );
   }
@@ -150,16 +153,16 @@ class CustomOrderProvider extends ChangeNotifier {
       final breakdownRaw = response['breakdown'];
       final breakdown = breakdownRaw is List
           ? breakdownRaw.map((row) {
-        final m = row is Map
-            ? Map<String, dynamic>.from(row)
-            : <String, dynamic>{};
+              final m = row is Map
+                  ? Map<String, dynamic>.from(row)
+                  : <String, dynamic>{};
 
-        return PriceRow(
-          labelAr: (m['label_ar'] ?? m['labelAr'] ?? '').toString(),
-          labelEn: (m['label_en'] ?? m['labelEn'] ?? '').toString(),
-          amount: double.tryParse((m['amount'] ?? 0).toString()) ?? 0,
-        );
-      }).toList()
+              return PriceRow(
+                labelAr: (m['label_ar'] ?? m['labelAr'] ?? '').toString(),
+                labelEn: (m['label_en'] ?? m['labelEn'] ?? '').toString(),
+                amount: double.tryParse((m['amount'] ?? 0).toString()) ?? 0,
+              );
+            }).toList()
           : <PriceRow>[];
 
       final tasksRaw = response['tasks'];
@@ -167,8 +170,7 @@ class CustomOrderProvider extends ChangeNotifier {
           ? tasksRaw.map((e) => e.toString()).toList()
           : <String>[];
 
-      final deliveryRaw =
-          response['deliveryDate'] ?? response['delivery_date'];
+      final deliveryRaw = response['deliveryDate'] ?? response['delivery_date'];
 
       final deliveryDate =
           DateTime.tryParse(deliveryRaw?.toString() ?? '') ?? DateTime.now();
@@ -177,10 +179,8 @@ class CustomOrderProvider extends ChangeNotifier {
         breakdown: breakdown,
         tasks: tasks,
         deliveryDate: deliveryDate,
-        notesAr:
-        (response['notesAr'] ?? response['notes_ar'] ?? '').toString(),
-        notesEn:
-        (response['notesEn'] ?? response['notes_en'] ?? '').toString(),
+        notesAr: (response['notesAr'] ?? response['notes_ar'] ?? '').toString(),
+        notesEn: (response['notesEn'] ?? response['notes_en'] ?? '').toString(),
       );
     }
 
@@ -196,8 +196,8 @@ class CustomOrderProvider extends ChangeNotifier {
       status: (r['status'] ?? 'pending_artisan').toString(),
       filledFields: Map<String, dynamic>.from(r['filledFields'] ?? {}),
       artisanResponse: parsedResponse,
-      createdAt:
-      DateTime.tryParse((r['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      createdAt: DateTime.tryParse((r['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
       updatedAt: r['updatedAt'] == null
           ? null
           : DateTime.tryParse(r['updatedAt'].toString()),
@@ -207,7 +207,9 @@ class CustomOrderProvider extends ChangeNotifier {
           : DateTime.tryParse(r['contractSignedAt'].toString()),
       progressStage: r['progressStage']?.toString(),
       progressPercent:
-      int.tryParse((r['progressPercent'] ?? 0).toString()) ?? 0,
+          int.tryParse((r['progressPercent'] ?? 0).toString()) ?? 0,
+      deliveryPin: (r['deliveryOrder'] is Map ? r['deliveryOrder']['deliveryPin'] : r['deliveryPin'])?.toString(),
+      deliveryOrder: r['deliveryOrder'] is Map ? Map<String, dynamic>.from(r['deliveryOrder'] as Map) : null,
     );
   }
 
@@ -233,7 +235,13 @@ class CustomOrderProvider extends ChangeNotifier {
             labelAr: 'نوع القطعة',
             labelEn: 'Piece Type',
             required: true,
-            options: ['صندوق / Box', 'رف / Shelf', 'إطار / Frame', 'طاولة / Table', 'أخرى / Other'],
+            options: [
+              'صندوق / Box',
+              'رف / Shelf',
+              'إطار / Frame',
+              'طاولة / Table',
+              'أخرى / Other'
+            ],
           ),
           TemplateField(
             id: 'wood_type',
@@ -241,7 +249,12 @@ class CustomOrderProvider extends ChangeNotifier {
             labelAr: 'نوع الخشب',
             labelEn: 'Wood Type',
             required: true,
-            options: ['خشب الزيتون / Olive', 'الجوز / Walnut', 'الصنوبر / Pine', 'البلوط / Oak'],
+            options: [
+              'خشب الزيتون / Olive',
+              'الجوز / Walnut',
+              'الصنوبر / Pine',
+              'البلوط / Oak'
+            ],
           ),
           TemplateField(
             id: 'dimensions',
@@ -286,7 +299,8 @@ class CustomOrderProvider extends ChangeNotifier {
         categoryAr: 'تطريز',
         categoryEn: 'Embroidery',
         descriptionAr: 'اطلب قطعة تطريز فلسطيني أصيل بألوانك وأبعادك.',
-        descriptionEn: 'Order authentic Palestinian embroidery in your colors and size.',
+        descriptionEn:
+            'Order authentic Palestinian embroidery in your colors and size.',
         basePrice: 35.0,
         estimatedDays: 5,
         createdAt: DateTime.now().subtract(const Duration(days: 5)),
@@ -297,7 +311,12 @@ class CustomOrderProvider extends ChangeNotifier {
             labelAr: 'نوع القطعة',
             labelEn: 'Item type',
             required: true,
-            options: ['وشاح / Scarf', 'مفرش / Tablecloth', 'وسادة / Cushion', 'حقيبة / Bag'],
+            options: [
+              'وشاح / Scarf',
+              'مفرش / Tablecloth',
+              'وسادة / Cushion',
+              'حقيبة / Bag'
+            ],
           ),
           TemplateField(
             id: 'size',
@@ -319,7 +338,12 @@ class CustomOrderProvider extends ChangeNotifier {
             type: 'dropdown',
             labelAr: 'نمط التطريز',
             labelEn: 'Embroidery pattern',
-            options: ['تقليدي / Traditional', 'حديث / Modern', 'هندسي / Geometric', 'زهري / Floral'],
+            options: [
+              'تقليدي / Traditional',
+              'حديث / Modern',
+              'هندسي / Geometric',
+              'زهري / Floral'
+            ],
           ),
           TemplateField(
             id: 'notes',
@@ -438,8 +462,8 @@ class CustomOrderProvider extends ChangeNotifier {
           saved['filledFields'] ?? filledFields,
         ),
         createdAt: DateTime.tryParse(
-          (saved['createdAt'] ?? '').toString(),
-        ) ??
+              (saved['createdAt'] ?? '').toString(),
+            ) ??
             DateTime.now(),
         updatedAt: saved['updatedAt'] == null
             ? null
@@ -464,24 +488,47 @@ class CustomOrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> customerAccept(String requestId) async {
+  Future<void> acceptAndPay({
+    required String requestId,
+    required bool darkMode,
+  }) async {
     _loading = true;
     _error = null;
     notifyListeners();
 
-    final ok = await CustomOrderService.updateRequestStatus(
-      requestId,
-      'in_progress',
-    );
+    try {
+      // Optionally log local request details, backend will validate total and request ID
+      final req = findRequest(requestId);
+      if (req != null) {
+        debugPrint('[acceptAndPay] Found local request ${req.id}, total: ${req.artisanResponse?.total}');
+      }
 
-    if (ok) {
+      // Pay with Stripe
+      final result = await PaymentService.payCustomOrder(
+        requestId: requestId,
+        darkMode: darkMode,
+      );
+
+      // Update local status after successful payment
       _updateStatus(requestId, 'in_progress');
-    } else {
-      _error = 'Failed to accept custom order';
-    }
+      // Also update contractSigned and paidAt if needed
+      final idx = _requests.indexWhere((r) => r.id == requestId);
+      if (idx != -1) {
+        _requests[idx] = _requests[idx].copyWith(
+          contractSigned: true,
+          contractSignedAt: DateTime.now(),
+          status: 'in_progress',
+        );
+      }
 
-    _loading = false;
-    notifyListeners();
+      _loading = false;
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      _loading = false;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> customerReject(String requestId) async {
@@ -616,6 +663,7 @@ class CustomOrderProvider extends ChangeNotifier {
 
     notifyListeners();
   }
+
   Future<void> deleteAllTemplatesForArtisan(String artisanId) async {
     _loading = true;
     notifyListeners();
@@ -667,8 +715,6 @@ class CustomOrderProvider extends ChangeNotifier {
     await signContract(requestId);
   }
 }
-
-
 
 // // lib/providers/custom_order_provider.dart
 // import 'package:flutter/material.dart';

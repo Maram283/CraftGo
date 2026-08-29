@@ -5,14 +5,22 @@ import 'package:intl/intl.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../widgets/location_picker_screen.dart';
 import '../../app_state.dart';
+import '../../services/exhibitions_service.dart';
+import '../../services/cloudinary_service.dart';
 
 class ExhibitionAddScreen extends StatefulWidget {
-  final Map<String, dynamic>? existingExhibition; // if provided → edit mode
+  final Map<String, dynamic>? existingExhibition;
+  final bool isAdminView;
 
-  const ExhibitionAddScreen({super.key, this.existingExhibition});
+  const ExhibitionAddScreen({
+    super.key,
+    this.existingExhibition,
+    this.isAdminView = false,
+  });
 
   @override
   State<ExhibitionAddScreen> createState() => _ExhibitionAddScreenState();
@@ -23,15 +31,17 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _capacityController = TextEditingController();
+  final TextEditingController _boothPriceController = TextEditingController();
 
   // ── Step 1: Basic Info ──────────────────────────────────────────────
   String? _eventType;
   String? _eventTheme;
   String? _targetAudience;
   String? _priceRange;
-  bool _isPublic = true; // NEW: public/private toggle
+  bool _isPublic = true;
 
   final List<String> _eventTypes = [
+    'Heritage & Craft',
     'Art Exhibition',
     'Craft Fair',
     'Heritage Festival',
@@ -41,14 +51,16 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     'Other',
   ];
 
-  final List<String> _eventThemes = [
-    'Traditional',
-    'Modern',
-    'Eco/Sustainable',
-    'Cultural Heritage',
-    'Luxury/High-End',
-    'Family-Friendly',
-  ];
+  final Map<String, String> _eventThemeLabels = {
+    'Traditional': 'تراثي',
+    'Modern': 'عصري',
+    'Eco/Sustainable': 'بيئي / مستدام',
+    'Cultural Heritage': 'التراث الثقافي',
+    'Luxury/High-End': 'فاخر',
+    'Family-Friendly': 'مناسب للعائلة',
+  };
+
+  List<String> get _eventThemes => _eventThemeLabels.keys.toList();
 
   final List<String> _targetAudiences = [
     'General Public',
@@ -60,14 +72,15 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
 
   final List<String> _priceRanges = [
     'Free',
-    'Under 10 JD',
+    '5-15 JD',
+    '10-20 JD',
     '10-25 JD',
     '25-50 JD',
     '50-100 JD',
     '100+ JD',
   ];
 
-  // ── Step 6: Venue Verification (added missing list) ──────────────
+  // ── Step 6: Venue Verification ──────────────────────────────────────
   final List<String> _venueTypes = [
     'Public Venue',
     'Private Gallery',
@@ -76,7 +89,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     'Other',
   ];
 
-  // ── Step 2: Location ──────────────────────────────────────────────────
+  // ── Step 2: Location ────────────────────────────────────────────────
   LatLng? _selectedLocation;
   String? _selectedAddress;
 
@@ -99,11 +112,11 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   }
 
   // ── Step 3: Dates & Times ────────────────────────────────────────────
-  List<Map<String, dynamic>> _selectedDates = [];
+  final List<Map<String, dynamic>> _selectedDates = [];
   DateTime _calendarMonth = DateTime.now();
   final Set<DateTime> _selectedDateSet = {};
 
-  // ── Step 4: Craft Categories ──────────────────────────────────────────
+  // ── Step 4: Craft Categories ────────────────────────────────────────
   final List<String> _allCrafts = [
     'Woodworking',
     'Pottery',
@@ -129,6 +142,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   String? _venueType;
   bool _hasPermit = false;
   bool _hasBusinessLicense = false;
+  bool _agreeToShareLocation = false;
 
   final TextEditingController _permitNumberController = TextEditingController();
   final TextEditingController _issuerNameController = TextEditingController();
@@ -136,32 +150,55 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   DateTime? _issueDate;
   DateTime? _expiryDate;
 
+  // ── NEW: Permit document upload ──────────────────────────────────────
+  String? _permitDocumentUrl;
+  bool _isUploading = false;
+
   // ── UI State ──────────────────────────────────────────────────────────
   int _currentStep = 0;
-  final int _totalSteps = 6;
+  final int _totalSteps = 7;
   bool _isSubmitting = false;
 
+  bool get _isEditing => widget.existingExhibition != null;
+
   // ── Theme helpers ──────────────────────────────────────────────────
-  Color get bg =>
-      context.watch<AppState>().isDarkMode
-          ? const Color(0xFF0D1420)
-          : const Color(0xFFF5F6F8);
-  Color get surface =>
-      context.watch<AppState>().isDarkMode
-          ? const Color(0xFF1C2431)
-          : Colors.white;
+  Color get bg => context.watch<AppState>().isDarkMode
+      ? const Color(0xFF0D1420)
+      : const Color(0xFFF5F6F8);
+  Color get surface => context.watch<AppState>().isDarkMode
+      ? const Color(0xFF1C2431)
+      : Colors.white;
   Color get text =>
       context.watch<AppState>().isDarkMode ? Colors.white : Colors.black87;
   Color get dim =>
       context.watch<AppState>().isDarkMode ? Colors.white60 : Colors.black54;
-  Color get border =>
-      context.watch<AppState>().isDarkMode
-          ? Colors.white.withValues(alpha: 0.1)
-          : Colors.black.withValues(alpha: 0.1);
+  Color get border => context.watch<AppState>().isDarkMode
+      ? Colors.white.withValues(alpha: 0.1)
+      : Colors.black.withValues(alpha: 0.1);
   Color get accent => const Color(0xFFD4A017);
 
   String t(String ar, String en) =>
       context.watch<AppState>().isArabic ? ar : en;
+
+  // ── Helper to display theme label ──────────────────────────────────
+  String _getThemeDisplay() {
+    if (_eventTheme == null) return t('غير محدد', 'Not specified');
+    final isArabic = context.watch<AppState>().isArabic;
+    if (isArabic) {
+      return _eventThemeLabels[_eventTheme] ?? _eventTheme!;
+    }
+    return _eventTheme!;
+  }
+
+  bool _parseBool(dynamic value, {bool defaultValue = false}) {
+    if (value == null) return defaultValue;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final str = value.toString().trim().toLowerCase();
+    if (str == '1' || str == 'true' || str == 'yes' || str == 'public') return true;
+    if (str == '0' || str == 'false' || str == 'no' || str == 'private') return false;
+    return defaultValue;
+  }
 
   // ── Pre‑fill if editing ─────────────────────────────────────────────
   @override
@@ -169,50 +206,159 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     super.initState();
     if (widget.existingExhibition != null) {
       final ex = widget.existingExhibition!;
-      _titleController.text = ex['name'] ?? '';
-      _descriptionController.text = ex['description'] ?? '';
-      _eventType = ex['eventType'];
-      _eventTheme = ex['theme'];
-      _targetAudience = ex['targetAudience'];
-      _priceRange = ex['priceRange'];
-      _isPublic = (ex['type'] == 'Public');
-      _selectedLocation = ex['latitude'] != null
-          ? LatLng(ex['latitude'], ex['longitude'])
-          : null;
-      _selectedAddress = ex['location'] ?? '';
-      _useManualLocation = ex['manualLocation'] ?? false;
-      _countryController.text = ex['country'] ?? '';
-      _cityController.text = ex['city'] ?? '';
-      _streetController.text = ex['street'] ?? '';
-      _buildingController.text = ex['building'] ?? '';
-      _extraDetailsController.text = ex['extraDetails'] ?? '';
-      _capacityController.text = (ex['maxCapacity'] ?? '').toString();
-      // Dates
-      if (ex['dates'] != null) {
-        _selectedDates = List<Map<String, dynamic>>.from(ex['dates']);
-        for (var d in _selectedDates) {
-          _selectedDateSet.add(d['date'] as DateTime);
+      _titleController.text = ex['name'] ?? ex['nameEn'] ?? '';
+      _descriptionController.text =
+          ex['description'] ?? ex['descriptionEn'] ?? '';
+      _eventType = ex['eventType'] ?? ex['type'];
+
+      // Theme initialization
+      final rawTheme = ex['eventTheme'] ?? ex['theme'];
+      if (rawTheme != null && rawTheme.toString().isNotEmpty) {
+        final themeStr = rawTheme.toString();
+        if (_eventThemeLabels.containsKey(themeStr)) {
+          _eventTheme = themeStr;
+        } else {
+          final match = _eventThemeLabels.entries.firstWhere(
+            (e) => e.value == themeStr,
+            orElse: () => const MapEntry('', ''),
+          );
+          _eventTheme = match.key.isNotEmpty ? match.key : themeStr;
         }
       }
-      // Crafts
-      if (ex['crafts'] != null) {
-        _selectedCrafts.addAll(List<String>.from(ex['crafts']));
+
+      _targetAudience = ex['targetAudience']?.toString();
+      _priceRange = ex['priceRange']?.toString();
+      _isPublic = _parseBool(ex['isPublic'] ?? ex['is_public'], defaultValue: ex['type'] == 'Public' || ex['type'] == null);
+
+      if (ex['latitude'] != null && ex['longitude'] != null) {
+        final lat = double.tryParse(ex['latitude'].toString());
+        final lng = double.tryParse(ex['longitude'].toString());
+        if (lat != null && lng != null) {
+          _selectedLocation = LatLng(lat, lng);
+        }
       }
-      _boothRows = ex['boothRows'] ?? 2;
-      _boothColumns = ex['boothColumns'] ?? 3;
-      _boothPrice = (ex['boothPrice'] ?? 0).toDouble();
-      _venueType = ex['venueType'];
-      _hasPermit = ex['hasPermit'] ?? false;
-      _hasBusinessLicense = ex['hasBusinessLicense'] ?? false;
-      _permitNumberController.text = ex['permitNumber'] ?? '';
-      _issuerNameController.text = ex['issuerName'] ?? '';
-      _issuerPhoneController.text = ex['issuerPhone'] ?? '';
-      _issueDate = ex['issueDate'] != null
-          ? DateTime.parse(ex['issueDate'])
-          : null;
-      _expiryDate = ex['expiryDate'] != null
-          ? DateTime.parse(ex['expiryDate'])
-          : null;
+
+      _selectedAddress = ex['location']?.toString() ?? '';
+      _useManualLocation = _parseBool(ex['manualLocation'] ?? ex['manual_location']);
+      _countryController.text = ex['country']?.toString() ?? '';
+      _cityController.text = ex['city']?.toString() ?? '';
+      _streetController.text = ex['street']?.toString() ?? '';
+      _buildingController.text = ex['building']?.toString() ?? '';
+      _extraDetailsController.text = ex['extraDetails']?.toString() ?? '';
+
+      // Capacity initialization
+      final capVal = ex['capacity'] ?? ex['maxCapacity'] ?? ex['max_capacity'];
+      if (capVal != null && capVal.toString().isNotEmpty) {
+        _capacityController.text = capVal.toString();
+      }
+
+      // Parse dates
+      final datesRaw = ex['selectedDates'] ?? ex['dates'];
+      if (datesRaw is List && datesRaw.isNotEmpty) {
+        _selectedDates.clear();
+        _selectedDateSet.clear();
+        for (var d in datesRaw) {
+          if (d is Map) {
+            DateTime? dt;
+            if (d['date'] is DateTime) {
+              dt = d['date'] as DateTime;
+            } else if (d['date'] != null) {
+              dt = DateTime.tryParse(d['date'].toString());
+            }
+
+            if (dt != null) {
+              final dateOnly = DateTime(dt.year, dt.month, dt.day);
+              _selectedDateSet.add(dateOnly);
+
+              TimeOfDay startT = const TimeOfDay(hour: 10, minute: 0);
+              TimeOfDay endT = const TimeOfDay(hour: 18, minute: 0);
+
+              if (d['start'] is TimeOfDay) {
+                startT = d['start'] as TimeOfDay;
+              } else if (d['start'] != null) {
+                final parts = d['start'].toString().split(':');
+                if (parts.length >= 2) {
+                  startT = TimeOfDay(
+                    hour: int.tryParse(parts[0]) ?? 10,
+                    minute: int.tryParse(parts[1]) ?? 0,
+                  );
+                }
+              }
+
+              if (d['end'] is TimeOfDay) {
+                endT = d['end'] as TimeOfDay;
+              } else if (d['end'] != null) {
+                final parts = d['end'].toString().split(':');
+                if (parts.length >= 2) {
+                  endT = TimeOfDay(
+                    hour: int.tryParse(parts[0]) ?? 18,
+                    minute: int.tryParse(parts[1]) ?? 0,
+                  );
+                }
+              }
+
+              _selectedDates.add({
+                'date': dateOnly,
+                'start': startT,
+                'end': endT,
+              });
+            }
+          }
+        }
+      } else if (ex['startDate'] != null && ex['endDate'] != null) {
+        final dtStart = DateTime.tryParse(ex['startDate'].toString());
+        final dtEnd = DateTime.tryParse(ex['endDate'].toString());
+        if (dtStart != null && dtEnd != null) {
+          _selectedDates.clear();
+          _selectedDateSet.clear();
+          for (var d = dtStart;
+              !d.isAfter(dtEnd);
+              d = d.add(const Duration(days: 1))) {
+            final dateOnly = DateTime(d.year, d.month, d.day);
+            _selectedDateSet.add(dateOnly);
+            _selectedDates.add({
+              'date': dateOnly,
+              'start': const TimeOfDay(hour: 10, minute: 0),
+              'end': const TimeOfDay(hour: 18, minute: 0),
+            });
+          }
+        }
+      }
+
+      if (ex['crafts'] != null) {
+        try {
+          if (ex['crafts'] is List) {
+            _selectedCrafts.addAll(List<String>.from(ex['crafts'].map((e) => e.toString())));
+          }
+        } catch (_) {}
+      }
+      _boothRows = int.tryParse(ex['boothRows']?.toString() ?? '') ?? 2;
+      _boothColumns = int.tryParse(ex['boothColumns']?.toString() ?? '') ?? 3;
+
+      // Booth price initialization
+      final rawPrice = ex['boothPrice'] ?? ex['booth_price'];
+      if (rawPrice != null) {
+        _boothPrice = double.tryParse(rawPrice.toString()) ?? 0.0;
+        if (_boothPrice > 0) {
+          _boothPriceController.text = _boothPrice % 1 == 0
+              ? _boothPrice.toInt().toString()
+              : _boothPrice.toString();
+        } else {
+          _boothPriceController.text = '';
+        }
+      }
+
+      _venueType = ex['venueType']?.toString();
+      _hasPermit = _parseBool(ex['hasPermit'] ?? ex['has_permit']);
+      _hasBusinessLicense = _parseBool(ex['hasBusinessLicense'] ?? ex['has_business_license']);
+      _permitNumberController.text = ex['permitNumber']?.toString() ?? '';
+      _issuerNameController.text = ex['issuerName']?.toString() ?? '';
+      _issuerPhoneController.text = ex['issuerPhone']?.toString() ?? '';
+      _issueDate =
+          ex['issueDate'] != null ? DateTime.tryParse(ex['issueDate'].toString()) : null;
+      _expiryDate =
+          ex['expiryDate'] != null ? DateTime.tryParse(ex['expiryDate'].toString()) : null;
+      _permitDocumentUrl = ex['permitDocumentUrl']?.toString();
     }
   }
 
@@ -250,43 +396,181 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         return true;
       case 5:
         return _venueType != null;
+      case 6:
+        return true;
       default:
         return true;
     }
   }
 
+  // ── Submit Exhibition ────────────────────────────────────────────────
   void _submitExhibition() async {
     setState(() => _isSubmitting = true);
-    await Future.delayed(const Duration(seconds: 1));
+    final state = context.read<AppState>();
+    final currentUserId = state.userId;
+
+    if (currentUserId == null || currentUserId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t('يرجى تسجيل الدخول', 'Please login')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() => _isSubmitting = false);
+      return;
+    }
+
+    final ownerId = widget.isAdminView && widget.existingExhibition != null
+        ? widget.existingExhibition!['ownerId']?.toString() ?? currentUserId
+        : currentUserId;
+
+    final name = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
+    final location =
+        _useManualLocation ? _manualAddress : (_selectedAddress ?? 'Bethlehem');
+
+    final capacity = int.tryParse(_capacityController.text.trim()) ?? 50;
+    final boothPrice =
+        double.tryParse(_boothPriceController.text.trim()) ?? _boothPrice;
+
+    final startDateStr = _getStartDate();
+    final endDateStr = _getEndDate();
+    final startDate =
+        startDateStr.isNotEmpty ? DateTime.tryParse(startDateStr) : null;
+    final endDate =
+        endDateStr.isNotEmpty ? DateTime.tryParse(endDateStr) : null;
+
+    final selectedDatesJson = _selectedDates.map((d) {
+      return {
+        'date': (d['date'] as DateTime).toIso8601String(),
+        'start': _timeOfDayToString(d['start'] as TimeOfDay),
+        'end': _timeOfDayToString(d['end'] as TimeOfDay),
+      };
+    }).toList();
+
+    // ── Determine status & verified ──────────────────────────────────
+    final String finalStatus;
+    final bool finalVerified;
+    if (_isEditing) {
+      finalStatus =
+          widget.existingExhibition?['status']?.toString().toLowerCase() ??
+              'upcoming';
+      finalVerified = widget.existingExhibition?['verified'] ?? false;
+    } else {
+      finalStatus = 'pending';
+      finalVerified = false;
+    }
+
+    // ── Gradient must be list of strings ────────────────────────────
+    final gradient =
+        widget.existingExhibition?['gradient'] ?? _getRandomGradient();
+    // Ensure gradient is a List<String> (if it comes from existing, it's already strings)
+    List<String> gradientStrings;
+    if (gradient is List && gradient.isNotEmpty) {
+      if (gradient.first is String) {
+        gradientStrings = gradient.cast<String>();
+      } else {
+        // Fallback: convert to hex
+        gradientStrings = _getRandomGradient();
+      }
+    } else {
+      gradientStrings = _getRandomGradient();
+    }
+
+    final payload = {
+      'ownerId': ownerId,
+      'name': name,
+      'nameEn': name,
+      'description': description,
+      'descriptionEn': description,
+      'location': location,
+      'locationEn': location,
+      'eventType': _eventType,
+      'eventTheme': _eventTheme,
+      'theme': _eventTheme,
+      'targetAudience': _targetAudience,
+      'priceRange': _priceRange,
+      'isPublic': _isPublic,
+      'country': _countryController.text.trim(),
+      'city': _cityController.text.trim(),
+      'street': _streetController.text.trim(),
+      'building': _buildingController.text.trim(),
+      'extraDetails': _extraDetailsController.text.trim(),
+      'latitude': _useManualLocation ? null : _selectedLocation?.latitude,
+      'longitude': _useManualLocation ? null : _selectedLocation?.longitude,
+      'manualLocation': _useManualLocation,
+      'startDate': startDate?.toIso8601String(),
+      'endDate': endDate?.toIso8601String(),
+      'selectedDates': selectedDatesJson,
+      'crafts': _selectedCrafts.toList(),
+      'boothRows': _boothRows,
+      'boothColumns': _boothColumns,
+      'boothPrice': boothPrice,
+      'venueType': _venueType,
+      'hasPermit': _hasPermit,
+      'hasBusinessLicense': _hasBusinessLicense,
+      'permitNumber': _permitNumberController.text.trim(),
+      'issuerName': _issuerNameController.text.trim(),
+      'issuerPhone': _issuerPhoneController.text.trim(),
+      'issueDate': _issueDate?.toIso8601String(),
+      'expiryDate': _expiryDate?.toIso8601String(),
+      'capacity': capacity,
+      'maxCapacity': capacity,
+      'status': finalStatus,
+      'verified': finalVerified,
+      'permitDocumentUrl': _permitDocumentUrl,
+      'gradient': gradientStrings,
+      'imageUrl': widget.existingExhibition?['imageUrl'],
+    };
+
+    Map<String, dynamic>? resExhibition;
+    if (_isEditing) {
+      resExhibition = await ExhibitionsService.updateExhibition(
+        widget.existingExhibition!['id'].toString(),
+        payload,
+      );
+    } else {
+      resExhibition = await ExhibitionsService.createExhibition(payload);
+    }
+
     if (!mounted) return;
 
-    // Build the exhibition map
     final exhibition = {
-      'id': widget.existingExhibition?['id'] ??
+      'id': resExhibition?['id']?.toString() ??
+          widget.existingExhibition?['id'] ??
           DateTime.now().millisecondsSinceEpoch.toString(),
-      'name': _titleController.text.trim(),
-      'nameEn': _titleController.text.trim(), // for now, same as Arabic
-      'description': _descriptionController.text.trim(),
+      'name': name,
+      'nameEn': name,
+      'description': description,
       'eventType': _eventType,
+      'eventTheme': _eventTheme,
       'theme': _eventTheme,
       'targetAudience': _targetAudience,
       'priceRange': _priceRange,
       'type': _isPublic ? 'Public' : 'Private',
-      'status': widget.existingExhibition?['status'] ?? 'Active',
-      'location': _useManualLocation ? _manualAddress : _selectedAddress,
-      'locationEn': _useManualLocation ? _manualAddress : _selectedAddress,
+      'status': finalStatus,
+      'verified': finalVerified,
+      'location': location,
+      'locationEn': location,
       'latitude': _useManualLocation ? null : _selectedLocation?.latitude,
       'longitude': _useManualLocation ? null : _selectedLocation?.longitude,
       'manualLocation': _useManualLocation,
-      'dates': _selectedDates,
+      'dates': _selectedDates
+          .map((d) => {
+                'date': d['date'] as DateTime,
+                'start': d['start'] as TimeOfDay,
+                'end': d['end'] as TimeOfDay,
+              })
+          .toList(),
       'crafts': _selectedCrafts.toList(),
       'boothRows': _boothRows,
       'boothColumns': _boothColumns,
-      'boothPrice': _boothPrice,
+      'boothPrice': boothPrice,
       'venueType': _venueType,
       'hasPermit': _hasPermit,
       'hasBusinessLicense': _hasBusinessLicense,
-      'maxCapacity': int.tryParse(_capacityController.text.trim()) ?? 50,
+      'capacity': capacity,
+      'maxCapacity': capacity,
       'country': _countryController.text.trim(),
       'city': _cityController.text.trim(),
       'street': _streetController.text.trim(),
@@ -297,20 +581,60 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       'issuerPhone': _issuerPhoneController.text.trim(),
       'issueDate': _issueDate?.toIso8601String(),
       'expiryDate': _expiryDate?.toIso8601String(),
+      'permitDocumentUrl': _permitDocumentUrl,
       'interested': widget.existingExhibition?['interested'] ?? 0,
-      'gradient': widget.existingExhibition?['gradient'] ??
-          _getRandomGradient(),
-      'startDate': _getStartDate(),
-      'endDate': _getEndDate(),
+      'gradient': gradientStrings,
+      'startDate': startDateStr,
+      'endDate': endDateStr,
+      'participants': widget.existingExhibition?['participants'] ??
+          _generateMockParticipants(),
     };
 
     setState(() => _isSubmitting = false);
-
-    // Return the exhibition to the previous screen
     Navigator.pop(context, exhibition);
   }
 
-  // ── Helpers for dates and gradient ────────────────────────────────
+  // ── Helper to convert TimeOfDay to string ──────────────────────────
+  String _timeOfDayToString(TimeOfDay time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  // ── Mock participants ──────────────────────────────────────────────────
+  List<Map<String, dynamic>> _generateMockParticipants() {
+    final total = _boothRows * _boothColumns;
+    final names = [
+      'أحمد الحداد',
+      'سارة الزهراني',
+      'محمد العمري',
+      'ريم الخالدي'
+    ];
+    final crafts = ['نجارة', 'مجوهرات', 'فخار', 'نسيج'];
+    List<Map<String, dynamic>> participants = [];
+
+    for (int i = 0; i < total; i++) {
+      if (i < names.length) {
+        participants.add({
+          'boothId':
+              '${String.fromCharCode(65 + (i ~/ _boothColumns))}${(i % _boothColumns) + 1}',
+          'name': names[i % names.length],
+          'craft': crafts[i % crafts.length],
+          'status': 'confirmed',
+        });
+      } else {
+        participants.add({
+          'boothId':
+              '${String.fromCharCode(65 + (i ~/ _boothColumns))}${(i % _boothColumns) + 1}',
+          'name': null,
+          'craft': null,
+          'status': 'available',
+        });
+      }
+    }
+    return participants;
+  }
+
   String _getStartDate() {
     if (_selectedDates.isEmpty) return '';
     final sorted = _selectedDates.map((d) => d['date'] as DateTime).toList()
@@ -325,17 +649,17 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     return DateFormat('yyyy-MM-dd').format(sorted.last);
   }
 
-  List<Color> _getRandomGradient() {
-    final gradients = [
-      [const Color(0xFF1976D2), const Color(0xFF009688)],
-      [const Color(0xFFE64A19), const Color(0xFFD32F2F)],
-      [const Color(0xFF7B1FA2), const Color(0xFF3F51B5)],
-      [const Color(0xFF388E3C), const Color(0xFF00796B)],
-      [const Color(0xFF455A64), const Color(0xFF1976D2)],
-      [const Color(0xFFFBC02D), const Color(0xFFF57C00)],
+  // ── Gradient helper: returns list of hex color strings ──────────────
+  List<String> _getRandomGradient() {
+    final List<List<String>> gradients = [
+      ['#1976D2', '#009688'],
+      ['#E64A19', '#D32F2F'],
+      ['#7B1FA2', '#3F51B5'],
+      ['#388E3C', '#00796B'],
+      ['#455A64', '#1976D2'],
+      ['#FBC02D', '#F57C00'],
     ];
-    return gradients[DateTime.now().millisecondsSinceEpoch % gradients.length]
-        .cast<Color>();
+    return gradients[DateTime.now().millisecondsSinceEpoch % gradients.length];
   }
 
   // ── Build ────────────────────────────────────────────────────────────
@@ -343,7 +667,6 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final isArabic = appState.isArabic;
-    final isDarkMode = appState.isDarkMode;
 
     return Directionality(
       textDirection: isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
@@ -354,20 +677,16 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           elevation: 0,
           leading: IconButton(
             icon: Icon(
-              isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
-              color: text,
-            ),
+                isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
+                color: text),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            widget.existingExhibition == null
-                ? t('إضافة معرض جديد', 'Add New Exhibition')
-                : t('تعديل المعرض', 'Edit Exhibition'),
+            _isEditing
+                ? t('تعديل المعرض', 'Edit Exhibition')
+                : t('إضافة معرض جديد', 'Add New Exhibition'),
             style: GoogleFonts.cairo(
-              color: text,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
+                color: text, fontWeight: FontWeight.bold, fontSize: 18),
           ),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
@@ -389,20 +708,16 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                   Text(
                     '${t('الخطوة', 'Step')} ${_currentStep + 1}/$_totalSteps',
                     style: TextStyle(
-                      color: accent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12),
                   ),
                   const Spacer(),
-                  Text(
-                    _getStepTitle(),
-                    style: TextStyle(
-                      color: text,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
+                  Text(_getStepTitle(),
+                      style: TextStyle(
+                          color: text,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14)),
                 ],
               ),
               const SizedBox(height: 20),
@@ -422,14 +737,11 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(color: border),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                              borderRadius: BorderRadius.circular(14)),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: Text(
-                          t('السابق', 'Back'),
-                          style: TextStyle(color: dim),
-                        ),
+                        child: Text(t('السابق', 'Back'),
+                            style: TextStyle(color: dim)),
                       ),
                     ),
                   if (_currentStep > 0) const SizedBox(width: 12),
@@ -440,28 +752,28 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _canProceed ? accent : Colors.grey,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                            borderRadius: BorderRadius.circular(14)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       child: _isSubmitting
                           ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.black,
-                          strokeWidth: 2,
-                        ),
-                      )
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  color: Colors.black, strokeWidth: 2),
+                            )
                           : Text(
-                        _currentStep == _totalSteps - 1
-                            ? t('إنشاء المعرض', 'Create Exhibition')
-                            : t('متابعة', 'Continue'),
-                        style: TextStyle(
-                          color: _canProceed ? Colors.black : Colors.white70,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                              _currentStep == _totalSteps - 1
+                                  ? _isEditing
+                                      ? t('تحديث المعرض', 'Update Exhibition')
+                                      : t('إنشاء المعرض', 'Create Exhibition')
+                                  : t('متابعة', 'Continue'),
+                              style: TextStyle(
+                                color:
+                                    _canProceed ? Colors.black : Colors.white70,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
                   ),
                 ],
@@ -481,6 +793,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       t('التصنيفات الحرفية', 'Craft Categories'),
       t('الأكشاك', 'Booths'),
       t('التحقق من المكان', 'Venue Verification'),
+      t('تأكيد المعرض', 'Confirm Exhibition'),
     ];
     return titles[_currentStep];
   }
@@ -499,28 +812,186 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         return _buildBoothStep();
       case 5:
         return _buildVenueVerificationStep();
+      case 6:
+        return _buildConfirmationStep();
       default:
         return const SizedBox.shrink();
     }
   }
 
-  // ── Step 1: Basic Info (with Public/Private switch) ──────────────
+  // ── Confirmation Summary ──────────────────────────────────────────
+  Widget _buildConfirmationStep() {
+    final titleText = _titleController.text.trim();
+    final capText = _capacityController.text.trim();
+    final themeDisplay = _getThemeDisplay();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.green.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.green),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t('مراجعة تفاصيل المعرض قبل الإنشاء',
+                      'Review exhibition details before creating'),
+                  style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _buildSummaryItem(
+          icon: Icons.title,
+          label: t('العنوان', 'Title'),
+          value: titleText.isEmpty ? t('غير محدد', 'Not specified') : titleText,
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.category,
+          label: t('النوع', 'Type'),
+          value: _eventType ?? t('غير محدد', 'Not specified'),
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.theater_comedy,
+          label: t('الموضوع', 'Theme'),
+          value: themeDisplay,
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.location_on,
+          label: t('الموقع', 'Location'),
+          value: _useManualLocation
+              ? (_manualAddress.isEmpty
+                  ? t('غير محدد', 'Not specified')
+                  : _manualAddress)
+              : (_selectedAddress ?? t('غير محدد', 'Not specified')),
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.calendar_today,
+          label: t('التواريخ', 'Dates'),
+          value: _selectedDates.isNotEmpty
+              ? '${DateFormat('dd/MM/yyyy').format(_selectedDates.first['date'])} - ${DateFormat('dd/MM/yyyy').format(_selectedDates.last['date'])}'
+              : t('غير محدد', 'Not specified'),
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.handyman,
+          label: t('الحرف', 'Crafts'),
+          value: _selectedCrafts.isNotEmpty
+              ? _selectedCrafts.join(', ')
+              : t('غير محدد', 'Not specified'),
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.storefront,
+          label: t('الأكشاك', 'Booths'),
+          value:
+              '${_boothRows * _boothColumns} ${t('كشك', 'booths')} (${_boothRows}x$_boothColumns)',
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.verified,
+          label: t('نوع المكان', 'Venue Type'),
+          value: _venueType ?? t('غير محدد', 'Not specified'),
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.people,
+          label: t('العدد الأقصى', 'Max Capacity'),
+          value: capText.isEmpty ? t('غير محدد', 'Not specified') : capText,
+        ),
+        const SizedBox(height: 8),
+        _buildSummaryItem(
+          icon: Icons.public,
+          label: t('الرؤية', 'Visibility'),
+          value: _isPublic ? t('عام', 'Public') : t('خاص', 'Private'),
+        ),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: accent.withValues(alpha: 0.2)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline, color: Color(0xFFD4A017)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  t('تأكد من جميع المعلومات قبل إنشاء المعرض. يمكنك تعديلها لاحقاً من صفحة المعرض.',
+                      'Please verify all information before creating the exhibition. You can edit it later from the exhibition page.'),
+                  style: TextStyle(color: dim, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryItem(
+      {required IconData icon, required String label, required String value}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: accent, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 1,
+            child: Text(label,
+                style: TextStyle(
+                    color: dim, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              value,
+              style: TextStyle(
+                  color: text, fontSize: 13, fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Step builders ──────────────────────────────────────────────────
+
   Widget _buildBasicInfoStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildTextField(
-          _titleController,
-          t('عنوان المعرض', 'Exhibition Title'),
-          hint: t('مثال: معرض الحرف اليدوية السنوي', 'e.g. Annual Handicraft Fair'),
-        ),
+        _buildTextField(_titleController, t('عنوان المعرض', 'Exhibition Title'),
+            hint: t('مثال: معرض الحرف اليدوية السنوي',
+                'e.g. Annual Handicraft Fair')),
         const SizedBox(height: 16),
-        _buildTextField(
-          _descriptionController,
-          t('الوصف', 'Description'),
-          maxLines: 4,
-          hint: t('صف معرضك...', 'Describe your exhibition...'),
-        ),
+        _buildTextField(_descriptionController, t('الوصف', 'Description'),
+            maxLines: 4, hint: t('صف معرضك...', 'Describe your exhibition...')),
         const SizedBox(height: 16),
         _buildDropdown(
           label: t('نوع المعرض', 'Event Type'),
@@ -530,10 +1001,11 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           hint: t('اختر النوع', 'Select type'),
         ),
         const SizedBox(height: 16),
-        _buildDropdown(
+        _buildLocalizedDropdown(
           label: t('موضوع المعرض', 'Event Theme'),
           value: _eventTheme,
           items: _eventThemes,
+          labelMap: _eventThemeLabels,
           onChanged: (v) => setState(() => _eventTheme = v),
           hint: t('اختر الموضوع', 'Select theme'),
         ),
@@ -569,25 +1041,19 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           hint: t('مثال: 20', 'e.g. 20'),
         ),
         const SizedBox(height: 16),
-        // ── NEW: Public/Private Toggle ──────────────────────────────────
         Row(
           children: [
             Expanded(
               child: Row(
                 children: [
-                  Text(
-                    t('عام', 'Public'),
-                    style: TextStyle(color: text),
-                  ),
+                  Text(t('عام', 'Public'), style: TextStyle(color: text)),
                   Switch(
                     value: _isPublic,
                     onChanged: (v) => setState(() => _isPublic = v),
                     activeThumbColor: accent,
+                    activeTrackColor: accent.withValues(alpha: 0.5),
                   ),
-                  Text(
-                    t('خاص', 'Private'),
-                    style: TextStyle(color: text),
-                  ),
+                  Text(t('خاص', 'Private'), style: TextStyle(color: text)),
                 ],
               ),
             ),
@@ -596,13 +1062,12 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       ],
     );
   }
-  // ── Step 2: Location (map + manual toggle) ──────────────────────────
+
   Widget _buildLocationStep() {
     final appState = context.read<AppState>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Toggle
         Row(
           children: [
             _buildToggleChip(
@@ -658,15 +1123,24 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   Widget _buildManualLocationFields() {
     return Column(
       children: [
-        _buildTextField(_countryController, t('الدولة', 'Country'), hint: t('مثال: الأردن', 'e.g. Jordan')),
+        _buildTextField(_countryController, t('الدولة', 'Country'),
+            hint: t('مثال: الأردن', 'e.g. Jordan')),
         const SizedBox(height: 12),
-        _buildTextField(_cityController, t('المدينة', 'City'), hint: t('مثال: عمّان', 'e.g. Amman')),
+        _buildTextField(_cityController, t('المدينة', 'City'),
+            hint: t('مثال: عمّان', 'e.g. Amman')),
         const SizedBox(height: 12),
-        _buildTextField(_streetController, t('الشارع', 'Street'), hint: t('مثال: شارع الرينبو', 'e.g. Rainbow Street')),
+        _buildTextField(_streetController, t('الشارع', 'Street'),
+            hint: t('مثال: شارع الرينبو', 'e.g. Rainbow Street')),
         const SizedBox(height: 12),
-        _buildTextField(_buildingController, t('رقم المبنى / الوحدة', 'Building / Unit'), hint: t('اختياري', 'Optional')),
+        _buildTextField(
+            _buildingController, t('رقم المبنى / الوحدة', 'Building / Unit'),
+            hint: t('اختياري', 'Optional')),
         const SizedBox(height: 12),
-        _buildTextField(_extraDetailsController, t('تفاصيل إضافية', 'Additional Details'), maxLines: 2, hint: t('مثال: الطابق الثاني، مقابل البنك', 'e.g. 2nd floor, opposite the bank')),
+        _buildTextField(
+            _extraDetailsController, t('تفاصيل إضافية', 'Additional Details'),
+            maxLines: 2,
+            hint: t('مثال: الطابق الثاني، مقابل البنك',
+                'e.g. 2nd floor, opposite the bank')),
       ],
     );
   }
@@ -676,7 +1150,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          t('اختر موقع المعرض على الخريطة', 'Pick the exhibition location on map'),
+          t('اختر موقع المعرض على الخريطة',
+              'Pick the exhibition location on map'),
           style: TextStyle(color: dim, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -711,72 +1186,76 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             ),
             child: _selectedAddress == null
                 ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.map_outlined, size: 40, color: dim),
-                  const SizedBox(height: 8),
-                  Text(
-                    t('اضغط لتحديد الموقع', 'Tap to pick location'),
-                    style: TextStyle(color: dim),
-                  ),
-                ],
-              ),
-            )
-                : Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Icon(Icons.location_on, size: 40, color: accent),
-                  ),
-                ),
-                Positioned(
-                  bottom: 8,
-                  left: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            _selectedAddress!,
-                            style: const TextStyle(color: Colors.white, fontSize: 11),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.edit, color: Colors.white, size: 16),
-                          onPressed: () {},
+                        Icon(Icons.map_outlined, size: 40, color: dim),
+                        const SizedBox(height: 8),
+                        Text(
+                          t('اضغط لتحديد الموقع', 'Tap to pick location'),
+                          style: TextStyle(color: dim),
                         ),
                       ],
                     ),
+                  )
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Center(
+                          child:
+                              Icon(Icons.location_on, size: 40, color: accent),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 8,
+                        left: 8,
+                        right: 8,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _selectedAddress!,
+                                  style: const TextStyle(
+                                      color: Colors.white, fontSize: 11),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit,
+                                    color: Colors.white, size: 16),
+                                onPressed: () {},
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
         const SizedBox(height: 12),
         Text(
-          t('يمكنك تغيير الموقع بالضغط على الخريطة', 'Tap on the map to change location'),
-          style: TextStyle(color: dim, fontSize: 12, fontStyle: FontStyle.italic),
+          t('يمكنك تغيير الموقع بالضغط على الخريطة',
+              'Tap on the map to change location'),
+          style:
+              TextStyle(color: dim, fontSize: 12, fontStyle: FontStyle.italic),
         ),
       ],
     );
   }
 
-  // ── Step 3: Dates & Times (proper calendar) ─────────────────────────
   Widget _buildDatesStep() {
     final isArabic = context.watch<AppState>().isArabic;
     return Column(
@@ -784,7 +1263,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
       children: [
         Text(
           t('اختر أيام المعرض', 'Select exhibition days'),
-          style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+          style:
+              TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         _buildMonthCalendar(isArabic),
@@ -792,7 +1272,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         if (_selectedDates.isNotEmpty) ...[
           Text(
             t('الأيام المحددة مع الأوقات', 'Selected days with times'),
-            style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(
+                color: text, fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
           ..._selectedDates.asMap().entries.map((entry) {
@@ -818,12 +1299,14 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                     children: [
                       Text(
                         _formatTime(item['start']),
-                        style: TextStyle(color: accent, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            color: accent, fontWeight: FontWeight.bold),
                       ),
                       const Text(' - '),
                       Text(
                         _formatTime(item['end']),
-                        style: TextStyle(color: accent, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            color: accent, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -832,7 +1315,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                     onPressed: () => _editTime(idx),
                   ),
                   IconButton(
-                    icon: Icon(Icons.close, color: Colors.redAccent, size: 16),
+                    icon: const Icon(Icons.close,
+                        color: Colors.redAccent, size: 16),
                     onPressed: () {
                       setState(() {
                         _selectedDates.removeAt(idx);
@@ -849,11 +1333,12 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     );
   }
 
-  // ── Calendar Widget ──────────────────────────────────────────────────
   Widget _buildMonthCalendar(bool isArabic) {
-    final firstDayOfMonth = DateTime(_calendarMonth.year, _calendarMonth.month, 1);
-    final daysInMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
-    final startWeekday = firstDayOfMonth.weekday; // 1=Monday, 7=Sunday
+    final firstDayOfMonth =
+        DateTime(_calendarMonth.year, _calendarMonth.month, 1);
+    final daysInMonth =
+        DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final startWeekday = firstDayOfMonth.weekday;
     final offset = startWeekday - 1;
 
     final monthName = DateFormat('MMMM yyyy').format(_calendarMonth);
@@ -881,7 +1366,9 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               shape: BoxShape.circle,
               color: isSelected
                   ? accent
-                  : (isToday ? accent.withValues(alpha: 0.15) : Colors.transparent),
+                  : (isToday
+                      ? accent.withValues(alpha: 0.15)
+                      : Colors.transparent),
               border: isToday ? Border.all(color: accent, width: 1.5) : null,
             ),
             child: Center(
@@ -889,7 +1376,9 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                 '$day',
                 style: TextStyle(
                   color: isSelected ? Colors.black : text,
-                  fontWeight: isSelected || isToday ? FontWeight.bold : FontWeight.normal,
+                  fontWeight: isSelected || isToday
+                      ? FontWeight.bold
+                      : FontWeight.normal,
                 ),
               ),
             ),
@@ -907,23 +1396,22 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               icon: const Icon(Icons.chevron_left),
               onPressed: () {
                 setState(() {
-                  _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month - 1);
+                  _calendarMonth =
+                      DateTime(_calendarMonth.year, _calendarMonth.month - 1);
                 });
               },
             ),
             Text(
               monthName,
               style: TextStyle(
-                color: text,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+                  color: text, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right),
               onPressed: () {
                 setState(() {
-                  _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1);
+                  _calendarMonth =
+                      DateTime(_calendarMonth.year, _calendarMonth.month + 1);
                 });
               },
             ),
@@ -935,16 +1423,17 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 7,
           childAspectRatio: 1.2,
-          children: weekDays.map((e) => Center(
-            child: Text(
-              e,
-              style: TextStyle(
-                color: dim,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          )).toList(),
+          children: weekDays
+              .map((e) => Center(
+                    child: Text(
+                      e,
+                      style: TextStyle(
+                          color: dim,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ))
+              .toList(),
         ),
         const SizedBox(height: 4),
         GridView.count(
@@ -960,7 +1449,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
 
   void _toggleDate(DateTime date) {
     final existing = _selectedDates.indexWhere((d) =>
-    d['date'].year == date.year &&
+        d['date'].year == date.year &&
         d['date'].month == date.month &&
         d['date'].day == date.day);
 
@@ -985,7 +1474,6 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     final item = _selectedDates[index];
     final isArabic = context.read<AppState>().isArabic;
 
-    // Show start time picker with label
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1012,7 +1500,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             const SizedBox(height: 20),
             Text(
               isArabic ? 'اختر وقت البدء' : 'Pick Start Time',
-              style: TextStyle(color: text, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                  color: text, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -1020,13 +1509,16 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               child: CupertinoTheme(
                 data: CupertinoThemeData(
                   textTheme: CupertinoTextThemeData(
-                    dateTimePickerTextStyle: TextStyle(color: text, fontSize: 20),
+                    dateTimePickerTextStyle:
+                        TextStyle(color: text, fontSize: 20),
                   ),
                 ),
                 child: CupertinoDatePicker(
                   mode: CupertinoDatePickerMode.time,
                   initialDateTime: DateTime(
-                    2000, 1, 1,
+                    2000,
+                    1,
+                    1,
                     item['start'].hour,
                     item['start'].minute,
                   ),
@@ -1044,7 +1536,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             const SizedBox(height: 16),
             Text(
               isArabic ? 'اختر وقت الانتهاء' : 'Pick End Time',
-              style: TextStyle(color: text, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                  color: text, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -1052,13 +1545,16 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               child: CupertinoTheme(
                 data: CupertinoThemeData(
                   textTheme: CupertinoTextThemeData(
-                    dateTimePickerTextStyle: TextStyle(color: text, fontSize: 20),
+                    dateTimePickerTextStyle:
+                        TextStyle(color: text, fontSize: 20),
                   ),
                 ),
                 child: CupertinoDatePicker(
                   mode: CupertinoDatePickerMode.time,
                   initialDateTime: DateTime(
-                    2000, 1, 1,
+                    2000,
+                    1,
+                    1,
                     item['end'].hour,
                     item['end'].minute,
                   ),
@@ -1087,7 +1583,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                 ),
                 child: Text(
                   t('تأكيد', 'Confirm'),
-                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      color: Colors.black, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -1104,18 +1601,20 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     return '$hour:$minute $period';
   }
 
-  // ── Step 4: Craft Categories ─────────────────────────────────────────
   Widget _buildCraftsStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          t('اختر الحرف التي ستعرض في المعرض', 'Select crafts featured in the exhibition'),
-          style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+          t('اختر الحرف التي ستعرض في المعرض',
+              'Select crafts featured in the exhibition'),
+          style:
+              TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 12),
         Text(
-          t('اختر كل ما يناسب (اختياري متعدد)', 'Select all that apply (multi-select)'),
+          t('اختر كل ما يناسب (اختياري متعدد)',
+              'Select all that apply (multi-select)'),
           style: TextStyle(color: dim, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -1136,7 +1635,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                 });
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   color: isSelected ? accent : surface,
                   borderRadius: BorderRadius.circular(20),
@@ -1155,7 +1655,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                       label,
                       style: TextStyle(
                         color: isSelected ? Colors.black : text,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -1168,24 +1669,26 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         if (_selectedCrafts.isEmpty)
           Text(
             t('لم تختر أي حرفة بعد', 'No crafts selected yet'),
-            style: TextStyle(color: dim, fontSize: 13, fontStyle: FontStyle.italic),
+            style: TextStyle(
+                color: dim, fontSize: 13, fontStyle: FontStyle.italic),
           ),
       ],
     );
   }
 
-  // ── Step 5: Booths ───────────────────────────────────────────────────
   Widget _buildBoothStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           t('إعداد الأكشاك', 'Booth Setup'),
-          style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+          style:
+              TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         Text(
-          t('حدد عدد الأكشاك في معرضك', 'Define the number of booths in your exhibition'),
+          t('حدد عدد الأكشاك في معرضك',
+              'Define the number of booths in your exhibition'),
           style: TextStyle(color: dim, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -1202,12 +1705,17 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                       IconButton(
                         icon: const Icon(Icons.remove),
                         onPressed: () {
-                          if (_boothRows > 1) setState(() => _boothRows--);
+                          if (_boothRows > 1) {
+                            setState(() => _boothRows--);
+                          }
                         },
                       ),
                       Text(
                         '$_boothRows',
-                        style: TextStyle(color: text, fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            color: text,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold),
                       ),
                       IconButton(
                         icon: const Icon(Icons.add),
@@ -1229,12 +1737,17 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                       IconButton(
                         icon: const Icon(Icons.remove),
                         onPressed: () {
-                          if (_boothColumns > 1) setState(() => _boothColumns--);
+                          if (_boothColumns > 1) {
+                            setState(() => _boothColumns--);
+                          }
                         },
                       ),
                       Text(
                         '$_boothColumns',
-                        style: TextStyle(color: text, fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            color: text,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold),
                       ),
                       IconButton(
                         icon: const Icon(Icons.add),
@@ -1257,6 +1770,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           children: [
             Expanded(
               child: TextField(
+                controller: _boothPriceController,
                 keyboardType: TextInputType.number,
                 style: TextStyle(color: text),
                 onChanged: (v) {
@@ -1336,10 +1850,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             child: Text(
               id,
               style: TextStyle(
-                color: accent,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
+                  color: accent, fontWeight: FontWeight.bold, fontSize: 12),
             ),
           ),
         );
@@ -1347,14 +1858,15 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     );
   }
 
-  // ── Step 6: Venue Verification ──────────────────────────────────────
+  // ── Venue Verification Step (with document upload) ──────────────────
   Widget _buildVenueVerificationStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           t('نوع المكان', 'Venue Type'),
-          style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+          style:
+              TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -1366,7 +1878,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             return GestureDetector(
               onTap: () => setState(() => _venueType = type),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   color: selected ? accent : surface,
                   borderRadius: BorderRadius.circular(20),
@@ -1390,16 +1903,16 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
         if (_venueType != null) ...[
           Text(
             t('التحقق من المكان', 'Venue Verification'),
-            style: TextStyle(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(
+                color: text, fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
           Text(
-            t('لضمان مصداقية المعرض، يرجى توفير المعلومات التالية', 'To ensure exhibition credibility, please provide the following information'),
+            t('لضمان مصداقية المعرض، يرجى توفير المعلومات التالية',
+                'To ensure exhibition credibility, please provide the following information'),
             style: TextStyle(color: dim, fontSize: 13),
           ),
           const SizedBox(height: 16),
-
-          // ── Document Upload ──────────────────────────────────────────
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -1412,43 +1925,96 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.upload_file, color: Color(0xFFD4A017), size: 20),
+                    const Icon(Icons.upload_file,
+                        color: Color(0xFFD4A017), size: 20),
                     const SizedBox(width: 8),
                     Text(
                       t('رفع وثيقة التصريح', 'Upload Permit Document'),
-                      style: TextStyle(color: text, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(color: text, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  t('ادعم الوثائق بصيغة PDF أو JPG أو PNG', 'Supported formats: PDF, JPG, PNG'),
+                  t('ادعم الوثائق بصيغة PDF أو JPG أو PNG',
+                      'Supported formats: PDF, JPG, PNG'),
                   style: TextStyle(color: dim, fontSize: 12),
                 ),
                 const SizedBox(height: 12),
+                // ── Upload Button ──────────────────────────────────────────
                 SizedBox(
                   width: double.infinity,
                   height: 44,
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      // TODO: Implement file picker
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(t('سيتم فتح مستكشف الملفات لاختيار الوثيقة', 'File picker will open to select document')),
-                          backgroundColor: accent,
-                        ),
-                      );
-                    },
-                    icon: Icon(Icons.attach_file, color: accent, size: 18),
-                    label: Text(
-                      t('اختر ملف', 'Choose File'),
-                      style: TextStyle(color: accent, fontWeight: FontWeight.bold),
-                    ),
+                    onPressed: _isUploading
+                        ? null
+                        : () async {
+                            // Capture language before async gap
+                            final isArabicLocal =
+                                context.read<AppState>().isArabic;
+                            final picker = ImagePicker();
+                            final XFile? file = await picker.pickImage(
+                              source: ImageSource.gallery,
+                            );
+                            if (file != null) {
+                              setState(() => _isUploading = true);
+                              final url = await CloudinaryService.uploadFile(
+                                file,
+                                resourceType: 'raw',
+                              );
+                              setState(() => _isUploading = false);
+                              if (url != null && mounted) {
+                                setState(() => _permitDocumentUrl = url);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isArabicLocal
+                                          ? 'تم رفع المستند بنجاح'
+                                          : 'Document uploaded successfully',
+                                    ),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              } else if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isArabicLocal
+                                          ? 'فشل رفع المستند'
+                                          : 'Upload failed',
+                                    ),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                    icon: _isUploading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Color(0xFFD4A017)),
+                          )
+                        : Icon(Icons.attach_file, color: accent, size: 18),
+                    label: _permitDocumentUrl != null
+                        ? Text(t('تم الرفع ✔', 'Uploaded ✔'),
+                            style: TextStyle(
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold))
+                        : Text(
+                            t('اختر ملف', 'Choose File'),
+                            style: TextStyle(
+                                color: accent, fontWeight: FontWeight.bold),
+                          ),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: accent),
+                      side: BorderSide(
+                          color: _permitDocumentUrl != null
+                              ? Colors.green
+                              : accent),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ),
@@ -1456,24 +2022,18 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // ── Permit/License Number ──────────────────────────────────
           _buildTextField(
             _permitNumberController,
             t('رقم التصريح / الرخصة', 'Permit / License Number'),
             hint: t('مثال: JO-P-2024-12345', 'e.g. JO-P-2024-12345'),
           ),
           const SizedBox(height: 12),
-
-          // ── Issuer Name ─────────────────────────────────────────────
           _buildTextField(
             _issuerNameController,
             t('اسم الجهة المصدرة', 'Issuing Authority'),
             hint: t('مثال: أمانة عمّان', 'e.g. Amman Municipality'),
           ),
           const SizedBox(height: 12),
-
-          // ── Issuer Phone ─────────────────────────────────────────────
           _buildTextField(
             _issuerPhoneController,
             t('رقم هاتف الجهة المصدرة', 'Issuer Phone Number'),
@@ -1481,8 +2041,6 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             hint: t('مثال: 06 555 1234', 'e.g. 06 555 1234'),
           ),
           const SizedBox(height: 12),
-
-          // ── Issue Date & Expiry Date ─────────────────────────────────
           Row(
             children: [
               Expanded(
@@ -1502,10 +2060,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 16),
-
-          // ── Verification toggles (per venue type) ──────────────────
           if (_venueType == 'Public Venue') ...[
             _buildVerificationToggle(
               label: t('لدي تصريح من البلدية', 'I have a municipal permit'),
@@ -1513,7 +2068,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               onChanged: (v) => setState(() => _hasPermit = v),
             ),
           ],
-          if (_venueType == 'Private Gallery' || _venueType == 'Community Center') ...[
+          if (_venueType == 'Private Gallery' ||
+              _venueType == 'Community Center') ...[
             _buildVerificationToggle(
               label: t('لدي رخصة تجارية', 'I have a business license'),
               value: _hasBusinessLicense,
@@ -1534,8 +2090,10 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      t('سيتم التحقق من الملكية عبر نظام تحديد المواقع (GPS) وصور المكان.', 'Ownership will be verified via GPS and location photos.'),
-                      style: TextStyle(color: Colors.amber.shade800, fontSize: 12),
+                      t('سيتم التحقق من الملكية عبر نظام تحديد المواقع (GPS) وصور المكان.',
+                          'Ownership will be verified via GPS and location photos.'),
+                      style:
+                          TextStyle(color: Colors.amber.shade800, fontSize: 12),
                     ),
                   ),
                 ],
@@ -1543,9 +2101,10 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             ),
             const SizedBox(height: 12),
             _buildVerificationToggle(
-              label: t('أوافق على مشاركة موقعي للتحقق', 'I agree to share my location for verification'),
-              value: _hasPermit,
-              onChanged: (v) => setState(() => _hasPermit = v),
+              label: t('أوافق على مشاركة موقعي للتحقق',
+                  'I agree to share my location for verification'),
+              value: _agreeToShareLocation,
+              onChanged: (v) => setState(() => _agreeToShareLocation = v),
             ),
           ],
         ],
@@ -1563,7 +2122,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  t('سيتم مراجعة معرضك من قبل فريق CraftGo خلال 24 ساعة.', 'Your exhibition will be reviewed by CraftGo team within 24 hours.'),
+                  t('سيتم مراجعة معرضك من قبل فريق CraftGo خلال 24 ساعة.',
+                      'Your exhibition will be reviewed by CraftGo team within 24 hours.'),
                   style: TextStyle(color: dim, fontSize: 12),
                 ),
               ),
@@ -1574,9 +2134,6 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     );
   }
 
-  // ── UI Helpers ──────────────────────────────────────────────────────
-
-  // Added missing _buildVerificationToggle method
   Widget _buildVerificationToggle({
     required String label,
     required bool value,
@@ -1588,7 +2145,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           value: value,
           onChanged: onChanged,
           activeThumbColor: accent,
-          activeTrackColor: accent.withValues(alpha: 0.3),
+          activeTrackColor: accent.withValues(alpha: 0.5),
         ),
         Expanded(
           child: Text(
@@ -1623,16 +2180,18 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
   }
 
   Widget _buildTextField(
-      TextEditingController controller,
-      String label, {
-        int maxLines = 1,
-        TextInputType keyboardType = TextInputType.text,
-        String? hint,
-      }) {
+    TextEditingController controller,
+    String label, {
+    int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
+    String? hint,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: dim, fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label,
+            style: TextStyle(
+                color: dim, fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -1652,7 +2211,8 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: accent, width: 2),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
       ],
@@ -1666,10 +2226,18 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     required ValueChanged<String?> onChanged,
     required String hint,
   }) {
+    final effectiveItems = List<String>.from(items);
+    if (value != null && value.isNotEmpty && !effectiveItems.contains(value)) {
+      effectiveItems.insert(0, value);
+    }
+    final safeValue = (value != null && effectiveItems.contains(value)) ? value : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: dim, fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label,
+            style: TextStyle(
+                color: dim, fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1680,12 +2248,12 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value: value,
+              value: safeValue,
               isExpanded: true,
               dropdownColor: surface,
               hint: Text(hint, style: TextStyle(color: dim)),
               icon: const Icon(Icons.keyboard_arrow_down),
-              items: items.map((item) {
+              items: effectiveItems.map((item) {
                 final label = t(item, item);
                 return DropdownMenuItem(
                   value: item,
@@ -1700,7 +2268,58 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
     );
   }
 
-  // Moved _buildDatePickerField inside the class so it can use the theme getters
+  // ── Localized dropdown for theme ──────────────────────────────────
+  Widget _buildLocalizedDropdown({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required Map<String, String> labelMap,
+    required ValueChanged<String?> onChanged,
+    required String hint,
+  }) {
+    final isArabic = context.watch<AppState>().isArabic;
+    final effectiveItems = List<String>.from(items);
+    if (value != null && value.isNotEmpty && !effectiveItems.contains(value)) {
+      effectiveItems.insert(0, value);
+    }
+    final safeValue = (value != null && effectiveItems.contains(value)) ? value : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: TextStyle(
+                color: dim, fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: border),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: safeValue,
+              isExpanded: true,
+              dropdownColor: surface,
+              hint: Text(hint, style: TextStyle(color: dim)),
+              icon: const Icon(Icons.keyboard_arrow_down),
+              items: effectiveItems.map((key) {
+                final display = isArabic ? (labelMap[key] ?? key) : key;
+                return DropdownMenuItem(
+                  value: key,
+                  child: Text(display, style: TextStyle(color: text)),
+                );
+              }).toList(),
+              onChanged: onChanged,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildDatePickerField({
     required String label,
     required DateTime? date,
@@ -1721,9 +2340,7 @@ class _ExhibitionAddScreenState extends State<ExhibitionAddScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                date != null
-                    ? DateFormat('yyyy-MM-dd').format(date)
-                    : label,
+                date != null ? DateFormat('yyyy-MM-dd').format(date) : label,
                 style: TextStyle(
                   color: date != null ? text : dim,
                   fontSize: 13,

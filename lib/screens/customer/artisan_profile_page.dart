@@ -48,7 +48,7 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
     isDarkMode = widget.isDarkMode;
     _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(
-          () => setState(() {}),
+      () => setState(() {}),
     );
     _fetchArtisanData();
   }
@@ -68,7 +68,7 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
   Future<void> _fetchArtisanData() async {
     try {
       final artisanId =
-      (widget.artisan['id'] ?? widget.artisan['artisanId'])?.toString();
+          (widget.artisan['id'] ?? widget.artisan['artisanId'])?.toString();
 
       if (artisanId == null || artisanId.trim().isEmpty) {
         if (mounted) setState(() => _isLoading = false);
@@ -120,74 +120,70 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
           final registrations = decoded is List
               ? decoded
               : (decoded is Map && decoded['registrations'] is List
-              ? decoded['registrations'] as List
-              : <dynamic>[]);
+                  ? decoded['registrations'] as List
+                  : <dynamic>[]);
 
           final now = DateTime.now();
 
           _events = registrations
               .whereType<Map>()
               .map((registrationRaw) {
-            final registration =
-            Map<String, dynamic>.from(registrationRaw);
+                final registration = Map<String, dynamic>.from(registrationRaw);
 
-            final exhibitionRaw =
-                registration['Exhibition'] ?? registration['exhibition'];
+                final exhibitionRaw =
+                    registration['Exhibition'] ?? registration['exhibition'];
 
-            if (exhibitionRaw is! Map) {
-              return null;
-            }
+                if (exhibitionRaw is! Map) {
+                  return null;
+                }
 
-            final exhibition =
-            Map<String, dynamic>.from(exhibitionRaw);
+                final exhibition = Map<String, dynamic>.from(exhibitionRaw);
 
-            final status =
-            (registration['status'] ?? '').toString().toLowerCase();
+                final status =
+                    (registration['status'] ?? '').toString().toLowerCase();
 
-            final startDateRaw =
-                exhibition['startDate'] ?? exhibition['date'];
+                final startDateRaw =
+                    exhibition['startDate'] ?? exhibition['date'];
 
-            final startDate = DateTime.tryParse(
-              startDateRaw?.toString() ?? '',
-            );
+                final startDate = DateTime.tryParse(
+                  startDateRaw?.toString() ?? '',
+                );
 
-            if (startDate == null) {
-              return null;
-            }
+                if (startDate == null) {
+                  return null;
+                }
 
-            // Public profile shows only confirmed, current/upcoming events.
-            if (status.isNotEmpty && status != 'confirmed') {
-              return null;
-            }
+                // Public profile shows only confirmed, current/upcoming events.
+                if (status.isNotEmpty && status != 'confirmed') {
+                  return null;
+                }
 
-            final dayStart =
-            DateTime(startDate.year, startDate.month, startDate.day);
-            final todayStart = DateTime(now.year, now.month, now.day);
+                final dayStart =
+                    DateTime(startDate.year, startDate.month, startDate.day);
+                final todayStart = DateTime(now.year, now.month, now.day);
 
-            if (dayStart.isBefore(todayStart)) {
-              return null;
-            }
+                if (dayStart.isBefore(todayStart)) {
+                  return null;
+                }
 
-            final name =
-            (exhibition['name'] ?? exhibition['title'] ?? '')
-                .toString();
-            final location =
-            (exhibition['location'] ?? '').toString();
+                final name = (exhibition['name'] ?? exhibition['title'] ?? '')
+                    .toString();
+                final location = (exhibition['location'] ?? '').toString();
 
-            return <String, dynamic>{
-              'id': (exhibition['id'] ?? '').toString(),
-              'titleAr': name,
-              'titleEn': name,
-              'date': startDate,
-              'locationAr': location,
-              'locationEn': location,
-              'registrationStatus': status,
-            };
-          })
+                return <String, dynamic>{
+                  'id': (exhibition['id'] ?? '').toString(),
+                  'titleAr': name,
+                  'titleEn': name,
+                  'date': startDate,
+                  'locationAr': location,
+                  'locationEn': location,
+                  'registrationStatus': status,
+                };
+              })
               .whereType<Map<String, dynamic>>()
               .toList()
             ..sort(
-                  (a, b) =>
+              (a, b) =>
                   (a['date'] as DateTime).compareTo(b['date'] as DateTime),
             );
         } else {
@@ -223,7 +219,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
   }
 
   bool _isPublicProduct(Map<String, dynamic> product) {
-    final value = product['isPublic'] ?? product['public'] ?? product['is_public'];
+    final value =
+        product['isPublic'] ?? product['public'] ?? product['is_public'];
     if (value == null) return true;
     if (value is bool) return value;
     if (value is num) return value != 0;
@@ -284,9 +281,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
     ], 'Handmade Product');
     final imageUrl = _productImageUrl(raw);
     final price = double.tryParse(
-      (raw['price'] ?? raw['productPrice'] ?? raw['amount'] ?? 0)
-          .toString(),
-    ) ??
+          (raw['price'] ?? raw['productPrice'] ?? raw['amount'] ?? 0)
+              .toString(),
+        ) ??
         0.0;
 
     // Keep every original backend field and add the aliases used by the
@@ -317,18 +314,26 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
   }
 
   void _toggleFollow() async {
-    if (widget.isGuest) { _showGuestPrompt(); return; }
+    if (widget.isGuest) {
+      _showGuestPrompt();
+      return;
+    }
     setState(() => _following = !_following);
     try {
       await ApiService.post('/interactions', body: {
         'productId': widget.artisan['id']?.toString() ?? '',
         'interactionType': _following ? 'follow' : 'unfollow',
       });
-    } catch (e) { debugPrint('Follow error: $e'); }
+    } catch (e) {
+      debugPrint('Follow error: $e');
+    }
   }
 
   void _toggleFavorite() async {
-    if (widget.isGuest) { _showGuestPrompt(); return; }
+    if (widget.isGuest) {
+      _showGuestPrompt();
+      return;
+    }
     setState(() => _isFavorite = !_isFavorite);
     _showSnack(
       _isFavorite
@@ -342,7 +347,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
         'productId': widget.artisan['id']?.toString() ?? '',
         'interactionType': _isFavorite ? 'like' : 'unlike',
       });
-    } catch (e) { debugPrint('Favorite error: $e'); }
+    } catch (e) {
+      debugPrint('Favorite error: $e');
+    }
   }
 
   // ── Theme-aware colors (mirroring ClientDashboard) ──────────────────────
@@ -382,8 +389,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
   Map<String, dynamic>? _getEventForDate(DateTime date) {
     try {
       return _events.firstWhere(
-            (e) =>
-        e["date"].year == date.year &&
+        (e) =>
+            e["date"].year == date.year &&
             e["date"].month == date.month &&
             e["date"].day == date.day,
       );
@@ -540,7 +547,7 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
           isDarkMode: isDarkMode,
           artisanId: widget.artisan['id']?.toString() ?? widget.artisan['id'],
           artisanName:
-          isArabic ? widget.artisan['nameAr'] : widget.artisan['nameEn'],
+              isArabic ? widget.artisan['nameAr'] : widget.artisan['nameEn'],
         ),
       ),
     );
@@ -555,20 +562,26 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
           isDarkMode: isDarkMode,
           artisanId: widget.artisan['id']?.toString() ?? 'artisan-amjad',
           artisanName:
-          isArabic ? widget.artisan['nameAr'] : widget.artisan['nameEn'],
+              isArabic ? widget.artisan['nameAr'] : widget.artisan['nameEn'],
         ),
       ),
     );
   }
 
-
   Future<void> _openChat() async {
     try {
       final craftsmanId =
-      (widget.artisan['id'] ?? widget.artisan['artisanId']).toString();
+          (widget.artisan['id'] ?? widget.artisan['artisanId']).toString();
+
+      if (craftsmanId.isEmpty) {
+        _showSnack(t('تعذر تحديد الحرفي', 'Could not identify artisan'));
+        return;
+      }
 
       final chat = await ChatService.createOrGetChat(
-        craftsmanId: craftsmanId,
+        otherUserId: craftsmanId,
+        otherUserRole:
+            'craftsman', // or 'artisan' depending on your role naming
       );
 
       if (chat == null) {
@@ -588,9 +601,11 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
             isDarkMode: isDarkMode,
             chatId: chat['id'].toString(),
             currentUserId: currentUserId,
-            otherUserId: craftsmanId, // <-- أضيفي هذا السطر
-            name: t(widget.artisan['nameAr'] ?? '', widget.artisan['nameEn'] ?? ''),
-            craft: t(widget.artisan['craftAr'] ?? '', widget.artisan['craftEn'] ?? ''),
+            otherUserId: craftsmanId,
+            name: t(
+                widget.artisan['nameAr'] ?? '', widget.artisan['nameEn'] ?? ''),
+            craft: t(widget.artisan['craftAr'] ?? '',
+                widget.artisan['craftEn'] ?? ''),
             online: false,
             orderTitle: '',
             orderStatus: '',
@@ -618,10 +633,10 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
 
     final name = (a['name'] ?? a['nameAr'] ?? a['nameEn'] ?? '').toString();
     final craft = (a['primaryCategory'] ??
-        a['craftAr'] ??
-        a['craftEn'] ??
-        a['craft'] ??
-        '')
+            a['craftAr'] ??
+            a['craftEn'] ??
+            a['craft'] ??
+            '')
         .toString();
     final city = (a['city'] ?? '').toString();
     final bio = (a['bio'] ?? '').toString().trim();
@@ -630,9 +645,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
         int.tryParse((a['experienceYears'] ?? 0).toString()) ?? 0;
     final specializations = (a['specializations'] is List)
         ? List<dynamic>.from(a['specializations'] as List)
-        .map((item) => item.toString().trim())
-        .where((item) => item.isNotEmpty)
-        .toList()
+            .map((item) => item.toString().trim())
+            .where((item) => item.isNotEmpty)
+            .toList()
         : <String>[];
     final rating = stats['rating'] ?? a['rating'] ?? a['averageRating'];
     final completedOrders =
@@ -653,8 +668,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
     final ImageProvider<Object>? avatarProvider = avatarUrl.isEmpty
         ? null
         : avatarIsNetwork
-        ? NetworkImage(avatarUrl) as ImageProvider<Object>
-        : AssetImage(avatarUrl) as ImageProvider<Object>;
+            ? NetworkImage(avatarUrl) as ImageProvider<Object>
+            : AssetImage(avatarUrl) as ImageProvider<Object>;
 
     // Get list of event dates for the calendar dots.
     final eventDates = _events.map((e) => e["date"] as DateTime).toList();
@@ -701,7 +716,7 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed:
-                  widget.isGuest ? _showGuestPrompt : () => _showHireForm(),
+                      widget.isGuest ? _showGuestPrompt : () => _showHireForm(),
                   icon: const Icon(
                     Icons.handshake_outlined,
                     size: 16,
@@ -765,14 +780,14 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                       ),
                       boxShadow: _isFavorite
                           ? [
-                        BoxShadow(
-                          color: const Color(
-                            0xFFE53935,
-                          ).withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          spreadRadius: 1,
-                        ),
-                      ]
+                              BoxShadow(
+                                color: const Color(
+                                  0xFFE53935,
+                                ).withValues(alpha: 0.3),
+                                blurRadius: 10,
+                                spreadRadius: 1,
+                              ),
+                            ]
                           : [],
                     ),
                     child: Icon(
@@ -845,13 +860,13 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                             backgroundImage: avatarProvider,
                             child: avatarUrl.isEmpty
                                 ? Text(
-                              name.isNotEmpty ? name[0] : '?',
-                              style: TextStyle(
-                                fontSize: 28,
-                                color: _gold,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
+                                    name.isNotEmpty ? name[0] : '?',
+                                    style: TextStyle(
+                                      fontSize: 28,
+                                      color: _gold,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
                                 : null,
                           ),
                         ),
@@ -903,7 +918,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                                   Text(
                                     city.isNotEmpty
                                         ? city
-                                        : t('لم تُحدّد المدينة', 'City not specified'),
+                                        : t('لم تُحدّد المدينة',
+                                            'City not specified'),
                                     style: TextStyle(
                                       color: secondaryTextColor,
                                       fontSize: 12,
@@ -927,7 +943,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                                 child: Text(
                                   priceRange.isNotEmpty
                                       ? '${t('نطاق السعر', 'Price range')}: $priceRange JOD'
-                                      : t('السعر غير محدد', 'Price not specified'),
+                                      : t('السعر غير محدد',
+                                          'Price not specified'),
                                   style: GoogleFonts.cairo(
                                     color: _gold,
                                     fontSize: 12,
@@ -972,7 +989,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                             border: cardBorderColor,
                             surface: topButtonBackground,
                             text: primaryTextColor,
-                            onTap: widget.isGuest ? _showGuestPrompt : _openChat,
+                            onTap:
+                                widget.isGuest ? _showGuestPrompt : _openChat,
                           ),
                         ),
                       ],
@@ -991,7 +1009,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                       child: Row(
                         children: [
                           _Stat(
-                            value: rating == null ? t('جديد', 'New') : rating.toString(),
+                            value: rating == null
+                                ? t('جديد', 'New')
+                                : rating.toString(),
                             labelAr: 'التقييم',
                             labelEn: 'Rating',
                             accent: _gold,
@@ -1036,9 +1056,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                       bio.isNotEmpty
                           ? bio
                           : t(
-                        'لا توجد نبذة حتى الآن.',
-                        'No bio available yet.',
-                      ),
+                              'لا توجد نبذة حتى الآن.',
+                              'No bio available yet.',
+                            ),
                       style: TextStyle(
                         color: secondaryTextColor,
                         fontSize: 13.5,
@@ -1057,9 +1077,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                         Text(
                           experienceYears > 0
                               ? t(
-                            '$experienceYears سنوات خبرة',
-                            '$experienceYears years of experience',
-                          )
+                                  '$experienceYears سنوات خبرة',
+                                  '$experienceYears years of experience',
+                                )
                               : t('حرفي جديد', 'New artisan'),
                           style: TextStyle(
                             color: secondaryTextColor,
@@ -1087,13 +1107,13 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                         children: specializations
                             .map(
                               (item) => _Chip(
-                            label: item,
-                            accent: _gold,
-                            surface: topButtonBackground,
-                            border: cardBorderColor,
-                            text: primaryTextColor,
-                          ),
-                        )
+                                label: item,
+                                accent: _gold,
+                                surface: topButtonBackground,
+                                border: cardBorderColor,
+                                text: primaryTextColor,
+                              ),
+                            )
                             .toList(),
                       ),
                     ],
@@ -1215,7 +1235,8 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           itemCount: _realProducts.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 12),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 12),
                           itemBuilder: (_, i) {
                             final item = _realProducts[i];
                             return InkWell(
@@ -1236,7 +1257,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                               child: _ProductCard(
                                 nameAr: item['titleAr'].toString(),
                                 nameEn: item['titleEn'].toString(),
-                                price: double.tryParse(item["price"]?.toString() ?? '0') ?? 0.0,
+                                price: double.tryParse(
+                                        item["price"]?.toString() ?? '0') ??
+                                    0.0,
                                 imageUrl: item['imageUrl']?.toString() ?? '',
                                 isArabic: isArabic,
                                 isDarkMode: isDarkMode,
@@ -1304,35 +1327,35 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                         ),
                       )
                     else ...[
-                        _EventCalendar(
-                          eventDates: eventDates,
-                          isArabic: isArabic,
-                          accent: _gold,
-                          textColor: primaryTextColor,
-                          surfaceColor: topButtonBackground,
-                          borderColor: cardBorderColor,
-                          todayColor: Colors.red,
-                          onDayTap: _showEventDetails,
-                        ),
-                        const SizedBox(height: 16),
-                        ..._events.take(2).map(
-                              (e) => _EventTile(
-                            titleAr: e['titleAr'].toString(),
-                            titleEn: e['titleEn'].toString(),
-                            date: e['date'] as DateTime,
-                            locationAr: e['locationAr'].toString(),
-                            locationEn: e['locationEn'].toString(),
-                            isArabic: isArabic,
-                            accent: _gold,
-                            surface: topButtonBackground,
-                            border: cardBorderColor,
-                            text: primaryTextColor,
-                            dim: secondaryTextColor,
-                            onTap: () =>
-                                _showEventDetails(e['date'] as DateTime),
+                      _EventCalendar(
+                        eventDates: eventDates,
+                        isArabic: isArabic,
+                        accent: _gold,
+                        textColor: primaryTextColor,
+                        surfaceColor: topButtonBackground,
+                        borderColor: cardBorderColor,
+                        todayColor: Colors.red,
+                        onDayTap: _showEventDetails,
+                      ),
+                      const SizedBox(height: 16),
+                      ..._events.take(2).map(
+                            (e) => _EventTile(
+                              titleAr: e['titleAr'].toString(),
+                              titleEn: e['titleEn'].toString(),
+                              date: e['date'] as DateTime,
+                              locationAr: e['locationAr'].toString(),
+                              locationEn: e['locationEn'].toString(),
+                              isArabic: isArabic,
+                              accent: _gold,
+                              surface: topButtonBackground,
+                              border: cardBorderColor,
+                              text: primaryTextColor,
+                              dim: secondaryTextColor,
+                              onTap: () =>
+                                  _showEventDetails(e['date'] as DateTime),
+                            ),
                           ),
-                        ),
-                      ],
+                    ],
 
                     const SizedBox(height: 24),
 
@@ -1357,7 +1380,9 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              rating == null ? t('جديد', 'New') : rating.toString(),
+                              rating == null
+                                  ? t('جديد', 'New')
+                                  : rating.toString(),
                               style: TextStyle(
                                 color: primaryTextColor,
                                 fontSize: 14,
@@ -1393,9 +1418,13 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage>
                       )
                     else
                       ..._realReviews.map(
-                            (r) => _ReviewCard(
-                          nameAr: r["User"] != null ? r["User"]["name"] : (r["nameAr"] ?? "User"),
-                          nameEn: r["User"] != null ? r["User"]["name"] : (r["nameEn"] ?? "User"),
+                        (r) => _ReviewCard(
+                          nameAr: r["User"] != null
+                              ? r["User"]["name"]
+                              : (r["nameAr"] ?? "User"),
+                          nameEn: r["User"] != null
+                              ? r["User"]["name"]
+                              : (r["nameEn"] ?? "User"),
                           rating: (r["rating"] as num?)?.toInt() ?? 5,
                           commentAr: r["comment"] ?? r["commentAr"] ?? "",
                           commentEn: r["comment"] ?? r["commentEn"] ?? "",
@@ -1510,7 +1539,7 @@ class _EventCalendarState extends State<_EventCalendar> {
 
   bool _hasEvent(DateTime date) {
     return widget.eventDates.any(
-          (e) => e.year == date.year && e.month == date.month && e.day == date.day,
+      (e) => e.year == date.year && e.month == date.month && e.day == date.day,
     );
   }
 
@@ -1644,31 +1673,31 @@ class _EventCalendarState extends State<_EventCalendar> {
             childAspectRatio: 1.2,
             children: widget.isArabic
                 ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
-                .map(
-                  (e) => Center(
-                child: Text(
-                  e,
-                  style: TextStyle(
-                    color: widget.textColor.withValues(alpha: 0.6),
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            )
-                .toList()
+                    .map(
+                      (e) => Center(
+                        child: Text(
+                          e,
+                          style: TextStyle(
+                            color: widget.textColor.withValues(alpha: 0.6),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList()
                 : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-                .map(
-                  (e) => Center(
-                child: Text(
-                  e,
-                  style: TextStyle(
-                    color: widget.textColor.withValues(alpha: 0.6),
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            )
-                .toList(),
+                    .map(
+                      (e) => Center(
+                        child: Text(
+                          e,
+                          style: TextStyle(
+                            color: widget.textColor.withValues(alpha: 0.6),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
           ),
           const SizedBox(height: 4),
           // Days grid
@@ -1967,31 +1996,32 @@ class _ProductCard extends StatelessWidget {
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(15)),
               child: imageUrl.isEmpty
                   ? _ProductImageFallback(accent: accent)
                   : Image.network(
-                imageUrl,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return Container(
-                    color: accent.withValues(alpha: 0.08),
-                    alignment: Alignment.center,
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: accent,
-                      ),
+                      imageUrl,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return Container(
+                          color: accent.withValues(alpha: 0.08),
+                          alignment: Alignment.center,
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: accent,
+                            ),
+                          ),
+                        );
+                      },
+                      errorBuilder: (_, __, ___) =>
+                          _ProductImageFallback(accent: accent),
                     ),
-                  );
-                },
-                errorBuilder: (_, __, ___) =>
-                    _ProductImageFallback(accent: accent),
-              ),
             ),
           ),
           Padding(
@@ -2209,7 +2239,7 @@ class _ReviewCard extends StatelessWidget {
               Row(
                 children: List.generate(
                   5,
-                      (i) => Icon(
+                  (i) => Icon(
                     Icons.star_rounded,
                     size: 13,
                     color: i < rating

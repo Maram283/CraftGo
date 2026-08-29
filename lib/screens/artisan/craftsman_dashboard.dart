@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
-import '../exhibitions/exhibition_registration_screen.dart';
+import 'exhibition_registration_screen.dart';
 import '../exhibitions/explore_exhibitions_screen.dart';
 import 'package:craftgo/services/exhibitions_service.dart';
 import '../../services/api_service.dart';
@@ -15,7 +15,9 @@ import '../../widgets/location_picker_screen.dart';
 import '../../app_state.dart';
 import 'craftsman_exhibition_detail_screen.dart';
 import 'craftsman_stories_screen.dart';
-
+import '../custom_order/custom_order_provider.dart';
+import '../hire_order/hire_order_provider.dart';
+import '../../services/notification_service.dart';
 
 class CraftsmanDashboard extends StatefulWidget {
   final bool isArabic;
@@ -65,10 +67,14 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   DateTime _calendarMonth = DateTime.now();
   DateTime? _selectedDate;
   List<Map<String, dynamic>> _selectedDayEvents = [];
-
+// Add these variables to the state class:
+  Map<DateTime, List<Map<String, dynamic>>> _eventMap = {};
+// List<DateTime> _eventDates = [];
   // ── Exhibitions ──────────────────────────────────────────────────
   List<Map<String, dynamic>> _exhibitions = [];
   bool _isLoadingExhibitions = true;
+  List<Map<String, dynamic>> _exhibitionInvites = [];
+  bool _isLoadingInvites = true;
 
   // ── Dashboard story preview ─────────────────────────────────────────────
   List<Map<String, dynamic>> _dashboardStories = [];
@@ -83,19 +89,20 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   bool _isLoadingAiInsights = true;
   String? _aiInsightsError;
 
+  List<Map<String, dynamic>> _registrations = [];
+  bool _isLoadingRegistrations = true;
+
   double _releasedHireEarnings = 0;
   int _completedHireOrders = 0;
 
   Map<String, dynamic> get _stats {
     final raw = _profile?['stats'];
-    return raw is Map
-        ? Map<String, dynamic>.from(raw)
-        : <String, dynamic>{};
+    return raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
   }
 
   double get _earnings =>
       (double.tryParse((_stats['earnings'] ?? 0).toString()) ?? 0) +
-          _releasedHireEarnings;
+      _releasedHireEarnings;
 
   double? get _rating {
     final raw = _stats['rating'];
@@ -105,10 +112,9 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
   int get _completedOrders =>
       (int.tryParse((_stats['completedOrders'] ?? 0).toString()) ?? 0) +
-          _completedHireOrders;
+      _completedHireOrders;
 
-  int get _views =>
-      int.tryParse((_stats['views'] ?? 0).toString()) ?? 0;
+  int get _views => int.tryParse((_stats['views'] ?? 0).toString()) ?? 0;
 
   String get _earningsText {
     final value = _earnings;
@@ -124,15 +130,14 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     return localizeNumber(value.toStringAsFixed(1));
   }
 
-  String get _completedText =>
-      localizeNumber(_completedOrders.toString());
+  String get _completedText => localizeNumber(_completedOrders.toString());
 
   String get _viewsText => localizeNumber(_views.toString());
 
   // ── Theme getters ──────────────────────────────────────────────────
   bool get isArabic => widget.isArabic;
   bool get isDarkMode => widget.isDarkMode;
-  bool get _isMobile => !kIsWeb; // ✅ fix: use kIsWeb
+  bool get _isMobile => !kIsWeb;
 
   Color get backgroundColor =>
       isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
@@ -151,9 +156,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
   String t(String ar, String en) => isArabic ? ar : en;
 
-  // Prefer the real category returned by the backend profile.
-  // Fall back to the category passed from CraftsmanShell only when the API
-  // does not provide a usable category value.
   String get _activeCategory {
     final profile = _profile;
 
@@ -169,25 +171,25 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
         final map = Map<String, dynamic>.from(raw);
         final candidates = isArabic
             ? [
-          map['nameAr'],
-          map['titleAr'],
-          map['categoryTitleAr'],
-          map['ar'],
-          map['name'],
-          map['title'],
-          map['nameEn'],
-          map['titleEn'],
-        ]
+                map['nameAr'],
+                map['titleAr'],
+                map['categoryTitleAr'],
+                map['ar'],
+                map['name'],
+                map['title'],
+                map['nameEn'],
+                map['titleEn'],
+              ]
             : [
-          map['nameEn'],
-          map['titleEn'],
-          map['categoryTitleEn'],
-          map['en'],
-          map['name'],
-          map['title'],
-          map['nameAr'],
-          map['titleAr'],
-        ];
+                map['nameEn'],
+                map['titleEn'],
+                map['categoryTitleEn'],
+                map['en'],
+                map['name'],
+                map['title'],
+                map['nameAr'],
+                map['titleAr'],
+              ];
 
         for (final candidate in candidates) {
           final value = candidate?.toString().trim() ?? '';
@@ -211,7 +213,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
         if (value != null) return value;
       }
 
-      // Support APIs that wrap artisan data inside another object.
       for (final key in ['artisan', 'craftsman', 'user']) {
         final nested = profile[key];
         if (nested is Map) {
@@ -232,7 +233,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
     return isArabic ? widget.categoryTitleAr : widget.categoryTitleEn;
   }
-
 
   bool _blockPendingAction() {
     if (!widget.isPending) return false;
@@ -355,7 +355,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     return value;
   }
 
-  // ── Fetch the logged-in artisan profile and real statistics ──────────
   Future<void> _fetchCraftsmanProfile() async {
     if (widget.craftsmanId.trim().isEmpty) {
       if (!mounted) return;
@@ -383,7 +382,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
     try {
       final response =
-      await ApiService.get('/craftsman/profile/${widget.craftsmanId}');
+          await ApiService.get('/craftsman/profile/${widget.craftsmanId}');
 
       if (response.statusCode != 200) {
         throw Exception('Profile request failed: ${response.statusCode}');
@@ -403,7 +402,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        // Safe empty values: never replace missing backend data with demo stats.
         _profile = <String, dynamic>{
           'stats': <String, dynamic>{
             'earnings': 0,
@@ -435,8 +433,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
       final rawTransactions = decoded['transactions'];
       final completedCount = rawTransactions is List
           ? rawTransactions.where((item) {
-        return item is Map && item['escrowStatus'] == 'released';
-      }).length
+              return item is Map && item['escrowStatus'] == 'released';
+            }).length
           : 0;
 
       if (!mounted) return;
@@ -453,10 +451,38 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     await Future.wait([
       _fetchCraftsmanProfile(),
       _fetchHireEarnings(),
+      _fetchRegistrations(),
     ]);
 
     if (!mounted) return;
     await _fetchAiInsights();
+    _populateCalendarEvents(); // <-- NEW: populate calendar after data loads
+  }
+
+  // ── NEW: Fetch registrations ───────────────────────────────────────────
+  Future<void> _fetchRegistrations() async {
+    if (widget.craftsmanId.trim().isEmpty) {
+      setState(() {
+        _registrations = [];
+        _isLoadingRegistrations = false;
+      });
+      return;
+    }
+    setState(() => _isLoadingRegistrations = true);
+    try {
+      final regs = await ExhibitionsService.getCraftsmanRegistrations(
+          widget.craftsmanId);
+      setState(() {
+        _registrations =
+            regs.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _isLoadingRegistrations = false;
+      });
+    } catch (e) {
+      setState(() {
+        _registrations = [];
+        _isLoadingRegistrations = false;
+      });
+    }
   }
 
   Future<void> _fetchAiInsights() async {
@@ -518,7 +544,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     }
   }
 
-  // ── Fetch exhibitions (no fake fallback data) ───────────────────
   Future<void> _fetchDashboardExhibitions() async {
     if (mounted) {
       setState(() => _isLoadingExhibitions = true);
@@ -526,30 +551,185 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
     try {
       final list = await ExhibitionsService.getAllExhibitions();
+      final filtered = list.where((ex) {
+        final isPub = ex['isPublic'] == true ||
+            ex['isPublic'] == 1 ||
+            ex['isPublic'] == null;
+        final isVerified = ex['verified'] == true || ex['verified'] == 1;
+        final notPending = ex['status'] != 'pending' &&
+            ex['status'] != 'draft' &&
+            ex['status'] != 'rejected';
+        return isPub && isVerified && notPending;
+      }).toList();
 
       if (!mounted) return;
       setState(() {
-        _exhibitions =
-            list.take(3).cast<Map<String, dynamic>>().toList();
+        _exhibitions = filtered.take(3).cast<Map<String, dynamic>>().toList();
         _isLoadingExhibitions = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        // Do not show demo exhibitions when the API fails.
         _exhibitions = <Map<String, dynamic>>[];
         _isLoadingExhibitions = false;
       });
     }
   }
 
-  // ── Calendar helpers ──────────────────────────────────────────────────
-  List<DateTime> get _eventDates => <DateTime>[];
+  Future<void> _fetchInvites() async {
+    if (mounted) {
+      setState(() => _isLoadingInvites = true);
+    }
+    try {
+      final response = await ApiService.get('/notifications');
+      if (response.statusCode == 200) {
+        final List<dynamic> allNotifications = jsonDecode(response.body);
+        final inviteNotifications = allNotifications.where((n) {
+          return n['type'] == 'exhibition_invite';
+        }).toList();
 
-  List<Map<String, dynamic>> getEventsForDate(DateTime date) =>
-      <Map<String, dynamic>>[];
+        final List<Map<String, dynamic>> resolvedInvites = [];
+        for (final notification in inviteNotifications) {
+          final metadata = notification['metadata'];
+          String? exhibitionId;
+          if (metadata is Map) {
+            exhibitionId = metadata['exhibitionId']?.toString();
+          } else if (metadata is String) {
+            try {
+              final parsed = jsonDecode(metadata);
+              if (parsed is Map) {
+                exhibitionId = parsed['exhibitionId']?.toString();
+              }
+            } catch (_) {}
+          }
 
-  // ── Story creation ──────────────────────────────────────────────────
+          if (exhibitionId != null) {
+            final ex = await ExhibitionsService.getExhibitionById(exhibitionId);
+            if (ex != null) {
+              resolvedInvites.add({
+                'notificationId': notification['id'],
+                'exhibition': ex,
+                'titleAr': notification['titleAr'] ?? ex['name'],
+                'titleEn':
+                    notification['titleEn'] ?? ex['nameEn'] ?? ex['name'],
+                'bodyAr': notification['bodyAr'],
+                'bodyEn': notification['bodyEn'],
+                'isRead': notification['isRead'] ?? false,
+              });
+            }
+          }
+        }
+
+        if (mounted) {
+          setState(() {
+            _exhibitionInvites = resolvedInvites;
+            _isLoadingInvites = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() => _isLoadingInvites = false);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching invites: $e');
+      if (mounted) {
+        setState(() => _isLoadingInvites = false);
+      }
+    }
+  }
+
+  List<DateTime> get _eventDates => _eventMap.keys.toList()..sort();
+
+  List<Map<String, dynamic>> getEventsForDate(DateTime date) {
+    final dateOnly = DateTime(date.year, date.month, date.day);
+    return _eventMap[dateOnly] ?? [];
+  }
+
+  void _populateCalendarEvents() {
+    final events = <DateTime, List<Map<String, dynamic>>>{};
+
+    // 1. Exhibition registrations
+    for (final reg in _registrations) {
+      final ex = reg['Exhibition'] as Map<String, dynamic>?;
+      if (ex == null) continue;
+      final start = DateTime.tryParse(ex['startDate']?.toString() ?? '');
+      final end = DateTime.tryParse(ex['endDate']?.toString() ?? '');
+      if (start == null || end == null) continue;
+
+      final status = reg['status'] ?? 'confirmed';
+      final isConfirmed = status == 'confirmed';
+      final color = isConfirmed ? Colors.green : Colors.amber;
+
+      for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
+        final dateOnly = DateTime(d.year, d.month, d.day);
+        events.putIfAbsent(dateOnly, () => []).add({
+          'titleAr': isConfirmed
+              ? 'معرض: ${ex['name'] ?? ''}'
+              : 'معرض (قيد الانتظار): ${ex['name'] ?? ''}',
+          'titleEn': isConfirmed
+              ? 'Exhibition: ${ex['nameEn'] ?? ex['name'] ?? ''}'
+              : 'Exhibition (Pending): ${ex['nameEn'] ?? ex['name'] ?? ''}',
+          'time': '${ex['startDate']} - ${ex['endDate']}',
+          'color': color,
+          'type': 'exhibition',
+          'registration': reg,
+        });
+      }
+    }
+
+    // 2. Custom order deadlines (from CustomOrderProvider)
+    final customProv = context.read<CustomOrderProvider>();
+    final customRequests = customProv.requestsForArtisan(widget.craftsmanId);
+    for (final request in customRequests) {
+      final response = request.artisanResponse;
+      if (response == null) continue;
+      final deliveryDate = response.deliveryDate;
+      final dateOnly =
+          DateTime(deliveryDate.year, deliveryDate.month, deliveryDate.day);
+      events.putIfAbsent(dateOnly, () => []).add({
+        'titleAr': 'موعد تسليم: ${request.templateTitleAr}',
+        'titleEn': 'Delivery: ${request.templateTitleEn}',
+        'time':
+            '${deliveryDate.day}/${deliveryDate.month}/${deliveryDate.year}',
+        'color': Colors.purple,
+        'type': 'deadline',
+        'requestId': request.id,
+      });
+    }
+
+    // 3. Hire order days (from HireOrderProvider)
+    final hireProv = context.read<HireOrderProvider>();
+    final hireRequests = hireProv.requestsForArtisan(widget.craftsmanId);
+    for (final request in hireRequests) {
+      if (request.status == 'cancelled' || request.status == 'completed')
+        continue;
+      final start = request.startDate;
+      final end = request.endDate;
+      for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
+        final dateOnly = DateTime(d.year, d.month, d.day);
+        events.putIfAbsent(dateOnly, () => []).add({
+          'titleAr': 'عمل ميداني: ${request.jobDescription}',
+          'titleEn': 'On-Site: ${request.jobDescription}',
+          'time': '${start.day}/${start.month} - ${end.day}/${end.month}',
+          'color': Colors.teal,
+          'type': 'onsite',
+          'hireRequestId': request.id,
+        });
+      }
+    }
+
+    // Store the events for calendar display
+    _eventMap = events;
+
+// If a date is selected, update its events
+    if (_selectedDate != null) {
+      _selectedDayEvents = _eventMap[_selectedDate] ?? [];
+    }
+
+    if (mounted) setState(() {});
+  }
+
   Future<void> _openStoriesScreen() async {
     if (_blockPendingAction()) return;
     await Navigator.push(
@@ -589,7 +769,10 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
           'image': story['imageUrl']?.toString(),
           'likes': story['likes'] ?? 0,
           'comments': story['commentsCount'] ?? 0,
-          'liked': (story['likedBy'] is List) && (story['likedBy'] as List).map((e) => e.toString()).contains(widget.craftsmanId),
+          'liked': (story['likedBy'] is List) &&
+              (story['likedBy'] as List)
+                  .map((e) => e.toString())
+                  .contains(widget.craftsmanId),
           'timeAr': '',
           'timeEn': '',
         };
@@ -599,8 +782,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
   }
 
   Future<void> _showDashboardStoryComments(
-      Map<String, dynamic> story,
-      ) async {
+    Map<String, dynamic> story,
+  ) async {
     final storyId = story['id']?.toString() ?? '';
     if (storyId.isEmpty) return;
 
@@ -643,7 +826,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               if (mounted) {
                 setState(() {
                   story['comments'] =
-                      (int.tryParse((story['comments'] ?? 0).toString()) ?? 0) + 1;
+                      (int.tryParse((story['comments'] ?? 0).toString()) ?? 0) +
+                          1;
                 });
               }
             } else {
@@ -653,7 +837,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
           return Directionality(
             textDirection:
-            isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+                isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
             child: Padding(
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
@@ -700,101 +884,102 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                       Expanded(
                         child: loading
                             ? Center(
-                          child: CircularProgressIndicator(color: accent),
-                        )
+                                child: CircularProgressIndicator(color: accent),
+                              )
                             : comments.isEmpty
-                            ? Center(
-                          child: Text(
-                            t(
-                              'لا توجد تعليقات بعد',
-                              'No comments yet',
-                            ),
-                            style: GoogleFonts.cairo(
-                              color: secondaryTextColor,
-                            ),
-                          ),
-                        )
-                            : ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: comments.length,
-                          separatorBuilder: (_, __) =>
-                          const SizedBox(height: 10),
-                          itemBuilder: (_, index) {
-                            final item = comments[index];
-                            final name =
-                            (item['userName'] ?? 'User').toString();
-                            final avatar =
-                                item['profileImage']?.toString() ?? '';
-                            return Row(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              children: [
-                                CircleAvatar(
-                                  radius: 18,
-                                  backgroundColor:
-                                  accent.withValues(alpha: 0.15),
-                                  backgroundImage: avatar.isNotEmpty
-                                      ? NetworkImage(avatar)
-                                      : null,
-                                  child: avatar.isEmpty
-                                      ? Text(
-                                    name.isEmpty
-                                        ? '?'
-                                        : name.characters.first,
-                                    style: TextStyle(
-                                      color: accent,
-                                      fontWeight:
-                                      FontWeight.bold,
+                                ? Center(
+                                    child: Text(
+                                      t(
+                                        'لا توجد تعليقات بعد',
+                                        'No comments yet',
+                                      ),
+                                      style: GoogleFonts.cairo(
+                                        color: secondaryTextColor,
+                                      ),
                                     ),
                                   )
-                                      : null,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Container(
-                                    padding: const EdgeInsets.all(11),
-                                    decoration: BoxDecoration(
-                                      color: isDarkMode
-                                          ? Colors.white.withValues(
-                                        alpha: 0.045,
-                                      )
-                                          : Colors.black.withValues(
-                                        alpha: 0.035,
-                                      ),
-                                      borderRadius:
-                                      BorderRadius.circular(14),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          name,
-                                          style: GoogleFonts.cairo(
-                                            color: primaryTextColor,
-                                            fontWeight:
-                                            FontWeight.bold,
-                                            fontSize: 12,
+                                : ListView.separated(
+                                    padding: const EdgeInsets.all(16),
+                                    itemCount: comments.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: 10),
+                                    itemBuilder: (_, index) {
+                                      final item = comments[index];
+                                      final name = (item['userName'] ?? 'User')
+                                          .toString();
+                                      final avatar =
+                                          item['profileImage']?.toString() ??
+                                              '';
+                                      return Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 18,
+                                            backgroundColor:
+                                                accent.withValues(alpha: 0.15),
+                                            backgroundImage: avatar.isNotEmpty
+                                                ? NetworkImage(avatar)
+                                                : null,
+                                            child: avatar.isEmpty
+                                                ? Text(
+                                                    name.isEmpty
+                                                        ? '?'
+                                                        : name.characters.first,
+                                                    style: TextStyle(
+                                                      color: accent,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  )
+                                                : null,
                                           ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          (item['text'] ?? '')
-                                              .toString(),
-                                          style: GoogleFonts.cairo(
-                                            color: primaryTextColor,
-                                            fontSize: 12,
-                                            height: 1.45,
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Container(
+                                              padding: const EdgeInsets.all(11),
+                                              decoration: BoxDecoration(
+                                                color: isDarkMode
+                                                    ? Colors.white.withValues(
+                                                        alpha: 0.045,
+                                                      )
+                                                    : Colors.black.withValues(
+                                                        alpha: 0.035,
+                                                      ),
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    name,
+                                                    style: GoogleFonts.cairo(
+                                                      color: primaryTextColor,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    (item['text'] ?? '')
+                                                        .toString(),
+                                                    style: GoogleFonts.cairo(
+                                                      color: primaryTextColor,
+                                                      fontSize: 12,
+                                                      height: 1.45,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
+                                        ],
+                                      );
+                                    },
                                   ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
                       ),
                       Divider(height: 1, color: cardBorderColor),
                       Padding(
@@ -805,13 +990,13 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                               child: TextField(
                                 controller: controller,
                                 style:
-                                GoogleFonts.cairo(color: primaryTextColor),
+                                    GoogleFonts.cairo(color: primaryTextColor),
                                 minLines: 1,
                                 maxLines: 3,
                                 onSubmitted: (_) => send(),
                                 decoration: InputDecoration(
-                                  hintText:
-                                  t('اكتب تعليقاً...', 'Write a comment...'),
+                                  hintText: t(
+                                      'اكتب تعليقاً...', 'Write a comment...'),
                                   hintStyle: GoogleFonts.cairo(
                                     color: secondaryTextColor,
                                   ),
@@ -831,13 +1016,13 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                               onPressed: sending ? null : send,
                               icon: sending
                                   ? const SizedBox(
-                                width: 17,
-                                height: 17,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.black,
-                                ),
-                              )
+                                      width: 17,
+                                      height: 17,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.black,
+                                      ),
+                                    )
                                   : const Icon(Icons.send_rounded),
                               style: IconButton.styleFrom(
                                 backgroundColor: accent,
@@ -865,18 +1050,15 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
         (isArabic ? story['textAr'] : story['textEn'])?.toString().trim() ?? '';
     final imageUrl = (story['image'] ?? '').toString().trim();
     final isTextOnly = imageUrl.isEmpty;
-    final profileImage =
-    (_profile?['profileImage'] ?? '').toString().trim();
-    final displayName =
-    (_profile?['name'] ?? widget.name).toString().trim();
+    final profileImage = (_profile?['profileImage'] ?? '').toString().trim();
+    final displayName = (_profile?['name'] ?? widget.name).toString().trim();
 
     showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.92),
       builder: (dialogContext) {
         return Directionality(
-          textDirection:
-          isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+          textDirection: isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
           child: Dialog.fullscreen(
             backgroundColor: Colors.black,
             child: SafeArea(
@@ -888,7 +1070,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           minHeight:
-                          MediaQuery.of(dialogContext).size.height - 130,
+                              MediaQuery.of(dialogContext).size.height - 130,
                         ),
                         child: Center(
                           child: ConstrainedBox(
@@ -923,7 +1105,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                   SizedBox(height: isTextOnly ? 0 : 18),
                                   Container(
                                     width: double.infinity,
-                                    padding: EdgeInsets.all(isTextOnly ? 22 : 18),
+                                    padding:
+                                        EdgeInsets.all(isTextOnly ? 22 : 18),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFF1C2431),
                                       borderRadius: BorderRadius.circular(
@@ -932,12 +1115,13 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                       border: Border.all(
                                         color: isTextOnly
                                             ? accent.withValues(alpha: 0.30)
-                                            : Colors.white.withValues(alpha: 0.10),
+                                            : Colors.white
+                                                .withValues(alpha: 0.10),
                                       ),
                                     ),
                                     child: Column(
                                       crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
+                                          CrossAxisAlignment.stretch,
                                       children: [
                                         if (isTextOnly) ...[
                                           Row(
@@ -945,16 +1129,16 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                               CircleAvatar(
                                                 radius: 22,
                                                 backgroundColor:
-                                                const Color(0xFF141B26),
-                                                backgroundImage:
-                                                profileImage.isNotEmpty
+                                                    const Color(0xFF141B26),
+                                                backgroundImage: profileImage
+                                                        .isNotEmpty
                                                     ? NetworkImage(profileImage)
                                                     : null,
                                                 child: profileImage.isEmpty
                                                     ? Icon(
-                                                  Icons.person_outline,
-                                                  color: accent,
-                                                )
+                                                        Icons.person_outline,
+                                                        color: accent,
+                                                      )
                                                     : null,
                                               ),
                                               const SizedBox(width: 11),
@@ -963,7 +1147,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                                   displayName.isEmpty
                                                       ? t('حرفي', 'Artisan')
                                                       : displayName,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style: GoogleFonts.cairo(
                                                     color: Colors.white,
                                                     fontWeight: FontWeight.bold,
@@ -1007,12 +1192,12 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                   builder: (statsContext, setStatsState) {
                                     final liked = story['liked'] == true;
                                     final likes = int.tryParse(
-                                      (story['likes'] ?? 0).toString(),
-                                    ) ??
+                                          (story['likes'] ?? 0).toString(),
+                                        ) ??
                                         0;
                                     final comments = int.tryParse(
-                                      (story['comments'] ?? 0).toString(),
-                                    ) ??
+                                          (story['comments'] ?? 0).toString(),
+                                        ) ??
                                         0;
 
                                     return Container(
@@ -1024,7 +1209,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                         color: const Color(0xFF141B26),
                                         borderRadius: BorderRadius.circular(16),
                                         border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.08),
+                                          color: Colors.white
+                                              .withValues(alpha: 0.08),
                                         ),
                                       ),
                                       child: Row(
@@ -1033,9 +1219,10 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                             tooltip: t('إعجاب', 'Like'),
                                             onPressed: () async {
                                               final storyId =
-                                              (story['id'] ?? '').toString();
+                                                  (story['id'] ?? '')
+                                                      .toString();
                                               final result =
-                                              await StoryService.toggleLike(
+                                                  await StoryService.toggleLike(
                                                 storyId,
                                               );
                                               if (result != null) {
@@ -1089,9 +1276,9 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                             child: Text(
                                               isArabic
                                                   ? (story['timeAr'] ?? '')
-                                                  .toString()
+                                                      .toString()
                                                   : (story['timeEn'] ?? '')
-                                                  .toString(),
+                                                      .toString(),
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 color: Colors.white54,
@@ -1108,13 +1295,14 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                 OutlinedButton.icon(
                                   onPressed: () async {
                                     final storyId =
-                                    (story['id'] ?? '').toString().trim();
+                                        (story['id'] ?? '').toString().trim();
                                     if (storyId.isEmpty) return;
 
                                     final confirmed = await showDialog<bool>(
                                       context: dialogContext,
                                       builder: (confirmContext) => AlertDialog(
-                                        backgroundColor: const Color(0xFF1C2431),
+                                        backgroundColor:
+                                            const Color(0xFF1C2431),
                                         title: Text(
                                           t('حذف القصة', 'Delete Story'),
                                           style: GoogleFonts.cairo(
@@ -1133,13 +1321,13 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                         ),
                                         actions: [
                                           TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(confirmContext, false),
+                                            onPressed: () => Navigator.pop(
+                                                confirmContext, false),
                                             child: Text(t('إلغاء', 'Cancel')),
                                           ),
                                           TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(confirmContext, true),
+                                            onPressed: () => Navigator.pop(
+                                                confirmContext, true),
                                             child: Text(
                                               t('حذف', 'Delete'),
                                               style: const TextStyle(
@@ -1154,7 +1342,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                     if (confirmed != true) return;
 
                                     final deleted =
-                                    await StoryService.deleteStory(storyId);
+                                        await StoryService.deleteStory(storyId);
                                     if (!mounted) return;
                                     if (!dialogContext.mounted) return;
 
@@ -1162,11 +1350,12 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                       Navigator.pop(dialogContext);
                                       setState(() {
                                         _dashboardStories.removeWhere(
-                                              (item) =>
-                                          item['id']?.toString() == storyId,
+                                          (item) =>
+                                              item['id']?.toString() == storyId,
                                         );
                                       });
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
                                         SnackBar(
                                           content: Text(
                                             t('تم حذف القصة', 'Story deleted'),
@@ -1175,7 +1364,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                         ),
                                       );
                                     } else {
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
                                         SnackBar(
                                           content: Text(
                                             t(
@@ -1237,10 +1427,9 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     );
   }
 
-  // ── Calendar widget ──────────────────────────────────────────────────
   Widget _buildCalendar() {
     final firstDayOfMonth =
-    DateTime(_calendarMonth.year, _calendarMonth.month, 1);
+        DateTime(_calendarMonth.year, _calendarMonth.month, 1);
     final daysInMonth =
         DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
     final startWeekday = firstDayOfMonth.weekday;
@@ -1260,7 +1449,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     for (int day = 1; day <= daysInMonth; day++) {
       final date = DateTime(_calendarMonth.year, _calendarMonth.month, day);
       final hasEvent = eventDates.any((d) =>
-      d.year == date.year && d.month == date.month && d.day == date.day);
+          d.year == date.year && d.month == date.month && d.day == date.day);
       final isSelected = _selectedDate != null &&
           _selectedDate!.year == date.year &&
           _selectedDate!.month == date.month &&
@@ -1283,8 +1472,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               color: isSelected
                   ? accent
                   : (isToday
-                  ? accent.withValues(alpha: 0.15)
-                  : Colors.transparent),
+                      ? accent.withValues(alpha: 0.15)
+                      : Colors.transparent),
               border: isToday ? Border.all(color: accent, width: 1.5) : null,
             ),
             child: Center(
@@ -1364,15 +1553,15 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
           childAspectRatio: 1.2,
           children: weekDays
               .map((e) => Center(
-            child: Text(
-              e,
-              style: TextStyle(
-                color: secondaryTextColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ))
+                    child: Text(
+                      e,
+                      style: TextStyle(
+                        color: secondaryTextColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ))
               .toList(),
         ),
         const SizedBox(height: 4),
@@ -1404,52 +1593,52 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                 ),
                 const SizedBox(height: 8),
                 ..._selectedDayEvents.map((event) => Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: event['color'].withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: event['color'].withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 4,
-                        height: 30,
-                        color: event['color'],
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: event['color'].withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                            color: event['color'].withValues(alpha: 0.3)),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isArabic
-                                  ? event['titleAr']
-                                  : event['titleEn'],
-                              style: TextStyle(
-                                color: primaryTextColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 30,
+                            color: event['color'],
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isArabic
+                                      ? event['titleAr']
+                                      : event['titleEn'],
+                                  style: TextStyle(
+                                    color: primaryTextColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Text(
+                                  event['time'],
+                                  style: TextStyle(
+                                      color: secondaryTextColor, fontSize: 11),
+                                ),
+                              ],
                             ),
-                            Text(
-                              event['time'],
-                              style: TextStyle(
-                                  color: secondaryTextColor, fontSize: 11),
-                            ),
-                          ],
-                        ),
+                          ),
+                          Icon(
+                            _getEventIcon(event['type']),
+                            color: event['color'],
+                            size: 18,
+                          ),
+                        ],
                       ),
-                      Icon(
-                        _getEventIcon(event['type']),
-                        color: event['color'],
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                )),
+                    )),
               ],
             ),
           ),
@@ -1470,10 +1659,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     }
   }
 
-  // ── Map / Exhibition List Section ──────────────────────────────────
   Widget _buildMapSection() {
     if (_isMobile) {
-      // Android/iOS: show interactive map
       return Column(
         children: [
           Row(
@@ -1538,7 +1725,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
         ],
       );
     } else {
-      // Web: show list of exhibitions
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1595,15 +1781,67 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     }
   }
 
-  // ── Exhibition Card ──────────────────────────────────────────────────
+  List<Color> _parseGradientColors(dynamic gradientData) {
+    const defaultColors = [Colors.blue, Colors.green];
+    if (gradientData == null) return defaultColors;
+    if (gradientData is List<Color>) {
+      return gradientData.isNotEmpty ? gradientData : defaultColors;
+    }
+
+    dynamic rawList = gradientData;
+    if (gradientData is String) {
+      final trimmed = gradientData.trim();
+      if (trimmed.startsWith('[')) {
+        try {
+          rawList = jsonDecode(trimmed);
+        } catch (_) {}
+      } else if (trimmed.contains(',')) {
+        rawList = trimmed.split(',');
+      }
+    }
+
+    if (rawList is List && rawList.isNotEmpty) {
+      try {
+        final colors = rawList.map<Color>((c) {
+          if (c is Color) return c;
+          final hex = c
+              .toString()
+              .replaceAll('#', '')
+              .replaceAll('"', '')
+              .replaceAll('\\', '')
+              .replaceAll('[', '')
+              .replaceAll(']', '')
+              .trim();
+          if (hex.length == 6) {
+            return Color(int.parse('FF$hex', radix: 16));
+          } else if (hex.length == 8) {
+            return Color(int.parse(hex, radix: 16));
+          }
+          return defaultColors.first;
+        }).toList();
+        if (colors.isNotEmpty) return colors;
+      } catch (_) {}
+    }
+    return defaultColors;
+  }
+
   Widget _buildExhibitionCard(Map<String, dynamic> ex) {
     final name = isArabic ? ex['name'] : ex['nameEn'];
     final location = isArabic ? ex['location'] : ex['locationEn'];
     final startDate = ex['startDate'] ?? '';
     final endDate = ex['endDate'] ?? '';
-    final registered = ex['registered'] ?? false;
-    final gradient =
-        ex['gradient'] as List<Color>? ?? [Colors.blue, Colors.green];
+    final gradient = _parseGradientColors(ex['gradient']);
+
+    // ── Check if already registered ──────────────────────────────
+    final registration = _registrations.firstWhere(
+      (r) => r['exhibitionId']?.toString() == ex['id']?.toString(),
+      orElse: () => <String, dynamic>{},
+    );
+    final isRegistered = registration.isNotEmpty;
+    final regStatus = registration['status'] ?? '';
+    final isConfirmed = regStatus == 'confirmed';
+    final isStandby = regStatus == 'standby';
+    final isPending = regStatus == 'pending' || regStatus == 'invited';
 
     return GestureDetector(
       onTap: () {
@@ -1616,6 +1854,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               craftsmanId: widget.craftsmanId,
               isArabic: isArabic,
               isDarkMode: isDarkMode,
+              registration: isRegistered ? registration : null,
             ),
           ),
         );
@@ -1640,60 +1879,127 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                     gradient: LinearGradient(colors: gradient),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.event, color: Colors.white, size: 22),
+                  child: const Icon(Icons.event, color: Colors.white, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        style: TextStyle(
-                          color: primaryTextColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              style: TextStyle(
+                                color: primaryTextColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // ── Registration status badge ──────────────
+                          if (isRegistered)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isConfirmed
+                                    ? Colors.green
+                                    : isStandby
+                                        ? Colors.amber
+                                        : Colors.blue,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                isConfirmed
+                                    ? t('مسجل', 'Registered')
+                                    : isStandby
+                                        ? t('احتياط', 'Standby')
+                                        : t('قيد الانتظار', 'Pending'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
+                      // Date row
                       Row(
                         children: [
                           Icon(Icons.calendar_today_outlined,
                               size: 12, color: secondaryTextColor),
                           const SizedBox(width: 4),
-                          Text('$startDate - $endDate',
-                              style: TextStyle(
-                                  color: secondaryTextColor, fontSize: 11)),
+                          Flexible(
+                            child: Builder(builder: (_) {
+                              DateTime? s;
+                              DateTime? e;
+                              try {
+                                s = startDate is String
+                                    ? DateTime.tryParse(startDate)
+                                    : null;
+                              } catch (_) {
+                                s = null;
+                              }
+                              try {
+                                e = endDate is String
+                                    ? DateTime.tryParse(endDate)
+                                    : null;
+                              } catch (_) {
+                                e = null;
+                              }
+
+                              final df = isArabic
+                                  ? DateFormat('d MMM y', 'ar')
+                                  : DateFormat('MMM d, y', 'en_US');
+
+                              String dateLabel;
+                              if (s != null && e != null) {
+                                dateLabel = '${df.format(s)} - ${df.format(e)}';
+                              } else if (s != null) {
+                                dateLabel = df.format(s);
+                              } else if (startDate is String &&
+                                  startDate.contains('T')) {
+                                dateLabel = startDate.split('T').first;
+                              } else {
+                                dateLabel = '$startDate - $endDate';
+                              }
+
+                              return Text(
+                                dateLabel,
+                                style: TextStyle(
+                                    color: secondaryTextColor, fontSize: 11),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              );
+                            }),
+                          ),
                         ],
                       ),
+                      // Location row
                       Row(
                         children: [
                           Icon(Icons.location_on_outlined,
                               size: 12, color: secondaryTextColor),
                           const SizedBox(width: 4),
-                          Text(location,
+                          Flexible(
+                            child: Text(
+                              location,
                               style: TextStyle(
-                                  color: secondaryTextColor, fontSize: 11)),
+                                  color: secondaryTextColor, fontSize: 11),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
-                if (registered)
-                  Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.green,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      t('مسجل', 'Registered'),
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold),
-                    ),
-                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -1705,7 +2011,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                   style: TextStyle(color: secondaryTextColor, fontSize: 12),
                 ),
                 const Spacer(),
-                if (!registered)
+                if (!isRegistered)
                   ElevatedButton(
                     onPressed: () {
                       if (_blockPendingAction()) return;
@@ -1716,6 +2022,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                             isArabic: isArabic,
                             isDarkMode: isDarkMode,
                             exhibition: ex,
+                            craftsmanId: widget.craftsmanId,
                           ),
                         ),
                       );
@@ -1730,7 +2037,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                     ),
                     child: Text(
                       t('سجل الآن', 'Register Now'),
-                      style: TextStyle(
+                      style: const TextStyle(
                           color: Colors.black,
                           fontWeight: FontWeight.bold,
                           fontSize: 12),
@@ -1738,9 +2045,10 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                   )
                 else
                   Text(
-                    t('انقر للتفاصيل', 'Tap for details'),
-                    style:
-                    TextStyle(color: accent, fontWeight: FontWeight.w600),
+                    t('مسجل ✓', 'Registered ✓'),
+                    style: TextStyle(
+                        color: isConfirmed ? Colors.green : Colors.amber,
+                        fontWeight: FontWeight.w600),
                   ),
               ],
             ),
@@ -1768,7 +2076,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     }
   }
 
-  // ── Events/Invites section ──────────────────────────────────────────
   Widget _buildEventsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1782,43 +2089,275 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Column(
-            children: [
-              Icon(
-                Icons.event_busy_outlined,
-                color: secondaryTextColor,
-                size: 34,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                t(
-                  'لا توجد دعوات أو فعاليات مرتبطة بحسابك حتى الآن',
-                  'No invites or events are linked to your account yet',
-                ),
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(
+        if (_isLoadingInvites)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: CircularProgressIndicator(color: Color(0xFFD4A017)),
+            ),
+          )
+        else if (_exhibitionInvites.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+            decoration: BoxDecoration(
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: cardBorderColor),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.event_busy_outlined,
                   color: secondaryTextColor,
-                  fontSize: 13,
-                  height: 1.5,
+                  size: 34,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  t(
+                    'لا توجد دعوات أو فعاليات مرتبطة بحسابك حتى الآن',
+                    'No invites or events are linked to your account yet',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    color: secondaryTextColor,
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ..._exhibitionInvites.map((invite) {
+            final ex = invite['exhibition'] as Map<String, dynamic>;
+            final title = isArabic ? invite['titleAr'] : invite['titleEn'];
+            final body = isArabic ? invite['bodyAr'] : invite['bodyEn'];
+            final gradientColors = _parseGradientColors(ex['gradient']);
+
+            // Check if already registered for this exhibition
+            final alreadyRegistered = _registrations.any(
+              (r) => r['exhibitionId']?.toString() == ex['id']?.toString(),
+            );
+
+            return GestureDetector(
+              onTap: alreadyRegistered
+                  ? () {
+                      // Navigate directly to detail screen if already registered
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CraftsmanExhibitionDetailScreen(
+                            exhibition: ex,
+                            craftsmanId: widget.craftsmanId,
+                            isArabic: isArabic,
+                            isDarkMode: isDarkMode,
+                            registration: _registrations.firstWhere(
+                              (r) =>
+                                  r['exhibitionId']?.toString() ==
+                                  ex['id']?.toString(),
+                              orElse: () => <String, dynamic>{},
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                  : () {
+                      if (_blockPendingAction()) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ExhibitionRegistrationScreen(
+                            isArabic: isArabic,
+                            isDarkMode: isDarkMode,
+                            exhibition: ex,
+                            craftsmanId: widget.craftsmanId,
+                            isInvited: true,
+                          ),
+                        ),
+                      ).then((_) {
+                        _fetchInvites();
+                        _fetchRegistrations();
+                      });
+                    },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: alreadyRegistered
+                      ? surfaceColor.withValues(alpha: 0.5)
+                      : surfaceColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: alreadyRegistered
+                        ? Colors.grey.withValues(alpha: 0.3)
+                        : cardBorderColor,
+                  ),
+                  // If already registered, add a subtle overlay
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: gradientColors),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        alreadyRegistered
+                            ? Icons.check_circle
+                            : Icons.mail_outline,
+                        color: alreadyRegistered ? Colors.green : Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title ?? '',
+                                  style: TextStyle(
+                                    color: alreadyRegistered
+                                        ? secondaryTextColor
+                                        : primaryTextColor,
+                                    fontWeight: alreadyRegistered
+                                        ? FontWeight.normal
+                                        : FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (alreadyRegistered)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    t('مسجل', 'Registered'),
+                                    style: const TextStyle(
+                                      color: Colors.green,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              else
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFD4A017)
+                                        .withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    t('دعوة', 'Invite'),
+                                    style: const TextStyle(
+                                      color: Color(0xFFD4A017),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            body ?? '',
+                            style: TextStyle(
+                              color: alreadyRegistered
+                                  ? secondaryTextColor.withValues(alpha: 0.7)
+                                  : secondaryTextColor,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              if (!alreadyRegistered)
+                                Text(
+                                  t('اضغط للتفاصيل والتسجيل',
+                                      'Tap for details & registration'),
+                                  style: const TextStyle(
+                                    color: Color(0xFFD4A017),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                )
+                              else
+                                Text(
+                                  t('مسجل مسبقاً - اضغط للتفاصيل',
+                                      'Already registered - tap for details'),
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 12,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              const SizedBox(width: 4),
+                              if (!alreadyRegistered)
+                                const Icon(
+                                  Icons.arrow_forward,
+                                  color: Color(0xFFD4A017),
+                                  size: 14,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Delete/Dismiss button
+                    IconButton(
+                      icon: Icon(
+                        Icons.close,
+                        color:
+                            alreadyRegistered ? Colors.grey : Colors.redAccent,
+                        size: 20,
+                      ),
+                      onPressed: () async {
+                        // Dismiss the invite notification
+                        final notificationId =
+                            invite['notificationId']?.toString();
+                        if (notificationId != null) {
+                          await NotificationService.deleteNotification(
+                              notificationId);
+                          _fetchInvites();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  t('تم حذف الدعوة', 'Invite dismissed'),
+                                ),
+                                backgroundColor: Colors.grey,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      tooltip: t('حذف الدعوة', 'Dismiss invite'),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
+            );
+          }),
       ],
     );
   }
 
-
-  // ── Stories section ──────────────────────────────────────────────────
   List<Map<String, dynamic>> get _myStories => _dashboardStories;
 
   Widget _buildStoriesSection() {
@@ -1853,36 +2392,38 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
           height: 94,
           child: _isLoadingStories
               ? Align(
-            alignment: isArabic ? Alignment.centerRight : Alignment.centerLeft,
-            child: SizedBox(
-              width: 30,
-              height: 30,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: accent,
-              ),
-            ),
-          )
+                  alignment:
+                      isArabic ? Alignment.centerRight : Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accent,
+                    ),
+                  ),
+                )
               : ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _storyCircle(
-                onTap: _openStoryCreator,
-                icon: Icons.add,
-                label: t('أضف', 'Add'),
-                isAdd: true,
-              ),
-              ..._myStories.map((story) => _storyCircle(
-                onTap: () => _showStoryViewer(story),
-                icon: Icons.person,
-                label: t('قصتي', 'My Story'),
-                isAdd: false,
-                image: story['image']?.toString(),
-                storyText: (isArabic ? story['textAr'] : story['textEn'])
-                    ?.toString(),
-              )),
-            ],
-          ),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _storyCircle(
+                      onTap: _openStoryCreator,
+                      icon: Icons.add,
+                      label: t('أضف', 'Add'),
+                      isAdd: true,
+                    ),
+                    ..._myStories.map((story) => _storyCircle(
+                          onTap: () => _showStoryViewer(story),
+                          icon: Icons.person,
+                          label: t('قصتي', 'My Story'),
+                          isAdd: false,
+                          image: story['image']?.toString(),
+                          storyText:
+                              (isArabic ? story['textAr'] : story['textEn'])
+                                  ?.toString(),
+                        )),
+                  ],
+                ),
         ),
       ],
     );
@@ -1899,8 +2440,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     final imageUrl = (image ?? '').trim();
     final hasImage = imageUrl.isNotEmpty;
     final hasText = (storyText ?? '').trim().isNotEmpty;
-    final profileImage =
-    (_profile?['profileImage'] ?? '').toString().trim();
+    final profileImage = (_profile?['profileImage'] ?? '').toString().trim();
 
     return GestureDetector(
       onTap: onTap,
@@ -1922,28 +2462,28 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                 padding: const EdgeInsets.all(2.0),
                 child: isAdd
                     ? Container(
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: accent, size: 28),
-                )
-                    : ClipOval(
-                  child: hasImage
-                      ? Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        _buildTextStoryCircle(
-                          profileImage: profileImage,
-                          hasText: hasText,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
                         ),
-                  )
-                      : _buildTextStoryCircle(
-                    profileImage: profileImage,
-                    hasText: hasText,
-                  ),
-                ),
+                        child: Icon(icon, color: accent, size: 28),
+                      )
+                    : ClipOval(
+                        child: hasImage
+                            ? Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    _buildTextStoryCircle(
+                                  profileImage: profileImage,
+                                  hasText: hasText,
+                                ),
+                              )
+                            : _buildTextStoryCircle(
+                                profileImage: profileImage,
+                                hasText: hasText,
+                              ),
+                      ),
               ),
             ),
             const SizedBox(height: 6),
@@ -2029,6 +2569,7 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
     _loadUnifiedDashboardData();
     _fetchDashboardExhibitions();
     _fetchDashboardStories();
+    _fetchInvites();
   }
 
   @override
@@ -2056,63 +2597,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Top bar: Language + Theme toggles ───────────────
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      // Language toggle
-                      GestureDetector(
-                        onTap: widget.onToggleLanguage,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: cardBorderColor),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.language, size: 14),
-                              const SizedBox(width: 4),
-                              Text(
-                                isArabic ? 'EN' : 'عر',
-                                style: TextStyle(
-                                  color: primaryTextColor,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // Dark mode toggle
-                      GestureDetector(
-                        onTap: widget.onToggleTheme,
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: cardBorderColor),
-                          ),
-                          child: Icon(
-                            isDarkMode
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
-                            color: accent,
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
                   if (widget.isPending) ...[
                     GestureDetector(
                       onTap: _showPendingActionSheet,
@@ -2152,8 +2636,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                     ),
                     const SizedBox(height: 16),
                   ],
-
-                  // ── Profile Header ──────────────────────────────────
                   Row(
                     children: [
                       Container(
@@ -2172,15 +2654,22 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                         ),
                         child: CircleAvatar(
                           backgroundColor: const Color(0xFF1C2431),
-                          backgroundImage: ((_profile?['profileImage'] ?? '').toString().trim().isNotEmpty)
-                              ? NetworkImage((_profile!['profileImage']).toString())
+                          backgroundImage: ((_profile?['profileImage'] ?? '')
+                                  .toString()
+                                  .trim()
+                                  .isNotEmpty)
+                              ? NetworkImage(
+                                  (_profile!['profileImage']).toString())
                               : null,
-                          child: ((_profile?['profileImage'] ?? '').toString().trim().isEmpty)
+                          child: ((_profile?['profileImage'] ?? '')
+                                  .toString()
+                                  .trim()
+                                  .isEmpty)
                               ? const Icon(
-                            Icons.person,
-                            color: Color(0xFFD4A017),
-                            size: 32,
-                          )
+                                  Icons.person,
+                                  color: Color(0xFFD4A017),
+                                  size: 32,
+                                )
                               : null,
                         ),
                       ),
@@ -2193,8 +2682,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                               children: [
                                 Flexible(
                                   child: Text(
-                                    // Always read from AppState so the real registered name shows
-                                    context.watch<AppState>().userName ?? widget.name,
+                                    context.watch<AppState>().userName ??
+                                        widget.name,
                                     style: TextStyle(
                                       color: primaryTextColor,
                                       fontSize: 20,
@@ -2202,14 +2691,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                     ),
                                   ),
                                 ),
-                                // if (widget.isVerified) ...[
-                                //   const SizedBox(width: 6),
-                                //   const Icon(Icons.verified,
-                                //       color: Color(0xFFD4A017), size: 18),
-                                // ],
                               ],
                             ),
-                            // City: only show if not empty AND not pending
                             if (widget.city.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Row(
@@ -2224,7 +2707,6 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                                 ],
                               ),
                             ],
-                            // Experience: only show if not empty AND not pending
                             if (!widget.isPending &&
                                 widget.experience.isNotEmpty) ...[
                               const SizedBox(height: 2),
@@ -2267,20 +2749,47 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                     ],
                   ),
                   const SizedBox(height: 24),
-
-                  // ── Stats Bar ──────────────────────────────────────
                   if (_isLoadingProfile)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
-                        border:
-                        Border.all(color: cardBorderColor, width: 1.5),
+                        border: Border.all(color: cardBorderColor, width: 1.5),
                         color: surfaceColor,
                       ),
                       child: Center(
                         child: CircularProgressIndicator(color: accent),
+                      ),
+                    )
+                  else if (_profileError != null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border:
+                            Border.all(color: Colors.red.shade300, width: 1),
+                        color: surfaceColor,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              t('تعذر تحميل بيانات الملف الشخصي',
+                                  'Failed to load profile data'),
+                              style: TextStyle(
+                                  color: primaryTextColor, fontSize: 13),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _fetchCraftsmanProfile,
+                            child: Text(t('إعادة المحاولة', 'Retry'),
+                                style: TextStyle(color: accent)),
+                          ),
+                        ],
                       ),
                     )
                   else
@@ -2321,28 +2830,17 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
                       ),
                     ),
                   const SizedBox(height: 24),
-
-                  // ── AI Insights ──────────────────────────────────────
                   _buildAiInsightsCard(),
                   const SizedBox(height: 24),
-
-                  // ── Stories ─────────────────────────────────────────
                   _buildStoriesSection(),
                   const SizedBox(height: 24),
-
-                  // ── Map / Exhibitions ───────────────────────────────
                   _buildMapSection(),
                   const SizedBox(height: 24),
-
-                  // ── Calendar ─────────────────────────────────────────
                   _buildCalendar(),
                   const SizedBox(height: 24),
-
-                  // ── Events & Invites ─────────────────────────────────
                   _buildEventsSection(),
                   const SizedBox(height: 24),
                 ],
-
               ),
             ),
           ),
@@ -2358,18 +2856,18 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
 
     final highlights = data?['highlights'] is List
         ? List<dynamic>.from(data!['highlights'])
-        .map((e) => e.toString().trim())
-        .where((e) => e.isNotEmpty)
-        .take(3)
-        .toList()
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .take(3)
+            .toList()
         : <String>[];
 
     final recommendations = data?['recommendations'] is List
         ? List<dynamic>.from(data!['recommendations'])
-        .map((e) => e.toString().trim())
-        .where((e) => e.isNotEmpty)
-        .take(3)
-        .toList()
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .take(3)
+            .toList()
         : <String>[];
 
     final metrics = data?['metrics'] is Map
@@ -2416,7 +2914,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               ),
               if (!_isLoadingAiInsights && data != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
                     color: (isGroq ? Colors.green : accent)
                         .withValues(alpha: 0.12),
@@ -2438,7 +2937,8 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 22),
-                child: CircularProgressIndicator(color: accent, strokeWidth: 2.5),
+                child:
+                    CircularProgressIndicator(color: accent, strokeWidth: 2.5),
               ),
             )
           else if (_aiInsightsError != null)
@@ -2482,171 +2982,171 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
               ],
             )
           else if (data == null)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Text(
-                    t(
-                      'ستظهر الرؤى بعد تفعيل الحساب وبدء استقبال بيانات حقيقية.',
-                      'Insights will appear after the account is active and real data is collected.',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.cairo(
-                      color: secondaryTextColor,
-                      fontSize: 12.5,
-                      height: 1.5,
-                    ),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Text(
+                  t(
+                    'ستظهر الرؤى بعد تفعيل الحساب وبدء استقبال بيانات حقيقية.',
+                    'Insights will appear after the account is active and real data is collected.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    color: secondaryTextColor,
+                    fontSize: 12.5,
+                    height: 1.5,
                   ),
                 ),
-              )
-            else ...[
-                if (label.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: accent.withValues(alpha: 0.25)),
-                    ),
-                    child: Text(
-                      label,
-                      style: GoogleFonts.cairo(
-                        color: accent,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                      ),
+              ),
+            )
+          else ...[
+            if (label.isNotEmpty)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: accent.withValues(alpha: 0.25)),
+                ),
+                child: Text(
+                  label,
+                  style: GoogleFonts.cairo(
+                    color: accent,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            if (summary.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                summary,
+                style: GoogleFonts.cairo(
+                  color: primaryTextColor,
+                  fontSize: 13,
+                  height: 1.6,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (metrics.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildMetricTile(
+                      t('المشاهدات', 'Views'),
+                      _viewsText,
+                      accent,
                     ),
                   ),
-                if (summary.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    summary,
-                    style: GoogleFonts.cairo(
-                      color: primaryTextColor,
-                      fontSize: 13,
-                      height: 1.6,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMetricTile(
+                      t('الطلبات', 'Completed'),
+                      _completedText,
+                      Colors.green,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMetricTile(
+                      t('الأرباح', 'Earnings'),
+                      _earningsText,
+                      Colors.green,
                     ),
                   ),
                 ],
-                if (metrics.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Row(
+              ),
+            ],
+            if (highlights.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Text(
+                t('أبرز النتائج', 'Highlights'),
+                style: GoogleFonts.cairo(
+                  color: primaryTextColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...highlights.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: _buildMetricTile(
-                          t('المشاهدات', 'Views'),
-                          _viewsText,
-                          accent,
-                        ),
-                      ),
+                      Icon(Icons.auto_graph_rounded, color: accent, size: 17),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _buildMetricTile(
-                          t('الطلبات', 'Completed'),
-                          _completedText,
-                          Colors.green,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildMetricTile(
-                          t('الأرباح', 'Earnings'),
-                          _earningsText,
-                          Colors.green,
+                        child: Text(
+                          item,
+                          style: GoogleFonts.cairo(
+                            color: secondaryTextColor,
+                            fontSize: 12,
+                            height: 1.45,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
-                if (highlights.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  Text(
-                    t('أبرز النتائج', 'Highlights'),
-                    style: GoogleFonts.cairo(
-                      color: primaryTextColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...highlights.map(
-                        (item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 7),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.auto_graph_rounded, color: accent, size: 17),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              item,
-                              style: GoogleFonts.cairo(
-                                color: secondaryTextColor,
-                                fontSize: 12,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
+                ),
+              ),
+            ],
+            if (recommendations.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                t('اقتراحات لتحسين الأداء', 'Recommended Actions'),
+                style: GoogleFonts.cairo(
+                  color: primaryTextColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...recommendations.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.lightbulb_outline_rounded,
+                        color: accent,
+                        size: 17,
                       ),
-                    ),
-                  ),
-                ],
-                if (recommendations.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    t('اقتراحات لتحسين الأداء', 'Recommended Actions'),
-                    style: GoogleFonts.cairo(
-                      color: primaryTextColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...recommendations.map(
-                        (item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 7),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.lightbulb_outline_rounded,
-                            color: accent,
-                            size: 17,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          item,
+                          style: GoogleFonts.cairo(
+                            color: secondaryTextColor,
+                            fontSize: 12,
+                            height: 1.45,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              item,
-                              style: GoogleFonts.cairo(
-                                color: secondaryTextColor,
-                                fontSize: 12,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Align(
-                  alignment: isArabic ? Alignment.centerLeft : Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: t('تحديث التحليل', 'Refresh insights'),
-                    onPressed: _fetchAiInsights,
-                    icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
+                    ],
                   ),
                 ),
-              ],
+              ),
+            ],
+            const SizedBox(height: 8),
+            Align(
+              alignment:
+                  isArabic ? Alignment.centerLeft : Alignment.centerRight,
+              child: IconButton(
+                tooltip: t('تحديث التحليل', 'Refresh insights'),
+                onPressed: _fetchAiInsights,
+                icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
-
-  // ── Helper Widgets ──────────────────────────────────────────────────
 
   Widget _buildStatItem(String label, String value, IconData icon) {
     return Column(
@@ -2704,1332 +3204,4 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
       ),
     );
   }
-
-  Widget _buildInsightItem({
-    required IconData icon,
-    required Color color,
-    required String text,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 14),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: GoogleFonts.cairo(
-              color: primaryTextColor.withValues(alpha: 0.85),
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
-// import 'dart:ui';
-// import 'package:flutter/material.dart';
-// import 'package:google_fonts/google_fonts.dart';
-// import 'craftsman_exhibitions_screen.dart';
-// import '../exhibitions/explore_exhibitions_screen.dart';
-// import '../custom_order/artisan_templates_screen.dart';
-// import 'craftsman_offers_screen.dart'; // new
-
-// class CraftsmanDashboard extends StatefulWidget {
-//   final bool isArabic;
-//   final bool isDarkMode;
-//   final VoidCallback onToggleLanguage;
-//   final VoidCallback onToggleTheme;
-//   final String categoryTitleAr;
-//   final String categoryTitleEn;
-//   final String name;
-//   final String city;
-//   final String experience;
-//   final String bio;
-//   final bool isVerified;
-//   final bool isPending;
-
-//   const CraftsmanDashboard({
-//     super.key,
-//     required this.isArabic,
-//     required this.isDarkMode,
-//     required this.onToggleLanguage,
-//     required this.onToggleTheme,
-//     required this.categoryTitleAr,
-//     required this.categoryTitleEn,
-//     required this.name,
-//     required this.city,
-//     required this.experience,
-//     required this.bio,
-//     this.isVerified = true,
-//     this.isPending = false,
-//   });
-
-//   @override
-//   State<CraftsmanDashboard> createState() => _CraftsmanDashboardState();
-// }
-
-// class _CraftsmanDashboardState extends State<CraftsmanDashboard> {
-//   // ── Theme getters (always use widget values) ──────────────────────
-//   bool get isArabic => widget.isArabic;
-//   bool get isDarkMode => widget.isDarkMode;
-
-//   Color get backgroundColor =>
-//       isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
-
-//   Color get primaryTextColor => isDarkMode ? Colors.white : Colors.black87;
-
-//   Color get secondaryTextColor => isDarkMode ? Colors.white70 : Colors.black54;
-
-//   Color get cardBorderColor => isDarkMode
-//       ? Colors.white.withValues(alpha: 0.12)
-//       : Colors.black.withValues(alpha: 0.08);
-
-//   Color get topIconColor => isDarkMode ? Colors.white : Colors.black87;
-
-//   Color get topButtonBackground =>
-//       isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-
-//   Color get chipBorderColor => isDarkMode ? Colors.white12 : Colors.black12;
-
-//   // ── Navigation shortcuts ─────────────────────────────────────────────
-//   void _goToExhibitions() {
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(
-//         builder: (_) => CraftsmanExhibitionsScreen(
-//           isArabic: isArabic,
-//           isDarkMode: isDarkMode,
-//         ),
-//       ),
-//     );
-//   }
-
-//   void _goToExploreExhibitions() {
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(
-//         builder: (_) => const ExploreExhibitionsScreen(),
-//       ),
-//     );
-//   }
-
-//   void _goToTemplates() {
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(
-//         builder: (_) => ArtisanTemplatesScreen(
-//           isArabic: isArabic,
-//           isDarkMode: isDarkMode,
-//           artisanId: 'artisan-amjad', // TODO: real ID
-//         ),
-//       ),
-//     );
-//   }
-
-//   void _goToOffers() {
-//     // Navigate to the "My Offers" tab by popping and changing the shell index?
-//     // For simplicity, we just push a new screen (or use a route).
-//     // Since the shell manages tabs, we can use a named route or just push.
-//     // Here we push the screen directly (this will add it on top).
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(
-//         builder: (_) => CraftsmanOffersScreen(
-//           isArabic: isArabic,
-//           isDarkMode: isDarkMode,
-//           artisanId: 'artisan-amjad',
-//         ),
-//       ),
-//     );
-//   }
-
-//   void _addNewWork() {
-//     // Show a simple dialog to add a new portfolio item (placeholder)
-//     final nameController = TextEditingController();
-//     final descController = TextEditingController();
-//     showDialog(
-//       context: context,
-//       builder: (ctx) => AlertDialog(
-//         backgroundColor: isDarkMode ? const Color(0xFF1C2431) : Colors.white,
-//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-//         title: Text(t('إضافة عمل جديد', 'Add New Work'),
-//             style: TextStyle(color: primaryTextColor, fontWeight: FontWeight.bold)),
-//         content: Column(
-//           mainAxisSize: MainAxisSize.min,
-//           children: [
-//             TextField(
-//               controller: nameController,
-//               style: TextStyle(color: primaryTextColor),
-//               decoration: InputDecoration(
-//                 labelText: t('اسم العمل', 'Work Name'),
-//                 labelStyle: TextStyle(color: secondaryTextColor),
-//               ),
-//             ),
-//             const SizedBox(height: 12),
-//             TextField(
-//               controller: descController,
-//               style: TextStyle(color: primaryTextColor),
-//               maxLines: 3,
-//               decoration: InputDecoration(
-//                 labelText: t('وصف مختصر', 'Brief Description'),
-//                 labelStyle: TextStyle(color: secondaryTextColor),
-//               ),
-//             ),
-//           ],
-//         ),
-//         actions: [
-//           TextButton(
-//             onPressed: () => Navigator.pop(ctx),
-//             child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: secondaryTextColor)),
-//           ),
-//           ElevatedButton(
-//             onPressed: () {
-//               Navigator.pop(ctx);
-//               ScaffoldMessenger.of(context).showSnackBar(
-//                 SnackBar(
-//                   content: Text(t('تمت إضافة العمل بنجاح ✅', 'Work added successfully ✅')),
-//                   backgroundColor: Colors.green,
-//                 ),
-//               );
-//             },
-//             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD4A017)),
-//             child: Text(t('حفظ', 'Save'), style: const TextStyle(color: Colors.black)),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   void _submitBid() {
-//     ScaffoldMessenger.of(context).showSnackBar(
-//       SnackBar(
-//         content: Text(t('سيتم فتح نموذج تقديم العرض', 'Bid form will open')),
-//         duration: const Duration(seconds: 2),
-//       ),
-//     );
-//   }
-
-//   String t(String ar, String en) => isArabic ? ar : en;
-
-//   String localizeNumber(String value) {
-//     if (!isArabic) return value;
-//     const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-//     const ar = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-//     for (int i = 0; i < en.length; i++) {
-//       value = value.replaceAll(en[i], ar[i]);
-//     }
-//     return value;
-//   }
-
-//   // ── Data helpers ──────────────────────────────────────────────────────
-//   List<String> getCategoryAssets() {
-//     if (widget.isPending) return [];
-//     final title = widget.categoryTitleEn.toLowerCase();
-//     if (title.contains('crochet')) {
-//       return ['assets/images/crochet.jpg', 'assets/images/crochet.jpg'];
-//     } else if (title.contains('pottery')) {
-//       return ['assets/images/pottery.jpg', 'assets/images/plate.jpg'];
-//     } else if (title.contains('jewelry')) {
-//       return ['assets/images/jewelry.jpg', 'assets/images/jewelry.jpg'];
-//     } else if (title.contains('weaving')) {
-//       return ['assets/images/basket.jpg', 'assets/images/basket.jpg'];
-//     } else {
-//       return ['assets/images/pottery.jpg', 'assets/images/plate.jpg'];
-//     }
-//   }
-
-//   List<Map<String, String>> getCategoryOrders() {
-//     if (widget.isPending) return [];
-//     final title = widget.categoryTitleEn.toLowerCase();
-//     if (title.contains('crochet')) {
-//       return [
-//         {
-//           "titleAr": "تطريز ثوب تقليدي كامل",
-//           "titleEn": "Embroider traditional dress",
-//           "price": "250 JOD",
-//           "client": "أميرة أحمد",
-//           "time": "منذ ساعتين",
-//         },
-//         {
-//           "titleAr": "دمية كروشيه مخصصة للأطفال",
-//           "titleEn": "Custom crochet toy for kids",
-//           "price": "35 JOD",
-//           "client": "سارة علي",
-//           "time": "منذ 4 ساعات",
-//         },
-//       ];
-//     } else if (title.contains('pottery')) {
-//       return [
-//         {
-//           "titleAr": "صناعة طقم أواني فخارية من 6 قطع",
-//           "titleEn": "Handmade 6-piece clay cookware",
-//           "price": "180 JOD",
-//           "client": "محمد إبراهيم",
-//           "time": "منذ ساعة",
-//         },
-//         {
-//           "titleAr": "لوحة سيراميك مزخرفة للمنزل",
-//           "titleEn": "Decorated ceramic wall plate",
-//           "price": "90 JOD",
-//           "client": "رائد فهد",
-//           "time": "منذ يوم",
-//         },
-//       ];
-//     } else if (title.contains('jewelry')) {
-//       return [
-//         {
-//           "titleAr": "خاتم فضة عيار 925 بحجر عقيق مخصص",
-//           "titleEn": "Custom 925 silver ring with agate",
-//           "price": "120 JOD",
-//           "client": "خالد عمر",
-//           "time": "منذ 3 ساعات",
-//         },
-//         {
-//           "titleAr": "عقد ذهبي مصمم يدوياً بالكامل",
-//           "titleEn": "Fully custom designed gold necklace",
-//           "price": "450 JOD",
-//           "client": "هدى سليم",
-//           "time": "منذ 6 ساعات",
-//         },
-//       ];
-//     } else {
-//       return [
-//         {
-//           "titleAr": "طلب عمل قطعة خشبية فنية للمكتب",
-//           "titleEn": "Wooden artistic desk organizer",
-//           "price": "75 JOD",
-//           "client": "يوسف محمود",
-//           "time": "منذ 5 ساعات",
-//         },
-//         {
-//           "titleAr": "لوحة جدارية بخط عربي أصيل",
-//           "titleEn": "Arabic calligraphy canvas mural",
-//           "price": "150 JOD",
-//           "client": "ليلى حسن",
-//           "time": "منذ يوم",
-//         },
-//       ];
-//     }
-//   }
-
-//   // ── Build ────────────────────────────────────────────────────────────
-//   @override
-//   Widget build(BuildContext context) {
-//     final direction = isArabic ? TextDirection.rtl : TextDirection.ltr;
-//     final activeCategory = isArabic ? widget.categoryTitleAr : widget.categoryTitleEn;
-//     final assets = getCategoryAssets();
-//     final orders = getCategoryOrders();
-
-//     return Directionality(
-//       textDirection: direction,
-//       child: Scaffold(
-//         backgroundColor: backgroundColor,
-//         body: SafeArea(
-//           child: Scrollbar(
-//             thumbVisibility: true,
-//             child: SingleChildScrollView(
-//               physics: const BouncingScrollPhysics(),
-//               child: Container(
-//                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-//                 child: Column(
-//                   crossAxisAlignment: CrossAxisAlignment.start,
-//                   children: [
-//                     // ── Top Bar ──────────────────────────────────────────
-//                     Row(
-//                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                       children: [
-//                         _topBarButton(
-//                           icon: isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
-//                           label: "",
-//                           onTap: () => Navigator.pop(context),
-//                         ),
-//                         Row(
-//                           children: [
-//                             _topBarButton(
-//                               icon: Icons.language,
-//                               label: isArabic ? "EN" : "عربي",
-//                               onTap: widget.onToggleLanguage,
-//                             ),
-//                             const SizedBox(width: 10),
-//                             _topBarButton(
-//                               icon: isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-//                               label: "",
-//                               onTap: widget.onToggleTheme,
-//                             ),
-//                           ],
-//                         ),
-//                       ],
-//                     ),
-//                     const SizedBox(height: 25),
-
-//                     // ── Profile Header ──────────────────────────────────
-//                     Row(
-//                       children: [
-//                         Container(
-//                           width: 75,
-//                           height: 75,
-//                           decoration: BoxDecoration(
-//                             shape: BoxShape.circle,
-//                             border: Border.all(color: const Color(0xFFD4A017), width: 2),
-//                             boxShadow: [
-//                               BoxShadow(
-//                                 color: const Color(0xFFD4A017).withValues(alpha: 0.2),
-//                                 blurRadius: 15,
-//                                 spreadRadius: 1,
-//                               ),
-//                             ],
-//                           ),
-//                           child: const CircleAvatar(
-//                             backgroundColor: Color(0xFF1C2431),
-//                             child: Icon(Icons.person, color: Color(0xFFD4A017), size: 36),
-//                           ),
-//                         ),
-//                         const SizedBox(width: 16),
-//                         Expanded(
-//                           child: Column(
-//                             crossAxisAlignment: CrossAxisAlignment.start,
-//                             children: [
-//                               Row(
-//                                 children: [
-//                                   Text(
-//                                     widget.name,
-//                                     style: TextStyle(
-//                                       color: primaryTextColor,
-//                                       fontSize: 20,
-//                                       fontWeight: FontWeight.bold,
-//                                     ),
-//                                   ),
-//                                   if (widget.isVerified) ...[
-//                                     const SizedBox(width: 6),
-//                                     const Icon(Icons.verified, color: Color(0xFFD4A017), size: 18),
-//                                   ],
-//                                 ],
-//                               ),
-//                               const SizedBox(height: 4),
-//                               Row(
-//                                 children: [
-//                                   Icon(Icons.location_on_outlined, size: 14, color: secondaryTextColor),
-//                                   const SizedBox(width: 4),
-//                                   Text(widget.city, style: TextStyle(color: secondaryTextColor, fontSize: 12)),
-//                                   if (widget.experience.isNotEmpty) ...[
-//                                     const SizedBox(width: 12),
-//                                     Icon(Icons.workspace_premium_outlined, size: 14, color: secondaryTextColor),
-//                                     const SizedBox(width: 4),
-//                                     Text(
-//                                       widget.experience.contains('سنة') || widget.experience.contains('years')
-//                                           ? localizeNumber(widget.experience)
-//                                           : "${localizeNumber(widget.experience)} ${isArabic ? 'سنوات خبرة' : 'years exp'}",
-//                                       style: TextStyle(color: secondaryTextColor, fontSize: 12),
-//                                     ),
-//                                   ],
-//                                 ],
-//                               ),
-//                               const SizedBox(height: 8),
-//                               Container(
-//                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-//                                 decoration: BoxDecoration(
-//                                   color: const Color(0xFFD4A017).withValues(alpha: 0.12),
-//                                   borderRadius: BorderRadius.circular(12),
-//                                   border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.4), width: 1),
-//                                 ),
-//                                 child: Text(
-//                                   activeCategory,
-//                                   style: const TextStyle(color: Color(0xFFD4A017), fontSize: 12, fontWeight: FontWeight.bold),
-//                                 ),
-//                               ),
-//                             ],
-//                           ),
-//                         ),
-//                       ],
-//                     ),
-//                     const SizedBox(height: 25),
-
-//                     // ── Profile Completion Card ──────────────────────────
-//                     Container(
-//                       padding: const EdgeInsets.all(16),
-//                       decoration: BoxDecoration(
-//                         borderRadius: BorderRadius.circular(16),
-//                         color: const Color(0xFFD4A017).withValues(alpha: 0.1),
-//                         border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.3)),
-//                       ),
-//                       child: Column(
-//                         crossAxisAlignment: CrossAxisAlignment.start,
-//                         children: [
-//                           Row(
-//                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                             children: [
-//                               Text(
-//                                 isArabic ? "اكتمال الملف الشخصي" : "Profile Completion",
-//                                 style: TextStyle(color: primaryTextColor, fontWeight: FontWeight.bold),
-//                               ),
-//                               Text(
-//                                 localizeNumber("85%"),
-//                                 style: const TextStyle(color: Color(0xFFD4A017), fontWeight: FontWeight.bold),
-//                               ),
-//                             ],
-//                           ),
-//                           const SizedBox(height: 10),
-//                           ClipRRect(
-//                             borderRadius: BorderRadius.circular(5),
-//                             child: LinearProgressIndicator(
-//                               value: 0.85,
-//                               backgroundColor: const Color(0xFFD4A017).withValues(alpha: 0.2),
-//                               valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFD4A017)),
-//                               minHeight: 8,
-//                             ),
-//                           ),
-//                           const SizedBox(height: 10),
-//                           Text(
-//                             isArabic
-//                                 ? "أضف رابط حسابك على إنستغرام لزيادة الموثوقية"
-//                                 : "Add your Instagram link to increase trust",
-//                             style: TextStyle(color: secondaryTextColor, fontSize: 12),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-//                     const SizedBox(height: 20),
-
-//                     // ── AI Analytics ──────────────────────────────────────
-//                     ClipRRect(
-//                       borderRadius: BorderRadius.circular(24),
-//                       child: Container(
-//                         padding: const EdgeInsets.all(20),
-//                         decoration: BoxDecoration(
-//                           color: isDarkMode
-//                               ? const Color(0xFF1C2431).withValues(alpha: 0.75)
-//                               : Colors.white.withValues(alpha: 0.90),
-//                           borderRadius: BorderRadius.circular(24),
-//                           border: Border.all(
-//                             color: const Color(0xFFD4A017).withValues(alpha: 0.35),
-//                             width: 1.5,
-//                           ),
-//                           boxShadow: [
-//                             BoxShadow(
-//                               color: const Color(0xFFD4A017).withValues(alpha: 0.08),
-//                               blurRadius: 20,
-//                               spreadRadius: 2,
-//                             ),
-//                           ],
-//                         ),
-//                         child: Column(
-//                           crossAxisAlignment: CrossAxisAlignment.start,
-//                           children: [
-//                             Row(
-//                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                               children: [
-//                                 Row(
-//                                   children: [
-//                                     Container(
-//                                       padding: const EdgeInsets.all(10),
-//                                       decoration: BoxDecoration(
-//                                         color: const Color(0xFFD4A017).withValues(alpha: 0.15),
-//                                         borderRadius: BorderRadius.circular(12),
-//                                       ),
-//                                       child: const Icon(Icons.psychology, color: Color(0xFFD4A017), size: 22),
-//                                     ),
-//                                     const SizedBox(width: 12),
-//                                     Column(
-//                                       crossAxisAlignment: CrossAxisAlignment.start,
-//                                       children: [
-//                                         Text(
-//                                           isArabic ? 'تحليلات AI الذكية' : 'Smart AI Insights',
-//                                           style: GoogleFonts.cairo(
-//                                             color: primaryTextColor,
-//                                             fontSize: 16,
-//                                             fontWeight: FontWeight.bold,
-//                                           ),
-//                                         ),
-//                                         Text(
-//                                           isArabic ? 'تحديث فوري • نشط' : 'Real-time • Active',
-//                                           style: GoogleFonts.cairo(
-//                                             color: const Color(0xFFD4A017),
-//                                             fontSize: 10,
-//                                             fontWeight: FontWeight.w600,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                   ],
-//                                 ),
-//                                 Container(
-//                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-//                                   decoration: BoxDecoration(
-//                                     color: Colors.green.withValues(alpha: 0.12),
-//                                     borderRadius: BorderRadius.circular(20),
-//                                     border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-//                                   ),
-//                                   child: Row(
-//                                     children: [
-//                                       const Icon(Icons.trending_up, color: Colors.green, size: 12),
-//                                       const SizedBox(width: 4),
-//                                       Text(
-//                                         isArabic ? 'ممتاز' : 'Optimal',
-//                                         style: GoogleFonts.cairo(
-//                                           color: Colors.green,
-//                                           fontSize: 10,
-//                                           fontWeight: FontWeight.bold,
-//                                         ),
-//                                       ),
-//                                     ],
-//                                   ),
-//                                 ),
-//                               ],
-//                             ),
-//                             const SizedBox(height: 20),
-//                             Row(
-//                               children: [
-//                                 Expanded(
-//                                   child: _buildMetricTile(
-//                                     isArabic ? 'الطلب المحلي' : 'Local Demand',
-//                                     '92%',
-//                                     Colors.purpleAccent,
-//                                   ),
-//                                 ),
-//                                 const SizedBox(width: 12),
-//                                 Expanded(
-//                                   child: _buildMetricTile(
-//                                     isArabic ? 'تفاعل الزبائن' : 'Engagement',
-//                                     '4.8x',
-//                                     const Color(0xFFD4A017),
-//                                   ),
-//                                 ),
-//                               ],
-//                             ),
-//                             const SizedBox(height: 18),
-//                             SingleChildScrollView(
-//                               scrollDirection: Axis.horizontal,
-//                               child: Row(
-//                                 children: [
-//                                   _buildTrendChip(
-//                                     icon: Icons.whatshot,
-//                                     label: isArabic ? 'طلب مرتفع' : 'Trending',
-//                                     color: Colors.redAccent,
-//                                   ),
-//                                   const SizedBox(width: 8),
-//                                   _buildTrendChip(
-//                                     icon: Icons.location_on,
-//                                     label: widget.city,
-//                                     color: Colors.blueAccent,
-//                                   ),
-//                                   const SizedBox(width: 8),
-//                                   GestureDetector(
-//                                     onTap: _goToExhibitions,
-//                                     child: _buildTrendChip(
-//                                       icon: Icons.festival,
-//                                       label: isArabic ? 'معارضي' : 'My Exhibitions',
-//                                       color: const Color(0xFFD4A017),
-//                                     ),
-//                                   ),
-//                                   const SizedBox(width: 8),
-//                                   GestureDetector(
-//                                     onTap: _goToExploreExhibitions,
-//                                     child: _buildTrendChip(
-//                                       icon: Icons.search,
-//                                       label: isArabic ? 'استكشف المعارض' : 'Explore',
-//                                       color: Colors.green,
-//                                     ),
-//                                   ),
-//                                 ],
-//                               ),
-//                             ),
-//                             const Divider(height: 24, color: Colors.white10),
-//                             _buildRecommendationItem(
-//                               icon: Icons.trending_up,
-//                               color: Colors.green,
-//                               text: isArabic
-//                                   ? 'يتوقع الـ AI زيادة في حجم المبيعات بنسبة 15% الأسبوع المقبل بمناسبة العيد.'
-//                                   : 'AI predicts a 15% increase in orders next week due to holiday shopping.',
-//                             ),
-//                             const SizedBox(height: 12),
-//                             _buildRecommendationItem(
-//                               icon: Icons.local_offer,
-//                               color: const Color(0xFFD4A017),
-//                               text: isArabic
-//                                   ? 'توصية تسعير: تقديم خصم 10% على "طقم خشبي" سيرفع سرعة المبيعات بمعدل 2.4 ضعفاً.'
-//                                   : 'Pricing recommendation: Offering 10% discount on "Wooden Set" will speed up sales by 2.4x.',
-//                             ),
-//                           ],
-//                         ),
-//                       ),
-//                     ),
-//                     const SizedBox(height: 20),
-
-//                     // ── Stats Panel ──────────────────────────────────────
-//                     Container(
-//                       padding: const EdgeInsets.all(16),
-//                       decoration: BoxDecoration(
-//                         borderRadius: BorderRadius.circular(20),
-//                         border: Border.all(color: cardBorderColor, width: 1.5),
-//                         color: isDarkMode
-//                             ? Colors.white.withValues(alpha: 0.04)
-//                             : Colors.black.withValues(alpha: 0.02),
-//                       ),
-//                       child: Row(
-//                         mainAxisAlignment: MainAxisAlignment.spaceAround,
-//                         children: [
-//                           _buildStatItem(
-//                             isArabic ? "الأرباح" : "Earnings",
-//                             widget.isPending ? "0 JOD" : "1,250 JOD",
-//                             Icons.account_balance_wallet_outlined,
-//                           ),
-//                           _buildStatDivider(),
-//                           _buildStatItem(
-//                             isArabic ? "التقييم" : "Rating",
-//                             widget.isPending ? "—" : "4.9 ★",
-//                             Icons.star_outline,
-//                           ),
-//                           _buildStatDivider(),
-//                           _buildStatItem(
-//                             isArabic ? "الطلبات" : "Completed",
-//                             widget.isPending ? "0" : "24",
-//                             Icons.done_all_outlined,
-//                           ),
-//                           _buildStatDivider(),
-//                           _buildStatItem(
-//                             isArabic ? "المشاهدات" : "Views",
-//                             widget.isPending ? "0" : "3.2K",
-//                             Icons.remove_red_eye_outlined,
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-//                     const SizedBox(height: 35),
-
-//                     // ── Portfolio Gallery ──────────────────────────────
-//                     Row(
-//                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                       children: [
-//                         Text(
-//                           isArabic ? "معرض أعمالك المميزة" : "Your Featured Portfolio",
-//                           style: GoogleFonts.arefRuqaa(
-//                             color: primaryTextColor,
-//                             fontSize: 22,
-//                             fontWeight: FontWeight.bold,
-//                           ),
-//                         ),
-//                         TextButton.icon(
-//                           onPressed: _addNewWork,
-//                           icon: Icon(Icons.add_circle_outline, color: const Color(0xFFD4A017), size: 18),
-//                           label: Text(
-//                             t('إضافة', 'Add'),
-//                             style: TextStyle(color: const Color(0xFFD4A017), fontWeight: FontWeight.bold),
-//                           ),
-//                         ),
-//                       ],
-//                     ),
-//                     const SizedBox(height: 15),
-//                     SizedBox(
-//                       height: 160,
-//                       child: Scrollbar(
-//                         thumbVisibility: true,
-//                         child: ListView.builder(
-//                           physics: const BouncingScrollPhysics(),
-//                           scrollDirection: Axis.horizontal,
-//                           itemCount: assets.length + 1,
-//                           itemBuilder: (context, index) {
-//                             if (index == assets.length) {
-//                               return _buildAddWorkCard();
-//                             }
-//                             return _buildPortfolioCard(assets[index]);
-//                           },
-//                         ),
-//                       ),
-//                     ),
-//                     const SizedBox(height: 35),
-
-//                     // ── Quick Shortcuts Cards ──────────────────────────
-//                     // 1. My Offers
-//                     Container(
-//                       padding: const EdgeInsets.all(16),
-//                       margin: const EdgeInsets.only(bottom: 12),
-//                       decoration: BoxDecoration(
-//                         gradient: LinearGradient(
-//                           colors: [
-//                             const Color(0xFFD4A017).withValues(alpha: 0.08),
-//                             const Color(0xFFD4A017).withValues(alpha: 0.02),
-//                           ],
-//                           begin: Alignment.topLeft,
-//                           end: Alignment.bottomRight,
-//                         ),
-//                         borderRadius: BorderRadius.circular(16),
-//                         border: Border.all(
-//                           color: const Color(0xFFD4A017).withValues(alpha: 0.25),
-//                           width: 1.5,
-//                         ),
-//                       ),
-//                       child: Row(
-//                         children: [
-//                           Container(
-//                             padding: const EdgeInsets.all(12),
-//                             decoration: BoxDecoration(
-//                               color: const Color(0xFFD4A017).withValues(alpha: 0.15),
-//                               borderRadius: BorderRadius.circular(12),
-//                             ),
-//                             child: const Icon(Icons.storefront_outlined, color: Color(0xFFD4A017), size: 24),
-//                           ),
-//                           const SizedBox(width: 14),
-//                           Expanded(
-//                             child: Column(
-//                               crossAxisAlignment: CrossAxisAlignment.start,
-//                               children: [
-//                                 Text(
-//                                   t('إدارة عروضي', 'Manage My Offers'),
-//                                   style: GoogleFonts.cairo(
-//                                     color: primaryTextColor,
-//                                     fontSize: 15,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                                 Text(
-//                                   t('منتجات جاهزة، قوالب مخصصة، وخدمات في الموقع', 'Ready-made, custom templates, and on-site services'),
-//                                   style: GoogleFonts.cairo(
-//                                     color: secondaryTextColor,
-//                                     fontSize: 12,
-//                                   ),
-//                                 ),
-//                               ],
-//                             ),
-//                           ),
-//                           Container(
-//                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-//                             decoration: BoxDecoration(
-//                               gradient: const LinearGradient(
-//                                 colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
-//                               ),
-//                               borderRadius: BorderRadius.circular(12),
-//                             ),
-//                             child: GestureDetector(
-//                               onTap: _goToOffers,
-//                               child: Text(
-//                                 t('فتح', 'Open'),
-//                                 style: GoogleFonts.cairo(
-//                                   color: Colors.black,
-//                                   fontWeight: FontWeight.bold,
-//                                   fontSize: 13,
-//                                 ),
-//                               ),
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-
-//                     // 2. Custom Templates (already exists)
-//                     Container(
-//                       padding: const EdgeInsets.all(16),
-//                       margin: const EdgeInsets.only(bottom: 12),
-//                       decoration: BoxDecoration(
-//                         gradient: LinearGradient(
-//                           colors: [
-//                             const Color(0xFFD4A017).withValues(alpha: 0.08),
-//                             const Color(0xFFD4A017).withValues(alpha: 0.02),
-//                           ],
-//                           begin: Alignment.topLeft,
-//                           end: Alignment.bottomRight,
-//                         ),
-//                         borderRadius: BorderRadius.circular(16),
-//                         border: Border.all(
-//                           color: const Color(0xFFD4A017).withValues(alpha: 0.25),
-//                           width: 1.5,
-//                         ),
-//                       ),
-//                       child: Row(
-//                         children: [
-//                           Container(
-//                             padding: const EdgeInsets.all(12),
-//                             decoration: BoxDecoration(
-//                               color: const Color(0xFFD4A017).withValues(alpha: 0.15),
-//                               borderRadius: BorderRadius.circular(12),
-//                             ),
-//                             child: const Icon(Icons.palette_outlined, color: Color(0xFFD4A017), size: 24),
-//                           ),
-//                           const SizedBox(width: 14),
-//                           Expanded(
-//                             child: Column(
-//                               crossAxisAlignment: CrossAxisAlignment.start,
-//                               children: [
-//                                 Text(
-//                                   t('إدارة قوالب الطلبات المخصصة', 'Manage Custom Order Templates'),
-//                                   style: GoogleFonts.cairo(
-//                                     color: primaryTextColor,
-//                                     fontSize: 15,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                                 Text(
-//                                   t('أنشئ قوالب ليتمكن الزبائن من تقديم طلبات مخصصة', 'Create templates for customers to submit custom orders'),
-//                                   style: GoogleFonts.cairo(
-//                                     color: secondaryTextColor,
-//                                     fontSize: 12,
-//                                   ),
-//                                 ),
-//                               ],
-//                             ),
-//                           ),
-//                           Container(
-//                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-//                             decoration: BoxDecoration(
-//                               gradient: const LinearGradient(
-//                                 colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
-//                               ),
-//                               borderRadius: BorderRadius.circular(12),
-//                             ),
-//                             child: GestureDetector(
-//                               onTap: _goToTemplates,
-//                               child: Text(
-//                                 t('فتح', 'Open'),
-//                                 style: GoogleFonts.cairo(
-//                                   color: Colors.black,
-//                                   fontWeight: FontWeight.bold,
-//                                   fontSize: 13,
-//                                 ),
-//                               ),
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-
-//                     // 3. Exhibitions
-//                     Container(
-//                       padding: const EdgeInsets.all(16),
-//                       margin: const EdgeInsets.only(bottom: 12),
-//                       decoration: BoxDecoration(
-//                         gradient: LinearGradient(
-//                           colors: [
-//                             const Color(0xFFD4A017).withValues(alpha: 0.08),
-//                             const Color(0xFFD4A017).withValues(alpha: 0.02),
-//                           ],
-//                           begin: Alignment.topLeft,
-//                           end: Alignment.bottomRight,
-//                         ),
-//                         borderRadius: BorderRadius.circular(16),
-//                         border: Border.all(
-//                           color: const Color(0xFFD4A017).withValues(alpha: 0.25),
-//                           width: 1.5,
-//                         ),
-//                       ),
-//                       child: Row(
-//                         children: [
-//                           Container(
-//                             padding: const EdgeInsets.all(12),
-//                             decoration: BoxDecoration(
-//                               color: const Color(0xFFD4A017).withValues(alpha: 0.15),
-//                               borderRadius: BorderRadius.circular(12),
-//                             ),
-//                             child: const Icon(Icons.festival, color: Color(0xFFD4A017), size: 24),
-//                           ),
-//                           const SizedBox(width: 14),
-//                           Expanded(
-//                             child: Column(
-//                               crossAxisAlignment: CrossAxisAlignment.start,
-//                               children: [
-//                                 Text(
-//                                   t('المعارض والفعاليات', 'Exhibitions & Events'),
-//                                   style: GoogleFonts.cairo(
-//                                     color: primaryTextColor,
-//                                     fontSize: 15,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                                 Text(
-//                                   t('شارك في المعارض القادمة أو اعرض معارضك الحالية', 'Participate in upcoming exhibitions or view your current ones'),
-//                                   style: GoogleFonts.cairo(
-//                                     color: secondaryTextColor,
-//                                     fontSize: 12,
-//                                   ),
-//                                 ),
-//                               ],
-//                             ),
-//                           ),
-//                           Container(
-//                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-//                             decoration: BoxDecoration(
-//                               gradient: const LinearGradient(
-//                                 colors: [Color(0xFFF7B500), Color(0xFFD89A00)],
-//                               ),
-//                               borderRadius: BorderRadius.circular(12),
-//                             ),
-//                             child: GestureDetector(
-//                               onTap: _goToExhibitions,
-//                               child: Text(
-//                                 t('فتح', 'Open'),
-//                                 style: GoogleFonts.cairo(
-//                                   color: Colors.black,
-//                                   fontWeight: FontWeight.bold,
-//                                   fontSize: 13,
-//                                 ),
-//                               ),
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-//                     const SizedBox(height: 35),
-
-//                     // ── Available Orders ────────────────────────────────
-//                     Row(
-//                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                       children: [
-//                         Text(
-//                           isArabic ? "طلبات متاحة لمجالك" : "Available Orders in your field",
-//                           style: GoogleFonts.arefRuqaa(
-//                             color: primaryTextColor,
-//                             fontSize: 22,
-//                             fontWeight: FontWeight.bold,
-//                           ),
-//                         ),
-//                         Icon(Icons.bolt, color: const Color(0xFFD4A017), size: 24),
-//                       ],
-//                     ),
-//                     const SizedBox(height: 15),
-
-//                     if (widget.isPending)
-//                       Container(
-//                         padding: const EdgeInsets.all(20),
-//                         margin: const EdgeInsets.only(top: 10),
-//                         decoration: BoxDecoration(
-//                           color: const Color(0xFFD4A017).withValues(alpha: 0.1),
-//                           borderRadius: BorderRadius.circular(16),
-//                           border: Border.all(
-//                             color: const Color(0xFFD4A017).withValues(alpha: 0.3),
-//                           ),
-//                         ),
-//                         child: Row(
-//                           children: [
-//                             const Icon(Icons.info_outline, color: Color(0xFFD4A017)),
-//                             const SizedBox(width: 15),
-//                             Expanded(
-//                               child: Text(
-//                                 isArabic
-//                                     ? "حسابك قيد المراجعة. لن تتمكن من استقبال الطلبات حتى يتم توثيق حسابك بالكامل."
-//                                     : "Account pending verification. You cannot receive orders until your account is fully verified.",
-//                                 style: TextStyle(color: primaryTextColor, height: 1.5),
-//                               ),
-//                             ),
-//                           ],
-//                         ),
-//                       )
-//                     else
-//                       ListView.builder(
-//                         shrinkWrap: true,
-//                         physics: const NeverScrollableScrollPhysics(),
-//                         itemCount: orders.length,
-//                         itemBuilder: (context, index) {
-//                           final order = orders[index];
-//                           return _buildOrderCard(
-//                             title: isArabic ? order["titleAr"]! : order["titleEn"]!,
-//                             client: order["client"]!,
-//                             price: order["price"]!,
-//                             time: order["time"]!,
-//                             onBid: _submitBid,
-//                           );
-//                         },
-//                       ),
-//                   ],
-//                 ),
-//               ),
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-
-//   // ── Helper Widgets ──────────────────────────────────────────────────
-
-//   Widget _buildStatItem(String label, String value, IconData icon) {
-//     return Column(
-//       children: [
-//         Icon(icon, color: const Color(0xFFD4A017), size: 22),
-//         const SizedBox(height: 6),
-//         Text(
-//           value,
-//           style: TextStyle(color: primaryTextColor, fontSize: 16, fontWeight: FontWeight.bold),
-//         ),
-//         const SizedBox(height: 4),
-//         Text(label, style: TextStyle(color: secondaryTextColor, fontSize: 11)),
-//       ],
-//     );
-//   }
-
-//   Widget _buildStatDivider() {
-//     return Container(width: 1, height: 40, color: cardBorderColor);
-//   }
-
-//   Widget _buildPortfolioCard(String assetPath) {
-//     return Container(
-//       width: 140,
-//       margin: const EdgeInsets.only(left: 16, right: 4),
-//       decoration: BoxDecoration(
-//         borderRadius: BorderRadius.circular(18),
-//         border: Border.all(color: cardBorderColor, width: 1.5),
-//         boxShadow: [
-//           BoxShadow(
-//             color: Colors.black.withValues(alpha: 0.2),
-//             blurRadius: 10,
-//             offset: const Offset(0, 4),
-//           ),
-//         ],
-//       ),
-//       child: ClipRRect(
-//         borderRadius: BorderRadius.circular(16),
-//         child: Image.asset(assetPath, fit: BoxFit.cover),
-//       ),
-//     );
-//   }
-
-//   Widget _buildAddWorkCard() {
-//     return GestureDetector(
-//       onTap: _addNewWork,
-//       child: Container(
-//         width: 140,
-//         margin: const EdgeInsets.only(left: 16, right: 4),
-//         decoration: BoxDecoration(
-//           borderRadius: BorderRadius.circular(18),
-//           border: Border.all(color: cardBorderColor, width: 1.5),
-//           color: isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
-//         ),
-//         child: ClipRRect(
-//           borderRadius: BorderRadius.circular(16),
-//           child: BackdropFilter(
-//             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-//             child: Column(
-//               mainAxisAlignment: MainAxisAlignment.center,
-//               children: [
-//                 Icon(Icons.add_photo_alternate_outlined, color: const Color(0xFFD4A017), size: 36),
-//                 const SizedBox(height: 8),
-//                 Text(
-//                   isArabic ? "أضف عملاً جديداً" : "Add New Work",
-//                   textAlign: TextAlign.center,
-//                   style: TextStyle(color: primaryTextColor, fontSize: 12, fontWeight: FontWeight.bold),
-//                 ),
-//               ],
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _buildOrderCard({
-//     required String title,
-//     required String client,
-//     required String price,
-//     required String time,
-//     required VoidCallback onBid,
-//   }) {
-//     return Container(
-//       margin: const EdgeInsets.only(bottom: 16),
-//       decoration: BoxDecoration(
-//         borderRadius: BorderRadius.circular(22),
-//         border: Border.all(color: cardBorderColor, width: 1.5),
-//         color: isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
-//       ),
-//       child: ClipRRect(
-//         borderRadius: BorderRadius.circular(20),
-//         child: BackdropFilter(
-//           filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-//           child: Padding(
-//             padding: const EdgeInsets.all(18),
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 Row(
-//                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                   children: [
-//                     Row(
-//                       children: [
-//                         CircleAvatar(
-//                           radius: 14,
-//                           backgroundColor: const Color(0xFFD4A017).withValues(alpha: 0.12),
-//                           child: const Icon(Icons.person, size: 16, color: Color(0xFFD4A017)),
-//                         ),
-//                         const SizedBox(width: 8),
-//                         Text(
-//                           client,
-//                           style: TextStyle(color: secondaryTextColor, fontSize: 12.5, fontWeight: FontWeight.w600),
-//                         ),
-//                       ],
-//                     ),
-//                     Text(
-//                       time,
-//                       style: TextStyle(color: secondaryTextColor.withValues(alpha: 0.6), fontSize: 11),
-//                     ),
-//                   ],
-//                 ),
-//                 const SizedBox(height: 12),
-//                 Text(
-//                   title,
-//                   style: TextStyle(color: primaryTextColor, fontSize: 15.5, fontWeight: FontWeight.bold),
-//                 ),
-//                 const SizedBox(height: 16),
-//                 Row(
-//                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                   children: [
-//                     Text(
-//                       price,
-//                       style: const TextStyle(color: Color(0xFFD4A017), fontSize: 18, fontWeight: FontWeight.bold),
-//                     ),
-//                     Container(
-//                       decoration: BoxDecoration(
-//                         borderRadius: BorderRadius.circular(20),
-//                         border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.4), width: 1),
-//                         gradient: LinearGradient(
-//                           colors: [
-//                             const Color(0xFFF7B500).withValues(alpha: 0.1),
-//                             const Color(0xFFD89A00).withValues(alpha: 0.02),
-//                           ],
-//                         ),
-//                       ),
-//                       child: TextButton(
-//                         style: TextButton.styleFrom(
-//                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-//                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-//                         ),
-//                         onPressed: onBid,
-//                         child: Text(
-//                           isArabic ? "تقديم عرض" : "Submit Bid",
-//                           style: const TextStyle(color: Color(0xFFD4A017), fontSize: 13, fontWeight: FontWeight.bold),
-//                         ),
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//               ],
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _topBarButton({
-//     required IconData icon,
-//     required String label,
-//     required VoidCallback onTap,
-//   }) {
-//     return InkWell(
-//       borderRadius: BorderRadius.circular(20),
-//       onTap: onTap,
-//       child: Container(
-//         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-//         decoration: BoxDecoration(
-//           color: topButtonBackground,
-//           borderRadius: BorderRadius.circular(20),
-//           border: Border.all(color: chipBorderColor),
-//         ),
-//         child: Row(
-//           mainAxisSize: MainAxisSize.min,
-//           children: [
-//             Icon(icon, size: 18, color: topIconColor),
-//             if (label.isNotEmpty) ...[
-//               const SizedBox(width: 6),
-//               Text(
-//                 label,
-//                 style: TextStyle(color: topIconColor, fontSize: 13, fontWeight: FontWeight.w600),
-//               ),
-//             ],
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _buildMetricTile(String title, String value, Color color) {
-//     return Container(
-//       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-//       decoration: BoxDecoration(
-//         color: isDarkMode ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02),
-//         borderRadius: BorderRadius.circular(16),
-//         border: Border.all(color: color.withValues(alpha: 0.2)),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Text(
-//             title,
-//             style: GoogleFonts.cairo(
-//               color: secondaryTextColor,
-//               fontSize: 11,
-//               fontWeight: FontWeight.w600,
-//             ),
-//           ),
-//           const SizedBox(height: 4),
-//           Text(
-//             value,
-//             style: GoogleFonts.cairo(
-//               color: color,
-//               fontSize: 22,
-//               fontWeight: FontWeight.w800,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   Widget _buildTrendChip({required IconData icon, required String label, required Color color}) {
-//     return Container(
-//       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-//       decoration: BoxDecoration(
-//         color: color.withValues(alpha: 0.1),
-//         borderRadius: BorderRadius.circular(12),
-//         border: Border.all(color: color.withValues(alpha: 0.2)),
-//       ),
-//       child: Row(
-//         mainAxisSize: MainAxisSize.min,
-//         children: [
-//           Icon(icon, size: 14, color: color),
-//           const SizedBox(width: 6),
-//           Text(
-//             label,
-//             style: GoogleFonts.cairo(
-//               color: color,
-//               fontSize: 11,
-//               fontWeight: FontWeight.bold,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   Widget _buildRecommendationItem({required IconData icon, required Color color, required String text}) {
-//     return Row(
-//       crossAxisAlignment: CrossAxisAlignment.start,
-//       children: [
-//         Container(
-//           padding: const EdgeInsets.all(6),
-//           decoration: BoxDecoration(
-//             color: color.withValues(alpha: 0.12),
-//             shape: BoxShape.circle,
-//           ),
-//           child: Icon(icon, color: color, size: 14),
-//         ),
-//         const SizedBox(width: 10),
-//         Expanded(
-//           child: Text(
-//             text,
-//             style: GoogleFonts.cairo(
-//               color: primaryTextColor.withValues(alpha: 0.85),
-//               fontSize: 12,
-//               height: 1.5,
-//             ),
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-// }

@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/session_service.dart';
 import 'home_screen.dart';
 import 'login_role_selection.dart';
+import '../theme/app_palette.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,19 +49,16 @@ class _LoginScreenState extends State<LoginScreen>
     final appState = context.watch<AppState>();
     final isDark = appState.isDarkMode;
     final isAr = appState.isArabic;
-
-    final bg = isDark ? const Color(0xFF0D0D0D) : const Color(0xFFF8F6F0);
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final subColor = isDark ? const Color(0x66FFFFFF) : const Color(0xFF999999);
-    final inpBg = isDark ? const Color(0x0DFFFFFF) : Colors.white;
-    final inpBorder =
-        isDark ? const Color(0x1FFFFFFF) : const Color(0xFFE5E0D8);
+    final bg = AppPalette.background(isDark);
+    final textColor = AppPalette.primaryText(isDark);
+    final subColor = AppPalette.secondaryText(isDark);
+    final inpBg = AppPalette.inputBackground(isDark);
+    final inpBorder = AppPalette.inputBorder(isDark);
     final togBg = isDark ? const Color(0x12FFFFFF) : const Color(0xFFEDE9E1);
     final togInactive =
         isDark ? const Color(0x4DFFFFFF) : const Color(0xFFAAAAAA);
-    final glassyBg = isDark ? const Color(0x0DFFFFFF) : Colors.white;
-    final glassyBorder =
-        isDark ? const Color(0x1FFFFFFF) : const Color(0xFFE5E0D8);
+    final glassyBg = AppPalette.inputBackground(isDark);
+    final glassyBorder = AppPalette.inputBorder(isDark);
     final divColor = isDark ? const Color(0x1FFFFFFF) : const Color(0x1F000000);
     final ghostBorder =
         isDark ? const Color(0x33FFFFFF) : const Color(0xFFCCC5BB);
@@ -106,8 +104,8 @@ class _LoginScreenState extends State<LoginScreen>
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFE8B84B), Color(0xFFC9962A)],
+                        gradient: LinearGradient(
+                          colors: [AppPalette.goldDark, AppPalette.goldBright],
                         ),
                         borderRadius: BorderRadius.circular(2),
                       ),
@@ -119,7 +117,9 @@ class _LoginScreenState extends State<LoginScreen>
                         isAr ? Alignment.centerRight : Alignment.centerLeft,
                     child: Text(
                       isLogin
-                          ? (isAr ? 'ظ…ط±ط­ط¨ط§ظ‹ ط¨ط¹ظˆط¯طھظƒ' : 'Welcome Back')
+                          ? (isAr
+                              ? 'ظ…ط±ط­ط¨ط§ظ‹ ط¨ط¹ظˆط¯طھظƒ'
+                              : 'Welcome Back')
                           : (isAr ? 'ط£ظ†ط´ط¦ ط­ط³ط§ط¨ط§ظ‹' : 'Create Account'),
                       style: TextStyle(
                         fontSize: 26,
@@ -226,7 +226,9 @@ class _LoginScreenState extends State<LoginScreen>
                   _InputField(
                     controller: _emailController,
                     icon: Icons.email_outlined,
-                    label: isAr ? 'ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ' : 'Email Address',
+                    label: isAr
+                        ? 'ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¥ظ„ظƒطھط±ظˆظ†ظٹ'
+                        : 'Email Address',
                     bg: inpBg,
                     border: inpBorder,
                     labelColor: subColor,
@@ -262,7 +264,9 @@ class _LoginScreenState extends State<LoginScreen>
                       alignment:
                           isAr ? Alignment.centerLeft : Alignment.centerRight,
                       child: Text(
-                        isAr ? 'ظ†ط³ظٹطھ ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±طں' : 'Forgot Password?',
+                        isAr
+                            ? 'ظ†ط³ظٹطھ ظƒظ„ظ…ط© ط§ظ„ظ…ط±ظˆط±طں'
+                            : 'Forgot Password?',
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFFE8B84B),
@@ -347,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen>
                                       context,
                                       MaterialPageRoute(
                                         builder: (_) =>
-                                            const RoleSelectionScreen(),
+                                            const LoginRoleSelectionScreen(),
                                       ),
                                     );
                                   }
@@ -383,8 +387,12 @@ class _LoginScreenState extends State<LoginScreen>
                             )
                           : Text(
                               isLogin
-                                  ? (isAr ? 'طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„' : 'Sign In')
-                                  : (isAr ? 'ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨' : 'Create Account'),
+                                  ? (isAr
+                                      ? 'طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„'
+                                      : 'Sign In')
+                                  : (isAr
+                                      ? 'ط¥ظ†ط´ط§ط، ط§ظ„ط­ط³ط§ط¨'
+                                      : 'Create Account'),
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -431,7 +439,9 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            isAr ? 'ظ…طھط§ط¨ط¹ط© ط¨ظ€ Google' : 'Continue with Google',
+                            isAr
+                                ? 'ظ…طھط§ط¨ط¹ط© ط¨ظ€ Google'
+                                : 'Continue with Google',
                             style: TextStyle(
                               fontSize: 14,
                               color: textColor,
@@ -696,4 +706,3 @@ class _InputField extends StatelessWidget {
     );
   }
 }
-

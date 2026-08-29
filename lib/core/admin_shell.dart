@@ -3,26 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../app_state.dart';
-
 import '../screens/admin/admin_dashboard.dart';
 import '../screens/admin/admin_users_screen.dart';
 import '../screens/admin/admin_verifications_screen.dart';
+import '../screens/admin/admin_exhibition_screen.dart';
+import '../screens/admin/admin_delivery_operations_screen.dart';
 import '../screens/admin/admin_disputes_screen.dart';
-import '../widgets/role_selection_screen.dart';
 
 class AdminShell extends StatefulWidget {
-  final bool isArabic;
-  final bool isDarkMode;
-  final VoidCallback onToggleLanguage;
-  final VoidCallback onToggleTheme;
-
-  const AdminShell({
-    super.key,
-    required this.isArabic,
-    required this.isDarkMode,
-    required this.onToggleLanguage,
-    required this.onToggleTheme,
-  });
+  const AdminShell({super.key});
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -31,45 +20,75 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   int _currentIndex = 0;
 
-  // Colors
-  Color get backgroundColor =>
-      widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
-  Color get primaryTextColor =>
-      widget.isDarkMode ? Colors.white : Colors.black87;
-  Color get secondaryTextColor =>
-      widget.isDarkMode ? Colors.white70 : Colors.black54;
-  Color get topIconColor => widget.isDarkMode ? Colors.white : Colors.black87;
-  Color get topButtonBackground =>
-      widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-  Color get chipBorderColor =>
-      widget.isDarkMode ? Colors.white12 : Colors.black12;
-
-  // Selected tab color
   final Color _gold = const Color(0xFFD4A017);
 
   @override
   Widget build(BuildContext context) {
-    final direction = widget.isArabic ? TextDirection.rtl : TextDirection.ltr;
+    final appState = context.watch<AppState>();
+    final isArabic = appState.isArabic;
+    final isDarkMode = appState.isDarkMode;
 
-    // The 4 screens for the Admin Shell
+    final backgroundColor =
+        isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+    final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+    final primaryTextColor = isDarkMode ? Colors.white : Colors.black87;
+    final secondaryTextColor = isDarkMode ? Colors.white70 : Colors.black54;
+
+    final direction = isArabic ? TextDirection.rtl : TextDirection.ltr;
+
     final screens = [
       AdminDashboard(
-        isArabic: widget.isArabic,
-        isDarkMode: widget.isDarkMode,
+        isArabic: isArabic,
+        isDarkMode: isDarkMode,
         onNavigateTab: (index) => setState(() => _currentIndex = index),
       ),
       AdminUsersScreen(
-        isArabic: widget.isArabic,
-        isDarkMode: widget.isDarkMode,
+        isArabic: isArabic,
+        isDarkMode: isDarkMode,
       ),
       AdminVerificationsScreen(
-        isArabic: widget.isArabic,
-        isDarkMode: widget.isDarkMode,
+        isArabic: isArabic,
+        isDarkMode: isDarkMode,
+      ),
+      AdminExhibitionScreen(
+        isArabic: isArabic,
+        isDarkMode: isDarkMode,
+      ),
+      AdminDeliveryOperationsScreen(
+        isArabic: isArabic,
+        isDarkMode: isDarkMode,
       ),
       AdminDisputesScreen(
-        isArabic: widget.isArabic,
-        isDarkMode: widget.isDarkMode,
+        isArabic: isArabic,
+        isDarkMode: isDarkMode,
       ),
+    ];
+
+    final labels = [
+      isArabic ? 'الرئيسية' : 'Dashboard',
+      isArabic ? 'المستخدمين' : 'Users',
+      isArabic ? 'التوثيق' : 'Verifications',
+      isArabic ? 'المعارض' : 'Exhibitions',
+      isArabic ? 'التوصيل' : 'Delivery',
+      isArabic ? 'النزاعات' : 'Disputes',
+    ];
+
+    final icons = [
+      Icons.dashboard_outlined,
+      Icons.people_outline,
+      Icons.verified_user_outlined,
+      Icons.storefront_outlined,
+      Icons.local_shipping_outlined,
+      Icons.gavel_outlined,
+    ];
+
+    final activeIcons = [
+      Icons.dashboard_rounded,
+      Icons.people_rounded,
+      Icons.verified_user_rounded,
+      Icons.storefront_rounded,
+      Icons.local_shipping_rounded,
+      Icons.gavel_rounded,
     ];
 
     return Directionality(
@@ -91,41 +110,43 @@ class _AdminShellState extends State<AdminShell> {
                       // Logout button
                       _topBarButton(
                         icon: Icons.logout_rounded,
-                        label: widget.isArabic ? 'خروج' : 'Logout',
-                        onTap: () => _showLogoutDialog(context),
-                        isDestructive: true,
+                        label: isArabic ? 'خروج' : 'Logout',
+                        onTap: () =>
+                            _showLogoutDialog(context, isArabic, isDarkMode),
+                        color: Colors.red,
+                        bg: surface,
+                        border: Colors.black12,
                       ),
-                      
-                      // App Title inside the Shell
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            "CraftGo Admin",
-                            style: GoogleFonts.cinzel(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: _gold,
-                            ),
-                          ),
+                      // App Title
+                      Text(
+                        "CraftGo",
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: _gold,
                         ),
                       ),
-
                       // Language & Theme Toggles
                       Row(
                         children: [
                           _topBarButton(
                             icon: Icons.language,
-                            label: widget.isArabic ? "EN" : "عربي",
-                            onTap: widget.onToggleLanguage,
+                            label: isArabic ? "EN" : "عربي",
+                            onTap: () => appState.toggleLanguage(),
+                            color: primaryTextColor,
+                            bg: surface,
+                            border: Colors.black12,
                           ),
                           const SizedBox(width: 8),
                           _topBarButton(
-                            icon: widget.isDarkMode
+                            icon: isDarkMode
                                 ? Icons.light_mode_outlined
                                 : Icons.dark_mode_outlined,
                             label: "",
-                            onTap: widget.onToggleTheme,
+                            onTap: () => appState.toggleTheme(),
+                            color: primaryTextColor,
+                            bg: surface,
+                            border: Colors.black12,
                           ),
                         ],
                       ),
@@ -166,36 +187,21 @@ class _AdminShellState extends State<AdminShell> {
               unselectedItemColor: secondaryTextColor,
               selectedLabelStyle: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 12,
-                fontFamily: widget.isArabic ? 'Cairo' : null,
+                fontSize: 11,
+                fontFamily: isArabic ? 'Cairo' : null,
               ),
               unselectedLabelStyle: TextStyle(
                 fontWeight: FontWeight.normal,
-                fontSize: 11,
-                fontFamily: widget.isArabic ? 'Cairo' : null,
+                fontSize: 10,
+                fontFamily: isArabic ? 'Cairo' : null,
               ),
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.dashboard_outlined),
-                  activeIcon: const Icon(Icons.dashboard_rounded),
-                  label: widget.isArabic ? 'الرئيسية' : 'Dashboard',
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.people_outline),
-                  activeIcon: const Icon(Icons.people_rounded),
-                  label: widget.isArabic ? 'المستخدمين' : 'Users',
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.verified_user_outlined),
-                  activeIcon: const Icon(Icons.verified_user_rounded),
-                  label: widget.isArabic ? 'التوثيق' : 'Verifications',
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.gavel_outlined),
-                  activeIcon: const Icon(Icons.gavel_rounded),
-                  label: widget.isArabic ? 'النزاعات' : 'Disputes',
-                ),
-              ],
+              items: List.generate(6, (i) {
+                return BottomNavigationBarItem(
+                  icon: Icon(icons[i], size: 22),
+                  activeIcon: Icon(activeIcons[i], size: 24),
+                  label: labels[i],
+                );
+              }),
             ),
           ),
         ),
@@ -203,12 +209,12 @@ class _AdminShellState extends State<AdminShell> {
     );
   }
 
-  void _showLogoutDialog(BuildContext context) {
+  void _showLogoutDialog(BuildContext context, bool isArabic, bool isDarkMode) {
     showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.6),
       builder: (ctx) => Directionality(
-        textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
         child: Dialog(
           backgroundColor: Colors.transparent,
           child: ClipRRect(
@@ -218,39 +224,40 @@ class _AdminShellState extends State<AdminShell> {
               child: Container(
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
-                  color: backgroundColor.withValues(alpha: 0.95),
+                  color: isDarkMode ? const Color(0xFF1C2431) : Colors.white,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Icon
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.red.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                        border: Border.all(
+                            color: Colors.red.withValues(alpha: 0.3)),
                       ),
-                      child: const Icon(Icons.logout_rounded, color: Colors.red, size: 32),
+                      child: const Icon(Icons.logout_rounded,
+                          color: Colors.red, size: 32),
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      widget.isArabic ? 'تسجيل الخروج' : 'Sign Out',
+                      isArabic ? 'تسجيل الخروج' : 'Sign Out',
                       style: GoogleFonts.cairo(
-                        color: primaryTextColor,
+                        color: isDarkMode ? Colors.white : Colors.black87,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      widget.isArabic
+                      isArabic
                           ? 'هل أنت متأكد من رغبتك بالخروج من لوحة الإدارة؟'
                           : 'Are you sure you want to exit the Admin panel?',
                       style: GoogleFonts.cairo(
-                        color: secondaryTextColor,
+                        color: isDarkMode ? Colors.white70 : Colors.black54,
                         fontSize: 13,
                         height: 1.5,
                       ),
@@ -259,37 +266,39 @@ class _AdminShellState extends State<AdminShell> {
                     const SizedBox(height: 24),
                     Row(
                       children: [
-                        // Cancel
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => Navigator.of(ctx).pop(),
                             style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: chipBorderColor),
+                              side: BorderSide(
+                                  color: isDarkMode
+                                      ? Colors.white24
+                                      : Colors.black12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             child: Text(
-                              widget.isArabic ? 'إلغاء' : 'Cancel',
+                              isArabic ? 'إلغاء' : 'Cancel',
                               style: GoogleFonts.cairo(
-                                color: secondaryTextColor,
+                                color: isDarkMode
+                                    ? Colors.white70
+                                    : Colors.black54,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        // Confirm logout
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: () async {
-                              await context.read<AppState>().logout();
-                              if (!context.mounted) return;
+                            onPressed: () {
                               Navigator.of(ctx).pop();
+                              context.read<AppState>().logout();
                               Navigator.of(context).pushNamedAndRemoveUntil(
                                 '/onboarding',
-                                    (route) => false,
+                                (route) => false,
                               );
                             },
                             style: ElevatedButton.styleFrom(
@@ -301,7 +310,7 @@ class _AdminShellState extends State<AdminShell> {
                               elevation: 0,
                             ),
                             child: Text(
-                              widget.isArabic ? 'تأكيد الخروج' : 'Confirm',
+                              isArabic ? 'تأكيد الخروج' : 'Confirm',
                               style: GoogleFonts.cairo(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -325,36 +334,31 @@ class _AdminShellState extends State<AdminShell> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-    bool isDestructive = false,
+    required Color color,
+    required Color bg,
+    required Color border,
   }) {
-    final color = isDestructive ? Colors.red : topIconColor;
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
+    final buttonColor = color;
+    return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
-          color: isDestructive
-              ? Colors.red.withValues(alpha: 0.1)
-              : topButtonBackground,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDestructive
-                ? Colors.red.withValues(alpha: 0.3)
-                : chipBorderColor,
-          ),
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 14, color: buttonColor),
             if (label.isNotEmpty) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: 2),
               Text(
                 label,
                 style: TextStyle(
-                  color: color,
-                  fontSize: 12,
+                  color: buttonColor,
+                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
               ),

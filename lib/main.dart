@@ -1,484 +1,40 @@
-// import 'package:flutter/material.dart';
-// import 'package:google_fonts/google_fonts.dart';
-// import 'package:provider/provider.dart';
-// import 'package:flutter_dotenv/flutter_dotenv.dart';
-// import 'widgets/role_selection_screen.dart';
-// import 'screens/custom_order/custom_order_provider.dart';
-// import 'screens/hire_order/hire_order_provider.dart';
-// import 'app_state.dart';
-// import 'widgets/customer_login_screen.dart';
-
-// void main() async {
-//   // Ensure Flutter binding is initialized before calling async
-//   WidgetsFlutterBinding.ensureInitialized();
-
-//   // Load environment variables
-//   await dotenv.load(fileName: ".env");
-
-//   runApp(
-//     MultiProvider(
-//       providers: [
-//         ChangeNotifierProvider(create: (_) => AppState()),
-//         ChangeNotifierProvider(create: (_) => CustomOrderProvider()),
-//         ChangeNotifierProvider(create: (_) => HireOrderProvider()),
-//       ],
-//       child: const CraftGoApp(),
-//     ),
-//   );
-// }
-
-// class CraftGoApp extends StatelessWidget {
-//   const CraftGoApp({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       debugShowCheckedModeBanner: false,
-//       title: 'CraftGo',
-//       theme: ThemeData(
-//         scaffoldBackgroundColor: Colors.transparent,
-//         useMaterial3: true,
-//       ),
-//       initialRoute: '/',
-//       routes: {
-//         '/': (context) => const OnboardingScreen(),
-//       },
-//     );
-//   }
-// }
-
-// // ==============================================================
-// // OnboardingScreen – uses AppState correctly
-// // ==============================================================
-
-// class OnboardingScreen extends StatefulWidget {
-//   const OnboardingScreen({super.key});
-
-//   @override
-//   State<OnboardingScreen> createState() => _OnboardingScreenState();
-// }
-
-// class _OnboardingScreenState extends State<OnboardingScreen>
-//     with SingleTickerProviderStateMixin {
-//   late AnimationController _shimmerController;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _shimmerController = AnimationController(
-//       vsync: this,
-//       duration: const Duration(seconds: 3),
-//     )..repeat();
-//   }
-
-//   @override
-//   void dispose() {
-//     _shimmerController.dispose();
-//     super.dispose();
-//   }
-
-//   // ── Helper methods that take appState as parameter ────────────────
-//   Color primaryTextColor(AppState state) =>
-//       state.isDarkMode ? const Color(0xFFEFE6D8) : const Color(0xFF1E3A32);
-
-//   Color secondaryTextColor(AppState state) =>
-//       state.isDarkMode ? const Color(0xFFA89888) : const Color(0xFF3D5C4A);
-
-//   Color get accentColor => const Color(0xFFE9BCB7);
-
-//   Color topButtonBackground(AppState state) => state.isDarkMode
-//       ? const Color(0xFF1E1420).withValues(alpha: 0.9)
-//       : Colors.white.withValues(alpha: 0.75);
-
-//   Color topIconColor(AppState state) =>
-//       state.isDarkMode ? const Color(0xFFEFE6D8) : const Color(0xFF1E3A32);
-
-//   String backgroundImage(AppState state) => state.isDarkMode
-//       ? 'assets/images/dark-mobile.png'
-//       : 'assets/images/light-mobile.png';
-
-//   Color loginButtonColor(AppState state) =>
-//       state.isDarkMode ? accentColor : const Color(0xFF1E3A32);
-
-//   List<Color> logoShimmerColors(AppState state) => state.isDarkMode
-//       ? [
-//           const Color(0xFFE9BCB7),
-//           Colors.white,
-//           const Color(0xFFD4A88A),
-//           Colors.white,
-//           const Color(0xFFE9BCB7)
-//         ]
-//       : [
-//           const Color(0xFF1E3A32),
-//           const Color(0xFF5C3D1E),
-//           const Color(0xFF29524A),
-//           const Color(0xFF5C3D1E),
-//           const Color(0xFF1E3A32)
-//         ];
-
-//   String titleText(AppState state) =>
-//       state.isArabic ? "فن حقيقي بأيد موثوقة" : "Real Craft, Trusted Hands";
-
-//   String descriptionText(AppState state) => state.isArabic
-//       ? "منصة تجمع الحرفيين المبدعين مع عشاق الفن اليدوي، لتجربة تسوق فريدة تجمع بين الأصالة والجودة."
-//       : "A platform connecting creative artisans with handcraft lovers, for a unique shopping experience that blends authenticity and quality.";
-
-//   String loginText(AppState state) =>
-//       state.isArabic ? "تسجيل الدخول" : "Log In";
-
-//   String signUpText(AppState state) =>
-//       state.isArabic ? "إنشاء حساب" : "Sign Up";
-
-//   String guestText(AppState state) =>
-//       state.isArabic ? "تصفح كزائر" : "Browse as Guest";
-
-//   void _navigateToLogin(BuildContext context) {
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(
-//         builder: (context) => const CustomerLoginScreen(),
-//       ),
-//     );
-//   }
-
-//   void _navigateToSignUp(BuildContext context) {
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(
-//         builder: (context) => const RoleSelectionScreen(),
-//       ),
-//     );
-//   }
-
-//   void _navigateAsGuest(BuildContext context) {
-//     final appState = context.read<AppState>();
-//     ScaffoldMessenger.of(context).showSnackBar(
-//       SnackBar(
-//         content: Text(appState.isArabic
-//             ? "جاري الدخول كزائر..."
-//             : "Entering as guest..."),
-//         backgroundColor: accentColor,
-//       ),
-//     );
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     // ── Read appState once at the start of build ──────────────────────
-//     final appState = context.watch<AppState>();
-//     final isArabic = appState.isArabic;
-//     final isDarkMode = appState.isDarkMode;
-//     final direction = isArabic ? TextDirection.rtl : TextDirection.ltr;
-
-//     // ── Compute all values using appState ─────────────────────────────
-//     final primaryText = primaryTextColor(appState);
-//     final secondaryText = secondaryTextColor(appState);
-//     final bgImage = backgroundImage(appState);
-//     final loginBtnColor = loginButtonColor(appState);
-//     final shimmerColors = logoShimmerColors(appState);
-//     final title = titleText(appState);
-//     final description = descriptionText(appState);
-//     final loginLabel = loginText(appState);
-//     final signUpLabel = signUpText(appState);
-//     final guestLabel = guestText(appState);
-//     final topBg = topButtonBackground(appState);
-//     final topIcon = topIconColor(appState);
-//     final topBorder = isDarkMode
-//         ? Colors.white.withValues(alpha: 0.15)
-//         : Colors.black.withValues(alpha: 0.18);
-
-//     return Directionality(
-//       textDirection: direction,
-//       child: Scaffold(
-//         backgroundColor: Colors.transparent,
-//         body: Container(
-//           decoration: BoxDecoration(
-//             image: DecorationImage(
-//               image: AssetImage(bgImage),
-//               fit: BoxFit.cover,
-//             ),
-//           ),
-//           child: SafeArea(
-//             child: Center(
-//               child: Container(
-//                 constraints: const BoxConstraints(maxWidth: 430),
-//                 padding:
-//                     const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-//                 child: SingleChildScrollView(
-//                   physics: const BouncingScrollPhysics(),
-//                   child: Column(
-//                     crossAxisAlignment: CrossAxisAlignment.center,
-//                     children: [
-//                       // ── Top Bar ──────────────────────────────────────
-//                       Row(
-//                         mainAxisAlignment: MainAxisAlignment.end,
-//                         children: [
-//                           _topBarButton(
-//                             icon: Icons.language,
-//                             label: isArabic ? "EN" : "عربي",
-//                             bg: topBg,
-//                             iconColor: topIcon,
-//                             borderColor: topBorder,
-//                             onTap: () => appState.toggleLanguage(),
-//                           ),
-//                           const SizedBox(width: 10),
-//                           _topBarButton(
-//                             icon: isDarkMode
-//                                 ? Icons.light_mode_outlined
-//                                 : Icons.dark_mode_outlined,
-//                             label: "",
-//                             bg: topBg,
-//                             iconColor: topIcon,
-//                             borderColor: topBorder,
-//                             onTap: () => appState.toggleTheme(),
-//                           ),
-//                         ],
-//                       ),
-//                       const SizedBox(height: 8),
-
-//                       // ── Logo ──────────────────────────────────────────
-//                       AnimatedBuilder(
-//                         animation: _shimmerController,
-//                         builder: (context, child) {
-//                           final dx = _shimmerController.value;
-//                           return ShaderMask(
-//                             blendMode: BlendMode.srcIn,
-//                             shaderCallback: (bounds) {
-//                               return LinearGradient(
-//                                 colors: shimmerColors,
-//                                 stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
-//                                 begin: Alignment(-1.0 + dx * 3, -0.3),
-//                                 end: Alignment(1.0 + dx * 3, 0.3),
-//                                 tileMode: TileMode.clamp,
-//                               ).createShader(bounds);
-//                             },
-//                             child: Image.asset(
-//                               'assets/images/logo.png',
-//                               height: 120,
-//                             ),
-//                           );
-//                         },
-//                       ),
-//                       const SizedBox(height: 16),
-
-//                       // ── Title ──────────────────────────────────────────
-//                       Text(
-//                         title,
-//                         textDirection:
-//                             isArabic ? TextDirection.rtl : TextDirection.ltr,
-//                         textAlign: TextAlign.center,
-//                         style: GoogleFonts.elMessiri(
-//                           color: primaryText,
-//                           fontSize: 26,
-//                           fontWeight: FontWeight.w700,
-//                           letterSpacing: 0.5,
-//                         ),
-//                       ),
-//                       const SizedBox(height: 8),
-
-//                       // ── Description ────────────────────────────────────
-//                       Text(
-//                         description,
-//                         textAlign: TextAlign.center,
-//                         style: TextStyle(
-//                           color: secondaryText,
-//                           fontSize: 13,
-//                           height: 1.5,
-//                         ),
-//                       ),
-//                       const SizedBox(height: 20),
-
-//                       // ── Decorative images ─────────────────────────────
-//                       Row(
-//                         mainAxisAlignment: MainAxisAlignment.center,
-//                         children: [
-//                           _smallGlassCard(
-//                             context,
-//                             'assets/images/plate.jpg',
-//                             60,
-//                             80,
-//                             isDarkMode,
-//                           ),
-//                           const SizedBox(width: 8),
-//                           _smallGlassCard(
-//                             context,
-//                             'assets/images/pottery.jpg',
-//                             70,
-//                             90,
-//                             isDarkMode,
-//                           ),
-//                           const SizedBox(width: 8),
-//                           _smallGlassCard(
-//                             context,
-//                             'assets/images/jewelry.jpg',
-//                             60,
-//                             80,
-//                             isDarkMode,
-//                           ),
-//                         ],
-//                       ),
-//                       const SizedBox(height: 24),
-
-//                       // ── Buttons ────────────────────────────────────────
-//                       SizedBox(
-//                         width: double.infinity,
-//                         height: 48,
-//                         child: OutlinedButton(
-//                           style: OutlinedButton.styleFrom(
-//                             side: BorderSide(color: loginBtnColor, width: 2),
-//                             shape: RoundedRectangleBorder(
-//                               borderRadius: BorderRadius.circular(24),
-//                             ),
-//                           ),
-//                           onPressed: () => _navigateToLogin(context),
-//                           child: Text(
-//                             loginLabel,
-//                             style: TextStyle(
-//                               color: loginBtnColor,
-//                               fontSize: 15,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                       const SizedBox(height: 10),
-
-//                       SizedBox(
-//                         width: double.infinity,
-//                         height: 48,
-//                         child: ElevatedButton(
-//                           style: ElevatedButton.styleFrom(
-//                             backgroundColor: accentColor,
-//                             foregroundColor: Colors.black,
-//                             shape: RoundedRectangleBorder(
-//                               borderRadius: BorderRadius.circular(24),
-//                             ),
-//                             elevation: 0,
-//                           ),
-//                           onPressed: () => _navigateToSignUp(context),
-//                           child: Text(
-//                             signUpLabel,
-//                             style: const TextStyle(
-//                               fontSize: 15,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                       const SizedBox(height: 12),
-
-//                       TextButton(
-//                         onPressed: () => _navigateAsGuest(context),
-//                         child: Text(
-//                           guestLabel,
-//                           style: TextStyle(
-//                             color: secondaryText,
-//                             fontSize: 13,
-//                             fontWeight: FontWeight.w600,
-//                           ),
-//                         ),
-//                       ),
-//                       const SizedBox(height: 8),
-//                     ],
-//                   ),
-//                 ),
-//               ),
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-
-//   // ── Helper widgets ────────────────────────────────────────────────────
-
-//   Widget _topBarButton({
-//     required IconData icon,
-//     required String label,
-//     required Color bg,
-//     required Color iconColor,
-//     required Color borderColor,
-//     required VoidCallback onTap,
-//   }) {
-//     return InkWell(
-//       borderRadius: BorderRadius.circular(20),
-//       onTap: onTap,
-//       child: Container(
-//         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-//         decoration: BoxDecoration(
-//           color: bg,
-//           borderRadius: BorderRadius.circular(20),
-//           border: Border.all(color: borderColor),
-//         ),
-//         child: Row(
-//           mainAxisSize: MainAxisSize.min,
-//           children: [
-//             Icon(icon, size: 16, color: iconColor),
-//             if (label.isNotEmpty) ...[
-//               const SizedBox(width: 4),
-//               Text(
-//                 label,
-//                 style: TextStyle(
-//                   color: iconColor,
-//                   fontSize: 12,
-//                   fontWeight: FontWeight.w600,
-//                 ),
-//               ),
-//             ],
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _smallGlassCard(
-//     BuildContext context,
-//     String imagePath,
-//     double width,
-//     double height,
-//     bool isDarkMode,
-//   ) {
-//     return Container(
-//       width: width,
-//       height: height,
-//       decoration: BoxDecoration(
-//         borderRadius: BorderRadius.circular(12),
-//         border: Border.all(
-//           color: isDarkMode
-//               ? Colors.white.withValues(alpha: 0.25)
-//               : Colors.white.withValues(alpha: 0.9),
-//           width: 1.5,
-//         ),
-//         boxShadow: [
-//           BoxShadow(
-//             color: Colors.black.withValues(alpha: 0.06),
-//             blurRadius: 8,
-//             offset: const Offset(0, 3),
-//           ),
-//         ],
-//       ),
-//       child: ClipRRect(
-//         borderRadius: BorderRadius.circular(12),
-//         child: Image.asset(imagePath, fit: BoxFit.cover),
-//       ),
-//     );
-//   }
-// }
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'widgets/role_selection_screen.dart';
 import 'screens/custom_order/custom_order_provider.dart';
 import 'screens/hire_order/hire_order_provider.dart';
 import 'app_state.dart';
 import 'widgets/customer_login_screen.dart';
+import 'screens/customer/client_dashboard.dart';
+import 'services/session_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
+  await initializeDateFormatting('ar');
+
   final appState = AppState();
+
+  // Load session first
   await appState.loadSession();
+
+  // Check if theme was already saved; if not, use system theme
+  final prefs = await SharedPreferences.getInstance();
+  if (!prefs.containsKey('settings_is_dark_mode')) {
+    final brightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    final isDark = brightness == Brightness.dark;
+    appState.setTheme(isDark);
+    await SessionService.saveSettings(
+      isArabic: appState.isArabic,
+      isDarkMode: isDark,
+    );
+  }
+
   runApp(
     MultiProvider(
       providers: [
@@ -503,7 +59,9 @@ class CraftGoApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'CraftGo',
           theme: ThemeData(
-            scaffoldBackgroundColor: appState.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8),
+            scaffoldBackgroundColor: appState.isDarkMode
+                ? const Color(0xFF0D1420)
+                : const Color(0xFFF5F6F8),
             useMaterial3: true,
           ),
           // 🚀 Dynamically decide the initial route
@@ -533,8 +91,26 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late AnimationController _shimmerController;
+  late PageController _carouselController;
+  int _carouselPage = 0;
+
+  static const List<String> _carouselImages = [
+    'assets/images/plate.jpg',
+    'assets/images/pottery.jpg',
+    'assets/images/jewelry.jpg',
+    'assets/images/basket.jpg',
+    'assets/images/crochet.jpg',
+  ];
+
+  static const List<String> _carouselLabels = [
+    'Ceramics & Plates',
+    'Pottery',
+    'Jewelry',
+    'Woven Baskets',
+    'Crochet & Textiles',
+  ];
 
   // ── Gold/Navy Theme Colors ──────────────────────────────────────
   static const Color goldBright = Color(0xFFFFD700);
@@ -550,11 +126,31 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       vsync: this,
       duration: const Duration(seconds: 3),
     )..repeat();
+    _carouselController =
+        PageController(viewportFraction: 0.72, initialPage: 1000);
+    _carouselPage = 0;
+    _startCarouselTimer();
+  }
+
+  void _startCarouselTimer() {
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (!mounted) return;
+      final next = _carouselController.page != null
+          ? (_carouselController.page!.round() + 1)
+          : 1001;
+      _carouselController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeInOutCubic,
+      );
+      _startCarouselTimer();
+    });
   }
 
   @override
   void dispose() {
     _shimmerController.dispose();
+    _carouselController.dispose();
     super.dispose();
   }
 
@@ -635,15 +231,27 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _navigateAsGuest(BuildContext context) {
     final appState = context.read<AppState>();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(appState.isArabic
-            ? "جاري الدخول كزائر..."
-            : "Entering as guest..."),
-        backgroundColor: goldBright,
-      ),
+    appState.setGuest();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => appState.getShellForActiveRole()),
     );
   }
+  // void _navigateAsGuest(BuildContext context) {
+  //   final appState = context.read<AppState>();
+  //   Navigator.push(
+  //     context,
+  //     MaterialPageRoute(
+  //       builder: (context) => ClientDashboard(
+  //         isArabic: appState.isArabic,
+  //         isDarkMode: appState.isDarkMode,
+  //         onToggleLanguage: () => appState.toggleLanguage(),
+  //         onToggleTheme: () => appState.toggleTheme(),
+  //         isGuest: true,
+  //       ),
+  //     ),
+  //   );
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -657,7 +265,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final bg = backgroundColor(appState);
     final primaryText = primaryTextColor(appState);
     final secondaryText = secondaryTextColor(appState);
-    final loginBtnColor = loginButtonColor(appState);
     final shimmerColors = logoShimmerColors(appState);
     final chipIcon = chipIconColor(appState);
     final topBg = topButtonBackground(appState);
@@ -667,7 +274,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final title = titleText(appState);
     final description = descriptionText(appState);
     final loginLabel = loginText(appState);
-    final signUpLabel = signUpText(appState);
     final guestLabel = guestText(appState);
     final signUpGrad = signUpGradient(appState);
     final signUpTextColor = signUpTextColor_(appState);
@@ -768,69 +374,177 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // ── 5‑Image Collage ──────────────────────────────
+                    // ── Animated Carousel ─────────────────────────────
                     Semantics(
                       label: isArabic
                           ? 'معرض أعمال الحرفيين من فخار ومجوهرات وسلال وغيرها'
-                          : 'Showcase of craftsmen works including pottery, jewelry, and baskets',
+                          : 'Showcase of craftsmen works',
                       child: SizedBox(
-                        height: 220,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned(
-                              left: 0,
-                              top: 65,
-                              child: _glassCard(
-                                'assets/images/plate.jpg',
-                                width: 95,
-                                height: 120,
-                                borderColor: cardBorder,
+                        height: 240,
+                        child: PageView.builder(
+                          controller: _carouselController,
+                          physics: const BouncingScrollPhysics(),
+                          onPageChanged: (i) {
+                            setState(() =>
+                                _carouselPage = i % _carouselImages.length);
+                          },
+                          itemBuilder: (context, index) {
+                            final imageIndex = index % _carouselImages.length;
+                            return AnimatedBuilder(
+                              animation: _carouselController,
+                              builder: (context, child) {
+                                double page = _carouselController.hasClients
+                                    ? (_carouselController.page ??
+                                        index.toDouble())
+                                    : index.toDouble();
+                                double delta =
+                                    (index - page).abs().clamp(0.0, 1.0);
+                                double scale = 1.0 - (delta * 0.18);
+                                double opacity = 1.0 - (delta * 0.45);
+                                double translateY = delta * 22;
+                                return Transform(
+                                  transform: Matrix4.identity()
+                                    ..setEntry(3, 2, 0.001)
+                                    ..scale(scale)
+                                    ..translate(0.0, translateY),
+                                  alignment: Alignment.center,
+                                  child: Opacity(
+                                    opacity: opacity.clamp(0.0, 1.0),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 10),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(28),
+                                    border: Border.all(
+                                      color: isDarkMode
+                                          ? goldBright.withValues(alpha: 0.55)
+                                          : goldDark.withValues(alpha: 0.45),
+                                      width: 2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: isDarkMode
+                                            ? goldBright.withValues(alpha: 0.22)
+                                            : navy.withValues(alpha: 0.18),
+                                        blurRadius: 24,
+                                        spreadRadius: 2,
+                                        offset: const Offset(0, 8),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(26),
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        Image.asset(
+                                          _carouselImages[imageIndex],
+                                          fit: BoxFit.cover,
+                                        ),
+                                        // Gradient label overlay
+                                        Positioned(
+                                          bottom: 0,
+                                          left: 0,
+                                          right: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                16, 24, 16, 14),
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  Colors.transparent,
+                                                  Colors.black
+                                                      .withValues(alpha: 0.72),
+                                                ],
+                                              ),
+                                            ),
+                                            child: Text(
+                                              isArabic
+                                                  ? _carouselImages[imageIndex]
+                                                          .contains('plate')
+                                                      ? 'السيراميك والأطباق'
+                                                      : _carouselImages[
+                                                                  imageIndex]
+                                                              .contains(
+                                                                  'pottery')
+                                                          ? 'الفخار'
+                                                          : _carouselImages[
+                                                                      imageIndex]
+                                                                  .contains(
+                                                                      'jewelry')
+                                                              ? 'المجوهرات'
+                                                              : _carouselImages[
+                                                                          imageIndex]
+                                                                      .contains(
+                                                                          'basket')
+                                                                  ? 'السلال المنسوجة'
+                                                                  : 'الكروشيه والمنسوجات'
+                                                  : _carouselLabels[imageIndex],
+                                              style: GoogleFonts.elMessiri(
+                                                color: goldBrightLight,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                shadows: [
+                                                  const Shadow(
+                                                    color: Colors.black,
+                                                    blurRadius: 8,
+                                                  )
+                                                ],
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                            Positioned(
-                              left: 55,
-                              top: 35,
-                              child: _glassCard(
-                                'assets/images/pottery.jpg',
-                                width: 105,
-                                height: 135,
-                                borderColor: cardBorder,
-                              ),
-                            ),
-                            Positioned(
-                              left: 125,
-                              top: 0,
-                              child: _glassCard(
-                                'assets/images/jewelry.jpg',
-                                width: 130,
-                                height: 180,
-                                borderColor: cardBorder,
-                              ),
-                            ),
-                            Positioned(
-                              right: 55,
-                              top: 35,
-                              child: _glassCard(
-                                'assets/images/basket.jpg',
-                                width: 105,
-                                height: 135,
-                                borderColor: cardBorder,
-                              ),
-                            ),
-                            Positioned(
-                              right: 0,
-                              top: 65,
-                              child: _glassCard(
-                                'assets/images/crochet.jpg',
-                                width: 95,
-                                height: 120,
-                                borderColor: cardBorder,
-                              ),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ),
+                    ),
+
+                    // ── Dot Indicators ──────────────────────────────────
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_carouselImages.length, (i) {
+                        final active = i == _carouselPage;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 350),
+                          curve: Curves.easeInOut,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: active ? 22 : 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                            color: active
+                                ? (isDarkMode ? goldBright : goldDark)
+                                : (isDarkMode
+                                    ? Colors.white30
+                                    : Colors.black26),
+                            boxShadow: active
+                                ? [
+                                    BoxShadow(
+                                      color: isDarkMode
+                                          ? goldBright.withValues(alpha: 0.5)
+                                          : goldDark.withValues(alpha: 0.4),
+                                      blurRadius: 8,
+                                      spreadRadius: 1,
+                                    )
+                                  ]
+                                : [],
+                          ),
+                        );
+                      }),
                     ),
                     const SizedBox(height: 20),
 
@@ -870,15 +584,61 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     ),
                     const SizedBox(height: 30),
 
-                    // ── Start Journey Button (Gradient) ──────────────
+                    // ── 3 Clear Pathways ─────────────────────────────────
+                    // 1. Primary: Browse as Guest
                     AnimatedStartButton(
-                      text: signUpLabel,
+                      text: guestLabel,
                       gradient: signUpGrad,
                       glowColor: isDarkMode ? goldBright : navy,
                       textColor: signUpTextColor,
-                      onPressed: () => _navigateToSignUp(context),
+                      onPressed: () => _navigateAsGuest(context),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+
+                    // 2. Secondary: Log In
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: primaryText,
+                          side: BorderSide(
+                              color: isDarkMode ? goldBright : navy,
+                              width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                        onPressed: () => _navigateToLogin(context),
+                        child: Text(
+                          loginLabel,
+                          style: GoogleFonts.cairo(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // 3. Text/Role Selector: Create Account
+                    TextButton.icon(
+                      onPressed: () => _navigateToSignUp(context),
+                      icon: Icon(Icons.person_add_outlined,
+                          size: 18, color: secondaryText),
+                      label: Text(
+                        isArabic
+                            ? "إنشاء حساب / اختيار نوع الحساب"
+                            : "Create Account / Select Role",
+                        style: GoogleFonts.cairo(
+                          color: secondaryText,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
@@ -1055,7 +815,8 @@ class _AnimatedStartButtonState extends State<AnimatedStartButton>
                 gradient: LinearGradient(colors: widget.gradient),
                 boxShadow: [
                   BoxShadow(
-                    color: widget.glowColor.withValues(alpha: 0.2 + (glowVal * 0.25)),
+                    color: widget.glowColor
+                        .withValues(alpha: 0.2 + (glowVal * 0.25)),
                     blurRadius: 10 + (glowVal * 10),
                     spreadRadius: 1 + (glowVal * 2),
                     offset: const Offset(0, 4),
@@ -1091,4 +852,3 @@ class _AnimatedStartButtonState extends State<AnimatedStartButton>
     );
   }
 }
-

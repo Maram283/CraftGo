@@ -45,12 +45,12 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
     final customer = chat['Customer'];
     final craftsman = chat['Craftsman'];
     if (customer != null && customer['id'] != widget.currentUserId) {
-      return customer['name'] ?? t('������', 'User');
+      return customer['name'] ?? t('مستخدم', 'User');
     }
     if (craftsman != null) {
-      return craftsman['name'] ?? t('����', 'Craftsman');
+      return craftsman['name'] ?? t('حرفي', 'Craftsman');
     }
-    return t('������', 'User');
+    return t('مستخدم', 'User');
   }
 
   @override
@@ -67,7 +67,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            t('���������', 'Chats'),
+            t('المحادثات', 'Chats'),
             style: GoogleFonts.cairo(
                 color: text, fontWeight: FontWeight.bold, fontSize: 18),
           ),
@@ -89,7 +89,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
                     Icon(Icons.chat_bubble_outline, color: dim, size: 64),
                     const SizedBox(height: 16),
                     Text(
-                      t('�� ���� ������� ���', 'No chats yet'),
+                      t('لا توجد محادثات بعد', 'No chats yet'),
                       style: GoogleFonts.cairo(
                           color: dim,
                           fontSize: 16,
@@ -97,7 +97,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      t('���� �������� �� ��������!',
+                      t('ابدأ الدردشة مع الحرفيين!',
                           'Start chatting with craftsmen!'),
                       style: GoogleFonts.cairo(color: dim, fontSize: 13),
                     ),
@@ -119,7 +119,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
                 final chat = chats[index] as Map<String, dynamic>;
                 final otherName = _getOtherName(chat);
                 final lastMsg = chat['lastMessage']?.toString() ??
-                    t('���� ��������', 'Start chatting');
+                    t('ابدأ الدردشة', 'Start chatting');
 
                 return ListTile(
                   contentPadding:

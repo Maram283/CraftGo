@@ -1,12 +1,13 @@
-// lib/screens/auth/role_selection_screen.dart
+// lib/screens/auth/login_role_selection.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
 import '../../main.dart'; // for OnboardingScreen
+import '../screens/admin/admin_login_screen.dart';
 
-class RoleSelectionScreen extends StatelessWidget {
-  const RoleSelectionScreen({super.key});
+class LoginRoleSelectionScreen extends StatelessWidget {
+  const LoginRoleSelectionScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -14,12 +15,9 @@ class RoleSelectionScreen extends StatelessWidget {
     final isArabic = appState.isArabic;
     final isDarkMode = appState.isDarkMode;
 
-    // ✅ Only the roles the user actually has
     final userRoles = appState.roles;
 
-    // If for some reason there are no roles, show a fallback or go back
     if (userRoles.isEmpty) {
-      // This shouldn't happen, but handle gracefully
       return Scaffold(
         backgroundColor:
             isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8),
@@ -36,11 +34,9 @@ class RoleSelectionScreen extends StatelessWidget {
     final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
     final text = isDarkMode ? Colors.white : Colors.black87;
     final dim = isDarkMode ? Colors.white70 : Colors.black54;
-    final accent = const Color(0xFFD4A017);
 
     String t(String ar, String en) => isArabic ? ar : en;
 
-    // Role data with descriptions – only the ones the user has
     final Map<String, Map<String, dynamic>> roleData = {
       'customer': {
         'icon': Icons.shopping_bag_outlined,
@@ -56,6 +52,14 @@ class RoleSelectionScreen extends StatelessWidget {
         'description': t(
           'اعرض منتجاتك، استقبل طلبات مخصصة، وشارك في المعارض',
           'Showcase your products, accept custom orders, and join exhibitions',
+        ),
+      },
+      'delivery': {
+        'icon': Icons.local_shipping_outlined,
+        'title': t('مندوب توصيل', 'Delivery'),
+        'description': t(
+          'أدِر رحلات التوصيل الخاصة بك وسلّم طلبات الحرفيين للزبائن',
+          'Manage your delivery trips and deliver artisans\' orders to customers',
         ),
       },
       'exhibition_owner': {
@@ -76,7 +80,6 @@ class RoleSelectionScreen extends StatelessWidget {
       },
     };
 
-    // Filter roleData to only include roles the user has
     final filteredRoleKeys =
         userRoles.where((role) => roleData.containsKey(role)).toList();
 
@@ -98,7 +101,14 @@ class RoleSelectionScreen extends StatelessWidget {
           centerTitle: true,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_ios_new, color: text),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              // Navigate to OnboardingScreen and clear the stack
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                (route) => false,
+              );
+            },
           ),
         ),
         body: Padding(
@@ -124,8 +134,6 @@ class RoleSelectionScreen extends StatelessWidget {
                 style: TextStyle(color: dim, fontSize: 14),
               ),
               const SizedBox(height: 24),
-
-              // ✅ Build the list from filtered roles only
               Expanded(
                 child: ListView.separated(
                   itemCount: filteredRoleKeys.length,
@@ -133,27 +141,41 @@ class RoleSelectionScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final role = filteredRoleKeys[index];
                     final data = roleData[role]!;
-                    return _RoleCard(
+                    return _LoginRoleCard(
                       icon: data['icon'],
                       title: data['title'],
                       description: data['description'],
                       isSelected: appState.activeRole == role,
                       isArabic: isArabic,
                       onTap: () {
-                        appState.setActiveRole(role);
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => appState.getShellForActiveRole(),
-                          ),
-                          (route) => false,
-                        );
+                        if (role == 'admin') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AdminLoginScreen(
+                                isArabic: isArabic,
+                                isDarkMode: isDarkMode,
+                                onToggleLanguage: () =>
+                                    appState.toggleLanguage(),
+                                onToggleTheme: () => appState.toggleTheme(),
+                              ),
+                            ),
+                          );
+                        } else {
+                          appState.setActiveRole(role);
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => appState.getShellForActiveRole(),
+                            ),
+                            (route) => false,
+                          );
+                        }
                       },
                     );
                   },
                 ),
               ),
-
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () {
@@ -180,8 +202,7 @@ class RoleSelectionScreen extends StatelessWidget {
   }
 }
 
-// ── Role Card Widget (updated with isArabic) ─────────────────────────────
-class _RoleCard extends StatelessWidget {
+class _LoginRoleCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String description;
@@ -189,7 +210,7 @@ class _RoleCard extends StatelessWidget {
   final bool isArabic;
   final VoidCallback onTap;
 
-  const _RoleCard({
+  const _LoginRoleCard({
     required this.icon,
     required this.title,
     required this.description,
@@ -267,7 +288,6 @@ class _RoleCard extends StatelessWidget {
                 ],
               ),
             ),
-            // ✅ Localized button text
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(

@@ -77,6 +77,64 @@ class PaymentService {
     );
   }
 
+  /// Pay a delivery order (escrow-protected). Returns the same result shape
+  /// as other payments: total, platform commission, and recipient amount.
+  static Future<CraftGoPaymentResult> payDelivery({
+    required String deliveryOrderId,
+    required bool darkMode,
+  }) async {
+    final intentResponse = await ApiService.post(
+      '/payments/delivery/$deliveryOrderId/intent',
+    );
+    final intentBody = _decode(intentResponse.body);
+    if (intentResponse.statusCode != 201 && intentResponse.statusCode != 200) {
+      throw Exception(
+          intentBody['error'] ?? 'Could not start delivery payment');
+    }
+
+    final publishableKey = intentBody['publishableKey']?.toString() ?? '';
+    final clientSecret =
+        intentBody['paymentIntentClientSecret']?.toString() ?? '';
+    if (publishableKey.isEmpty || clientSecret.isEmpty) {
+      throw Exception('Stripe payment configuration is incomplete');
+    }
+
+    Stripe.publishableKey = publishableKey;
+    await Stripe.instance.applySettings();
+    await Stripe.instance.initPaymentSheet(
+      paymentSheetParameters: SetupPaymentSheetParameters(
+        paymentIntentClientSecret: clientSecret,
+        merchantDisplayName: 'CraftGo',
+        style: darkMode ? ThemeMode.dark : ThemeMode.light,
+        appearance: const PaymentSheetAppearance(
+          colors: PaymentSheetAppearanceColors(primary: Color(0xFFD4A017)),
+          shapes: PaymentSheetShape(borderRadius: 16),
+        ),
+      ),
+    );
+    await Stripe.instance.presentPaymentSheet();
+
+    final confirmResponse = await ApiService.post(
+      '/payments/delivery/$deliveryOrderId/confirm',
+    );
+    final confirmBody = _decode(confirmResponse.body);
+    if (confirmResponse.statusCode != 200) {
+      throw Exception(
+          confirmBody['error'] ?? 'Could not confirm delivery payment');
+    }
+
+    final transaction = Map<String, dynamic>.from(
+      confirmBody['transaction'] as Map? ?? const {},
+    );
+    return CraftGoPaymentResult(
+      total: _number(transaction['grossAmount']),
+      adminCommission: _number(
+          transaction['platformCommission'] ?? transaction['adminCommission']),
+      artisanAmount:
+          _number(transaction['driverAmount'] ?? transaction['artisanAmount']),
+    );
+  }
+
   static Future<CraftGoPaymentResult> _payHireOrderOnWeb(
       String hireRequestId) async {
     final response = await ApiService.post(
@@ -116,7 +174,69 @@ class PaymentService {
         throw Exception(transaction['failureMessage'] ?? 'Payment failed');
       }
     }
-    throw Exception('Payment confirmation timed out. Refresh the order to check its status.');
+    throw Exception(
+        'Payment confirmation timed out. Refresh the order to check its status.');
+  }
+
+  static Future<String> payExhibitionBooth({
+    required String exhibitionId,
+    required double boothPrice,
+    required dynamic boothId,
+    required bool darkMode,
+  }) async {
+    final response = await ApiService.post(
+      '/payments/exhibitions/$exhibitionId/intent',
+      body: {
+        'boothPrice': boothPrice,
+        'boothId': boothId,
+      },
+    );
+    final body = _decode(response.body);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(body['error'] ?? 'Could not initialize booth payment');
+    }
+
+    if (body['isMock'] == true) {
+      return body['paymentReference'] ??
+          'TXN-${DateTime.now().millisecondsSinceEpoch}';
+    }
+
+    final publishableKey = body['publishableKey']?.toString() ?? '';
+    final clientSecret = body['paymentIntentClientSecret']?.toString() ?? '';
+    if (publishableKey.isEmpty || clientSecret.isEmpty) {
+      return 'TXN-EXH-${DateTime.now().millisecondsSinceEpoch}';
+    }
+
+    if (!kIsWeb) {
+      Stripe.publishableKey = publishableKey;
+      await Stripe.instance.applySettings();
+      await Stripe.instance.initPaymentSheet(
+        paymentSheetParameters: SetupPaymentSheetParameters(
+          paymentIntentClientSecret: clientSecret,
+          merchantDisplayName: 'CraftGo Exhibitions',
+          style: darkMode ? ThemeMode.dark : ThemeMode.light,
+          appearance: const PaymentSheetAppearance(
+            colors: PaymentSheetAppearanceColors(primary: Color(0xFFD4A017)),
+            shapes: PaymentSheetShape(borderRadius: 16),
+          ),
+        ),
+      );
+      await Stripe.instance.presentPaymentSheet();
+    }
+    return body['paymentIntentId'] ??
+        'TXN-STRIPE-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  static Future<Map<String, dynamic>?> getOwnerEarnings() async {
+    try {
+      final res = await ApiService.get('/payments/exhibitions/owner/earnings');
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('getOwnerEarnings error: $e');
+    }
+    return null;
   }
 
   static Map<String, dynamic> _decode(String body) {
@@ -129,4 +249,132 @@ class PaymentService {
 
   static double _number(dynamic value) =>
       double.tryParse(value?.toString() ?? '') ?? 0;
+
+  static Future<CraftGoPaymentResult> _payCustomOrderOnWeb(
+      String requestId) async {
+    final response = await ApiService.post(
+      '/payments/custom/$requestId/checkout',
+    );
+    final body = _decode(response.body);
+    if (response.statusCode != 201) {
+      throw Exception(body['error'] ?? 'Could not start Stripe Checkout');
+    }
+
+    final checkoutUrl = body['checkoutUrl']?.toString() ?? '';
+    if (checkoutUrl.isEmpty) throw Exception('Stripe Checkout URL is missing');
+    final opened = await launchUrl(
+      Uri.parse(checkoutUrl),
+      mode: LaunchMode.platformDefault,
+      webOnlyWindowName: '_blank',
+    );
+    if (!opened) throw Exception('Could not open Stripe Checkout');
+
+    final txn = Map<String, dynamic>.from(body['transaction'] as Map? ?? {});
+    return CraftGoPaymentResult(
+      total: _number(txn['total']),
+      adminCommission: _number(txn['adminCommission']),
+      artisanAmount: _number(txn['artisanAmount']),
+    );
+  }
+
+  static Future<CraftGoPaymentResult> payCustomOrder({
+    required String requestId,
+    required bool darkMode,
+  }) async {
+    if (kIsWeb) {
+      return _payCustomOrderOnWeb(requestId);
+    }
+
+    final intentResponse = await ApiService.post(
+      '/payments/custom/$requestId/intent',
+    );
+    final intentBody = _decode(intentResponse.body);
+    if (intentResponse.statusCode != 201) {
+      final errorMsg = intentBody['error'] ??
+          intentBody['details'] ??
+          'Could not start payment';
+      throw Exception('Payment initialization failed: $errorMsg');
+    }
+
+    final publishableKey = intentBody['publishableKey']?.toString() ?? '';
+    final clientSecret =
+        intentBody['paymentIntentClientSecret']?.toString() ?? '';
+    if (publishableKey.isEmpty || clientSecret.isEmpty) {
+      throw Exception('Stripe payment configuration is incomplete');
+    }
+
+    Stripe.publishableKey = publishableKey;
+    await Stripe.instance.applySettings();
+    await Stripe.instance.initPaymentSheet(
+      paymentSheetParameters: SetupPaymentSheetParameters(
+        paymentIntentClientSecret: clientSecret,
+        merchantDisplayName: 'CraftGo',
+        style: darkMode ? ThemeMode.dark : ThemeMode.light,
+        appearance: const PaymentSheetAppearance(
+          colors: PaymentSheetAppearanceColors(primary: Color(0xFFD4A017)),
+          shapes: PaymentSheetShape(borderRadius: 16),
+        ),
+      ),
+    );
+    await Stripe.instance.presentPaymentSheet();
+
+    final confirmResponse = await ApiService.post(
+      '/payments/custom/$requestId/confirm',
+    );
+    final confirmBody = _decode(confirmResponse.body);
+    if (confirmResponse.statusCode != 200) {
+      final errorMsg = confirmBody['error'] ??
+          confirmBody['details'] ??
+          'Could not confirm payment';
+      throw Exception('Payment confirmation failed: $errorMsg');
+    }
+
+    final transaction = Map<String, dynamic>.from(
+      confirmBody['transaction'] as Map? ?? const {},
+    );
+    return CraftGoPaymentResult(
+      total: _number(transaction['total']),
+      adminCommission: _number(transaction['adminCommission']),
+      artisanAmount: _number(transaction['artisanAmount']),
+    );
+  }
+
+  static Future<bool> openPayoutOnboarding() async {
+    try {
+      final response = await ApiService.post('/payments/payout/onboard');
+      final body = _decode(response.body);
+      final url = body['onboardingUrl']?.toString();
+      if (url != null && url.isNotEmpty) {
+        return await launchUrl(
+          Uri.parse(url),
+          mode: LaunchMode.externalApplication,
+          webOnlyWindowName: '_blank',
+        );
+      }
+      return false;
+    } catch (e) {
+      debugPrint('openPayoutOnboarding error: $e');
+      return false;
+    }
+  }
+
+  /// Opens a Stripe Checkout URL in an external browser. Used for ready-made
+  /// product payments (web checkout redirect flow).
+  static Future<void> launchStripeWebCheckout({
+    required String checkoutUrl,
+    required bool darkMode,
+  }) async {
+    final uri = Uri.tryParse(checkoutUrl);
+    if (uri == null) {
+      throw Exception('Invalid Stripe Checkout URL');
+    }
+    final opened = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
+    if (!opened) {
+      throw Exception('Could not open Stripe Checkout page');
+    }
+  }
 }

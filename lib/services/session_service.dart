@@ -9,10 +9,12 @@ class SessionService {
   static const _keyUserCity = 'session_user_city';
   static const _keyToken = 'auth_token';
   static const _keyRoles = 'session_user_roles';
-  static const _keyIsVerified = 'session_is_verified'; // artisan approval status
+  static const _keyIsVerified =
+      'session_is_verified'; // artisan approval status
   static const _keyHasSeenApproval = 'has_seen_approval_dialog';
   static const _keyIsArabic = 'settings_is_arabic';
   static const _keyIsDarkMode = 'settings_is_dark_mode';
+  static const _keyActiveRole = 'session_active_role';
 
   static String _approvalSeenKey(String userId) {
     final normalizedId = userId.trim();
@@ -39,7 +41,6 @@ class SessionService {
     if (token.isNotEmpty) await prefs.setString(_keyToken, token);
     await prefs.setString(_keyRoles, jsonEncode(roles));
     await prefs.setBool(_keyIsVerified, isVerified);
-
   }
 
   // ── Read session ──────────────────────────────────────────────────────────
@@ -120,12 +121,14 @@ class SessionService {
     await prefs.remove(_keyToken);
     await prefs.remove(_keyRoles);
     await prefs.remove(_keyIsVerified);
+    await prefs.remove(_keyActiveRole);
     // Note: _keyHasSeenApproval is intentionally NOT removed here,
     // so the approval welcome dialog only shows once ever.
   }
 
   // ── Settings ──────────────────────────────────────────────────────────────
-  static Future<void> saveSettings({required bool isArabic, required bool isDarkMode}) async {
+  static Future<void> saveSettings(
+      {required bool isArabic, required bool isDarkMode}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyIsArabic, isArabic);
     await prefs.setBool(_keyIsDarkMode, isDarkMode);
@@ -135,7 +138,7 @@ class SessionService {
     final prefs = await SharedPreferences.getInstance();
     return {
       'isArabic': prefs.getBool(_keyIsArabic) ?? true, // Default true
-      'isDarkMode': prefs.getBool(_keyIsDarkMode) ?? true, // Default true
+      'isDarkMode': prefs.getBool(_keyIsDarkMode) ?? false, // Default true
     };
   }
 
@@ -151,6 +154,16 @@ class SessionService {
   static Future<void> setHasSeenApprovalDialog({String userId = ''}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_approvalSeenKey(userId), true);
+  }
+
+  static Future<void> saveActiveRole(String role) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyActiveRole, role);
+  }
+
+  static Future<String?> getActiveRole() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyActiveRole);
   }
 }
 // import 'dart:convert';

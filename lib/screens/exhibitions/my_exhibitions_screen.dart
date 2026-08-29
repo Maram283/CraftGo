@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
+import '../../services/exhibitions_service.dart';
 import 'exhibition_detail_screen.dart';
 import 'exhibition_capacity_screen.dart';
 import 'exhibition_add_screen.dart';
@@ -14,135 +15,100 @@ class MyExhibitionsScreen extends StatefulWidget {
 }
 
 class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
-  // â”€â”€ Now a mutable list that lives in the state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  List<Map<String, dynamic>> _exhibitions = [];
-
   int _selectedTabIndex = 0;
   String _searchQuery = '';
-  final bool _isGeneratingAI = false;
-
-  // â”€â”€ Initial example data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  @override
-  void initState() {
-    super.initState();
-    _exhibitions = [
-      {
-        'id': '1',
-        'name': 'ط£ط³ط¨ظˆط¹ ط§ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط© ط¨ط¹ظ…ظ‘ط§ظ†',
-        'nameEn': 'Amman Handmade Week',
-        'status': 'Active',
-        'type': 'Public',
-        'location': 'ط¹ظ…ظ‘ط§ظ†',
-        'locationEn': 'Amman',
-        'startDate': '2026-07-01',
-        'endDate': '2026-07-15',
-        'interested': 150,
-        'gradient': [const Color(0xFF1976D2), const Color(0xFF009688)],
-        'description': 'ظ…ط¹ط±ط¶ ط£ط³ط¨ظˆط¹ظٹ ظ„ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط©',
-        'dates': [], // not needed for display
-        'crafts': ['Woodworking', 'Pottery'],
-        'boothRows': 2,
-        'boothColumns': 3,
-        'boothPrice': 25.0,
-        'venueType': 'Public Venue',
-        'hasPermit': true,
-        'hasBusinessLicense': false,
-        'maxCapacity': 20,
-        'country': 'ط§ظ„ط£ط±ط¯ظ†',
-        'city': 'ط¹ظ…ظ‘ط§ظ†',
-        'street': '',
-        'building': '',
-        'extraDetails': '',
-        'permitNumber': '',
-        'issuerName': '',
-        'issuerPhone': '',
-        'issueDate': null,
-        'expiryDate': null,
-        'manualLocation': false,
-        'latitude': null,
-        'longitude': null,
-        'eventType': 'Art Exhibition',
-        'theme': 'Traditional',
-        'targetAudience': 'General Public',
-        'priceRange': 'Free',
-      },
-      {
-        'id': '2',
-        'name': 'ط³ظˆظ‚ ط±ظ…ط¶ط§ظ† ط§ظ„ط­ط±ظپظٹ',
-        'nameEn': 'Ramadan Craft Market',
-        'status': 'Past',
-        'type': 'Public',
-        'location': 'ط¥ط±ط¨ط¯',
-        'locationEn': 'Irbid',
-        'startDate': '2026-03-20',
-        'endDate': '2026-03-30',
-        'interested': 320,
-        'gradient': [const Color(0xFFE64A19), const Color(0xFFD32F2F)],
-        'description': 'ط³ظˆظ‚ ط±ظ…ط¶ط§ظ† ظ„ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط©',
-      },
-      {
-        'id': '3',
-        'name': 'ظ…ط¹ط±ط¶ ط§ظ„ظپظ†ظˆظ† ط§ظ„ط´ط¹ط¨ظٹط©',
-        'nameEn': 'Folk Arts Fair',
-        'status': 'Upcoming',
-        'type': 'Private',
-        'location': 'ط§ظ„ط²ط±ظ‚ط§ط،',
-        'locationEn': 'Zarqa',
-        'startDate': '2026-08-10',
-        'endDate': '2026-08-20',
-        'interested': 85,
-        'gradient': [const Color(0xFF7B1FA2), const Color(0xFF3F51B5)],
-        'description': 'ظ…ط¹ط±ط¶ ط§ظ„ظپظ†ظˆظ† ط§ظ„ط´ط¹ط¨ظٹط© ط§ظ„طھظ‚ظ„ظٹط¯ظٹط©',
-      },
-      {
-        'id': '4',
-        'name': 'ظٹط±ظ…ظˆظƒ ظ„ظ„ط­ط±ظپ ط§ظ„طھط±ط§ط«ظٹط©',
-        'nameEn': 'Yarmouk Heritage Crafts',
-        'status': 'Upcoming',
-        'type': 'Public',
-        'location': 'ط¥ط±ط¨ط¯',
-        'locationEn': 'Irbid',
-        'startDate': '2026-09-01',
-        'endDate': '2026-09-07',
-        'interested': 40,
-        'gradient': [const Color(0xFF388E3C), const Color(0xFF00796B)],
-        'description': 'ظ…ط¹ط±ط¶ طھط±ط§ط«ظٹ ظپظٹ ط¬ط§ظ…ط¹ط© ط§ظ„ظٹط±ظ…ظˆظƒ',
-      },
-      {
-        'id': '5',
-        'name': 'ط¨ط§ط²ط§ط± ط§ظ„ط´طھط§ط،',
-        'nameEn': 'Winter Bazaar',
-        'status': 'Past',
-        'type': 'Private',
-        'location': 'ط¹ظ…ظ‘ط§ظ†',
-        'locationEn': 'Amman',
-        'startDate': '2025-12-15',
-        'endDate': '2025-12-20',
-        'interested': 210,
-        'gradient': [const Color(0xFF455A64), const Color(0xFF1976D2)],
-        'description': 'ط¨ط§ط²ط§ط± ط´طھظˆظٹ ظ„ظ„ط­ط±ظپ ط§ظ„ظٹط¯ظˆظٹط©',
-      },
-      {
-        'id': '6',
-        'name': 'ط£ط³ظˆط§ظ‚ ط§ظ„ط£ط±ط¯ظ† ط§ظ„ط­ط±ظپظٹط©',
-        'nameEn': 'Jordan Craft Markets',
-        'status': 'Active',
-        'type': 'Public',
-        'location': 'ط¹ظ…ط§ظ†',
-        'locationEn': 'Amman',
-        'startDate': '2026-07-05',
-        'endDate': '2026-07-25',
-        'interested': 450,
-        'gradient': [const Color(0xFFFBC02D), const Color(0xFFF57C00)],
-        'description': 'ط³ظˆظ‚ ط­ط±ظپظٹ ط´ط§ظ…ظ„ ظپظٹ ط¹ظ…ط§ظ†',
-      },
-    ];
-  }
+  List<Map<String, dynamic>> _exhibitions = [];
+  bool _isLoading = true;
+  String _error = '';
 
   String t(String ar, String en, AppState state) => state.isArabic ? ar : en;
 
-  // â”€â”€ Navigation to Add/Edit Exhibition â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  Future<void> _navigateToAddExhibition([Map<String, dynamic>? existing]) async {
+  @override
+  void initState() {
+    super.initState();
+    _loadExhibitions();
+  }
+
+  Future<void> _loadExhibitions() async {
+    final appState = context.read<AppState>();
+    final ownerId = appState.userId;
+    if (ownerId == null || ownerId.isEmpty) {
+      setState(() {
+        _isLoading = false;
+        _error = 'User not logged in';
+      });
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final data = await ExhibitionsService.getOwnerExhibitions(ownerId);
+      setState(() {
+        _exhibitions = data.map<Map<String, dynamic>>((item) {
+          final statusMap = {
+            'active': 'Active',
+            'upcoming': 'Upcoming',
+            'past': 'Past',
+          };
+          final status = item['status']?.toString().toLowerCase() ?? 'upcoming';
+          final craftsmen = (item['ExhibitionCraftsmen'] as List?) ?? [];
+          final interested = craftsmen.length;
+          return {
+            ...item,
+            'status': statusMap[status] ?? 'Upcoming',
+            'interested': interested,
+          };
+        }).toList();
+        _isLoading = false;
+        _error = '';
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  List<Color> _parseGradient(dynamic gradientData) {
+    if (gradientData is List && gradientData.isNotEmpty) {
+      try {
+        return gradientData.map<Color>((c) {
+          final hex = c.toString().replaceAll('#', '');
+          if (hex.length == 6) {
+            return Color(int.parse('FF$hex', radix: 16));
+          } else if (hex.length == 8) {
+            return Color(int.parse(hex, radix: 16));
+          }
+          return const Color(0xFFD4A017);
+        }).toList();
+      } catch (_) {
+        return const [Color(0xFFD4A017), Color(0xFFB8860B)];
+      }
+    }
+    return const [Color(0xFFD4A017), Color(0xFFB8860B)];
+  }
+
+  String _formatDate(dynamic dateVal) {
+    if (dateVal == null) return '';
+    final dateStr = dateVal.toString().trim();
+    if (dateStr.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(dateStr);
+      final year = dt.year;
+      final month = dt.month.toString().padLeft(2, '0');
+      final day = dt.day.toString().padLeft(2, '0');
+      return '$year-$month-$day';
+    } catch (_) {
+      if (dateStr.contains('T')) {
+        return dateStr.split('T').first;
+      }
+      return dateStr;
+    }
+  }
+
+  Future<void> _navigateToAddExhibition(
+      [Map<String, dynamic>? existing]) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -150,17 +116,27 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
       ),
     );
 
-    if (result != null && result is Map<String, dynamic>) {
+    if (result != null && result is Map) {
+      final validExhibition = Map<String, dynamic>.from(result);
       setState(() {
-        final index = _exhibitions.indexWhere((e) => e['id'] == result['id']);
+        final index =
+            _exhibitions.indexWhere((e) => e['id'] == validExhibition['id']);
         if (index != -1) {
-          // Update existing
-          _exhibitions[index] = result;
+          _exhibitions[index] = validExhibition;
         } else {
-          // Add new
-          _exhibitions.add(result);
+          _exhibitions.add(validExhibition);
         }
       });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t('تم حفظ المعرض بنجاح', 'Exhibition saved successfully',
+                context.read<AppState>()),
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
     }
   }
 
@@ -171,8 +147,7 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     final text = isDarkMode ? Colors.white : Colors.black87;
     final dim = isDarkMode ? Colors.white70 : Colors.black54;
     final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-
-    final name = isArabic ? ex['name'] : ex['nameEn'];
+    final name = (isArabic ? ex['name'] : ex['nameEn'])?.toString() ?? '';
 
     String t(String ar, String en) => isArabic ? ar : en;
 
@@ -182,26 +157,40 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
         textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
           backgroundColor: surface,
-          title: Text(t('طھط£ظƒظٹط¯ ط§ظ„ط­ط°ظپ', 'Confirm Delete'),
+          title: Text(t('تأكيد الحذف', 'Confirm Delete'),
               style: GoogleFonts.cairo(color: text)),
           content: Text(
             isArabic
-                ? 'ظ‡ظ„ ط£ظ†طھ ظ…طھط£ظƒط¯ ظ…ظ† ط­ط°ظپ "$name"طں'
+                ? 'هل أنت متأكد من حذف "$name"؟'
                 : 'Are you sure you want to delete "$name"?',
             style: TextStyle(color: dim),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(t('ط¥ظ„ط؛ط§ط،', 'Cancel'),
+              child: Text(t('إلغاء', 'Cancel'),
                   style: const TextStyle(color: Colors.grey)),
             ),
             TextButton(
-              onPressed: () {
-                setState(() => _exhibitions.remove(ex));
+              onPressed: () async {
+                final exId = ex['id']?.toString();
+                setState(() {
+                  _exhibitions.removeWhere((e) => e['id'] == ex['id']);
+                });
                 Navigator.pop(ctx);
+                if (exId != null && exId.isNotEmpty) {
+                  await ExhibitionsService.deleteExhibition(exId);
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t('تم حذف المعرض', 'Exhibition deleted')),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
               },
-              child: Text(t('ط­ط°ظپ', 'Delete'),
+              child: Text(t('حذف', 'Delete'),
                   style: const TextStyle(color: Colors.red)),
             ),
           ],
@@ -210,7 +199,21 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 
-  // â”€â”€ Build â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  List<Map<String, dynamic>> get _filteredList {
+    final query = _searchQuery.trim().toLowerCase();
+    return _exhibitions.where((ex) {
+      final nameAr = (ex['name'] ?? '').toString().toLowerCase();
+      final nameEn = (ex['nameEn'] ?? nameAr).toString().toLowerCase();
+      final nameMatches =
+          query.isEmpty || nameAr.contains(query) || nameEn.contains(query);
+      final statusMatches = _selectedTabIndex == 0 ||
+          (_selectedTabIndex == 1 && ex['status'] == 'Active') ||
+          (_selectedTabIndex == 2 && ex['status'] == 'Upcoming') ||
+          (_selectedTabIndex == 3 && ex['status'] == 'Past');
+      return nameMatches && statusMatches;
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -220,8 +223,9 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
     final text = isDarkMode ? Colors.white : Colors.black87;
     final dim = isDarkMode ? Colors.white70 : Colors.black54;
-    final border = isDarkMode ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1);
     final accent = const Color(0xFFD4A017);
+
+    final filteredList = _filteredList;
 
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -231,11 +235,8 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
           backgroundColor: bg,
           elevation: 0,
           title: Text(
-            t('ظ…ط¹ط§ط±ط¶ظٹ', 'My Exhibitions', appState),
-            style: GoogleFonts.cairo(
-              color: text,
-              fontWeight: FontWeight.bold,
-            ),
+            t('معارضي', 'My Exhibitions', appState),
+            style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold),
           ),
           actions: [
             Padding(
@@ -244,17 +245,14 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                 onPressed: () => _navigateToAddExhibition(),
                 icon: const Icon(Icons.add, color: Colors.black),
                 label: Text(
-                  t('ط¥ط¶ط§ظپط© ظ…ط¹ط±ط¶', 'Add Exhibition', appState),
+                  t('إضافة معرض', 'Add Exhibition', appState),
                   style: GoogleFonts.cairo(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
+                      color: Colors.black, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                      borderRadius: BorderRadius.circular(20)),
                 ),
               ),
             ),
@@ -268,7 +266,8 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                 onChanged: (value) => setState(() => _searchQuery = value),
                 style: TextStyle(color: text),
                 decoration: InputDecoration(
-                  hintText: t('ط§ط¨ط­ط« ط¹ظ† ظ…ط¹ط±ط¶...', 'Search exhibitions...', appState),
+                  hintText:
+                      t('ابحث عن معرض...', 'Search exhibitions...', appState),
                   hintStyle: TextStyle(color: dim),
                   prefixIcon: Icon(Icons.search, color: dim),
                   filled: true,
@@ -280,60 +279,90 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                 ),
               ),
             ),
-
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _buildTab(0, t('ط§ظ„ظƒظ„', 'All', appState), appState),
-                  _buildTab(1, t('ظ†ط´ط·', 'Active', appState), appState),
-                  _buildTab(2, t('ظ‚ط§ط¯ظ…', 'Upcoming', appState), appState),
-                  _buildTab(3, t('ظ…ظ†طھظ‡ظٹ', 'Past', appState), appState),
+                  _buildTab(0, t('الكل', 'All', appState), appState),
+                  _buildTab(1, t('نشط', 'Active', appState), appState),
+                  _buildTab(2, t('قادم', 'Upcoming', appState), appState),
+                  _buildTab(3, t('منتهي', 'Past', appState), appState),
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
-
             Expanded(
-              child: _exhibitions.isEmpty
-                  ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.museum_outlined,
-                        size: 60, color: dim.withValues(alpha: 0.4)),
-                    const SizedBox(height: 16),
-                    Text(
-                      t('ظ„ط§ طھظˆط¬ط¯ ظ…ط¹ط§ط±ط¶', 'No exhibitions yet', appState),
-                      style: GoogleFonts.cairo(
-                          color: text, fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t('ط§ط¶ط؛ط· ط²ط± + ظ„ط¥ط¶ط§ظپط© ظ…ط¹ط±ط¶ ط¬ط¯ظٹط¯',
-                          'Tap + to add your first exhibition', appState),
-                      style: GoogleFonts.cairo(color: dim, fontSize: 14),
-                    ),
-                  ],
-                ),
-              )
-                  : GridView.builder(
-                padding: const EdgeInsets.all(16),
-                gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.7,
-                ),
-                itemCount: _filteredExhibitions(appState).length,
-                itemBuilder: (context, index) {
-                  final ex = _filteredExhibitions(appState)[index];
-                  return _buildExhibitionCard(ex, appState);
-                },
-              ),
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: accent))
+                  : _error.isNotEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.error_outline,
+                                  size: 48, color: Colors.red),
+                              const SizedBox(height: 12),
+                              Text(_error,
+                                  style: GoogleFonts.cairo(color: dim),
+                                  textAlign: TextAlign.center),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: _loadExhibitions,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: accent,
+                                  foregroundColor: Colors.black,
+                                ),
+                                child: Text(
+                                    t('إعادة المحاولة', 'Retry', appState)),
+                              ),
+                            ],
+                          ),
+                        )
+                      : filteredList.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.museum_outlined,
+                                      size: 60,
+                                      color: dim.withValues(alpha: 0.4)),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    t('لا توجد معارض', 'No exhibitions found',
+                                        appState),
+                                    style: GoogleFonts.cairo(
+                                        color: text,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    t(
+                                        'اضغط زر + لإضافة معرض جديد',
+                                        'Tap + to add your first exhibition',
+                                        appState),
+                                    style: GoogleFonts.cairo(
+                                        color: dim, fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : GridView.builder(
+                              padding: const EdgeInsets.all(16),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                childAspectRatio: 0.68,
+                              ),
+                              itemCount: filteredList.length,
+                              itemBuilder: (context, index) {
+                                final ex = filteredList[index];
+                                return _buildExhibitionCard(ex, appState);
+                              },
+                            ),
             ),
           ],
         ),
@@ -341,38 +370,22 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 
-  // â”€â”€ Filter logic â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  List<Map<String, dynamic>> _filteredExhibitions(AppState appState) {
-    final isArabic = appState.isArabic;
-    return _exhibitions.where((ex) {
-      final nameMatches = isArabic
-          ? ex['name'].toString().contains(_searchQuery)
-          : ex['nameEn'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
-
-      final statusMatches = _selectedTabIndex == 0 ||
-          (_selectedTabIndex == 1 && ex['status'] == 'Active') ||
-          (_selectedTabIndex == 2 && ex['status'] == 'Upcoming') ||
-          (_selectedTabIndex == 3 && ex['status'] == 'Past');
-
-      return nameMatches && statusMatches;
-    }).toList();
-  }
-
-  // â”€â”€ Tab builder â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Widget _buildTab(int index, String label, AppState appState) {
     final isSelected = _selectedTabIndex == index;
     final isDarkMode = appState.isDarkMode;
     final text = isDarkMode ? Colors.white : Colors.black87;
     final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-    final border = isDarkMode ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1);
+    final border = isDarkMode
+        ? Colors.white.withValues(alpha: 0.1)
+        : Colors.black.withValues(alpha: 0.1);
     final accent = const Color(0xFFD4A017);
     final isArabic = appState.isArabic;
 
     return GestureDetector(
       onTap: () => setState(() => _selectedTabIndex = index),
       child: Container(
-        margin: EdgeInsets.only(
-            left: isArabic ? 8 : 0, right: isArabic ? 0 : 8),
+        margin:
+            EdgeInsets.only(left: isArabic ? 8 : 0, right: isArabic ? 0 : 8),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? accent : surface,
@@ -390,71 +403,189 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 
-  // â”€â”€ Exhibition Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Banner helpers (pastel colors) ────────────────────────────────
+  Map<String, dynamic> _getBannerData(String? eventType) {
+    final type = eventType?.toLowerCase() ?? '';
+    if (type.contains('art') || type == 'art exhibition') {
+      return {
+        'colors': [const Color(0xFFE3F0FE), const Color(0xFFC5D9F7)],
+        'icon': Icons.palette,
+      };
+    } else if (type.contains('craft') || type.contains('fair')) {
+      return {
+        'colors': [const Color(0xFFFFF0E0), const Color(0xFFFFD9B3)],
+        'icon': Icons.handyman,
+      };
+    } else if (type.contains('heritage') || type.contains('festival')) {
+      return {
+        'colors': [const Color(0xFFE8F5E9), const Color(0xFFC8E6C9)],
+        'icon': Icons.history,
+      };
+    } else if (type.contains('workshop')) {
+      return {
+        'colors': [const Color(0xFFFFE8E8), const Color(0xFFFFCDD2)],
+        'icon': Icons.build,
+      };
+    } else if (type.contains('pop-up') || type.contains('market')) {
+      return {
+        'colors': [const Color(0xFFFFF1E6), const Color(0xFFFFD6B3)],
+        'icon': Icons.storefront,
+      };
+    } else if (type.contains('private')) {
+      return {
+        'colors': [const Color(0xFFF3E5F5), const Color(0xFFE1BEE7)],
+        'icon': Icons.lock,
+      };
+    } else {
+      return {
+        'colors': [const Color(0xFFFFF8E1), const Color(0xFFFFECB3)],
+        'icon': Icons.museum,
+      };
+    }
+  }
+
   Widget _buildExhibitionCard(Map<String, dynamic> ex, AppState appState) {
     final isArabic = appState.isArabic;
     final isDarkMode = appState.isDarkMode;
     final text = isDarkMode ? Colors.white : Colors.black87;
     final dim = isDarkMode ? Colors.white70 : Colors.black54;
     final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-    final border = isDarkMode ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1);
     final accent = const Color(0xFFD4A017);
 
-    final name = isArabic ? ex['name'] : ex['nameEn'];
-    final location = isArabic ? ex['location'] : ex['locationEn'];
-    final status = ex['status'];
-    final type = ex['type'];
-    final gradient = ex['gradient'] as List<Color>;
+    final name = (isArabic ? ex['name'] : ex['nameEn'])?.toString() ??
+        t('بدون عنوان', 'Untitled', appState);
+    final location =
+        (isArabic ? ex['location'] : ex['locationEn'])?.toString() ??
+            t('غير محدد', 'Not specified', appState);
+    final status = ex['status']?.toString() ?? 'Upcoming';
+    final type = ex['type']?.toString() ?? 'Public';
+    final eventType = ex['eventType']?.toString() ?? '';
+    final interested = ex['interested'] ?? 0;
 
+    final bannerData = _getBannerData(eventType);
+    List<Color> gradientColors = _parseGradient(ex['gradient']);
+    if (ex['imageUrl'] == null || ex['imageUrl'].toString().isEmpty) {
+      gradientColors = bannerData['colors'] as List<Color>;
+    }
+
+    final bannerImageUrl = ex['bannerUrl'] ?? ex['imageUrl'];
+
+    // ── Border color based on status ──────────────────────────────────
+    Color borderColor;
+    switch (status) {
+      case 'Active':
+        borderColor = Colors.green.shade600;
+        break;
+      case 'Past':
+        borderColor = Colors.grey.shade600;
+        break;
+      case 'Upcoming':
+      default:
+        borderColor = accent;
+        break;
+    }
+
+    // ── Status badge text and color ───────────────────────────────────
     Color statusColor = Colors.grey;
     String statusText = status;
     if (status == 'Active') {
       statusColor = Colors.green;
-      statusText = t('ظ†ط´ط·', 'Active', appState);
+      statusText = t('نشط', 'Active', appState);
     } else if (status == 'Upcoming') {
       statusColor = Colors.amber;
-      statusText = t('ظ‚ط§ط¯ظ…', 'Upcoming', appState);
+      statusText = t('قادم', 'Upcoming', appState);
     } else if (status == 'Past') {
-      statusText = t('ظ…ظ†طھظ‡ظٹ', 'Past', appState);
+      statusText = t('منتهي', 'Past', appState);
     }
 
     return GestureDetector(
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ExhibitionDetailScreen(
-              exhibition: ex,
+        try {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ExhibitionDetailScreen(
+                exhibition: Map<String, dynamic>.from(ex),
+              ),
             ),
-          ),
-        );
+          ).then((_) => _loadExhibitions());
+        } catch (e) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(t('حدث خطأ أثناء فتح المعرض',
+                  'Error opening exhibition', appState)),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       },
       child: Container(
         decoration: BoxDecoration(
           color: surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: border),
+          border: Border.all(color: borderColor, width: 2),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Banner Container
             Container(
-              height: 100,
+              height: 85,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: gradient,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(14)),
+                gradient: (bannerImageUrl == null ||
+                        bannerImageUrl.toString().isEmpty)
+                    ? LinearGradient(
+                        colors: gradientColors,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : null,
+                image: (bannerImageUrl != null &&
+                        bannerImageUrl.toString().isNotEmpty)
+                    ? DecorationImage(
+                        image: NetworkImage(bannerImageUrl.toString()),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
               ),
               child: Stack(
                 children: [
+                  // Dark overlay if image is loaded for legibility
+                  if (bannerImageUrl != null &&
+                      bannerImageUrl.toString().isNotEmpty)
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.black.withValues(alpha: 0.6),
+                            Colors.black.withValues(alpha: 0.1),
+                          ],
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                        ),
+                      ),
+                    ),
+                  // Event type icon
+                  Positioned(
+                    left: 12,
+                    top: 12,
+                    child: Icon(
+                      bannerData['icon'] as IconData,
+                      color: Colors.white.withValues(alpha: 0.8),
+                      size: 32,
+                    ),
+                  ),
+                  // Status badge
                   Positioned(
                     top: 8,
                     right: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(12),
@@ -468,133 +599,140 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
                       ),
                     ),
                   ),
+                  // Public/Private icon
                   Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: type == 'Public'
-                            ? Colors.blue.withValues(alpha: 0.9)
-                            : Colors.orange.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        type == 'Public'
-                            ? t('ط¹ط§ظ…', 'Public', appState)
-                            : t('ط®ط§طµ', 'Private', appState),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold),
-                      ),
+                    bottom: 8,
+                    right: 8,
+                    child: Icon(
+                      type == 'Public' ? Icons.public : Icons.lock,
+                      color: Colors.white.withValues(alpha: 0.7),
+                      size: 16,
                     ),
                   ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: GoogleFonts.cairo(
-                      color: text,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.location_on, size: 14, color: dim),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          location,
-                          style: GoogleFonts.cairo(color: dim, fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.calendar_today, size: 14, color: dim),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          '${ex['startDate']}',
-                          style: GoogleFonts.cairo(color: dim, fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.people, size: 14, color: accent),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${ex['interested']}',
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
                             style: GoogleFonts.cairo(
                                 color: text,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          // â”€â”€ EDIT BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                          IconButton(
-                            icon: Icon(Icons.edit, size: 16, color: accent),
-                            onPressed: () => _navigateToAddExhibition(ex),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                        ),
+                        Icon(
+                          type == 'Public' ? Icons.public : Icons.lock,
+                          color: type == 'Public'
+                              ? accent
+                              : const Color(0xFF9C27B0),
+                          size: 14,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(Icons.location_on, size: 14, color: dim),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            location,
+                            style: GoogleFonts.cairo(color: dim, fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(width: 8),
-                          // â”€â”€ CAPACITY BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                          IconButton(
-                            icon: Icon(Icons.people_alt, size: 16, color: accent),
-                            tooltip: isArabic ? 'ط¥ط¯ط§ط±ط© ط§ظ„ط³ط¹ط© ظˆط§ظ„ط§ط­طھظٹط§ط·' : 'Capacity & Standby',
-                            onPressed: () {
-                              final exName = isArabic ? ex['name'] as String : ex['nameEn'] as String;
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ExhibitionCapacityScreen(
-                                    exhibitionName: exName,
-                                    maxCapacity: ex['maxCapacity'] ?? 10,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.calendar_today, size: 14, color: dim),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            _formatDate(ex['startDate']),
+                            style: GoogleFonts.cairo(color: dim, fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.people, size: 14, color: accent),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$interested',
+                              style: GoogleFonts.cairo(
+                                  color: text,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.edit, size: 16, color: accent),
+                              onPressed: () => _navigateToAddExhibition(ex),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              icon: Icon(Icons.people_alt,
+                                  size: 16, color: accent),
+                              tooltip: isArabic
+                                  ? 'إدارة السعة والاحتياط'
+                                  : 'Capacity & Standby',
+                              onPressed: () {
+                                final exName =
+                                    (isArabic ? ex['name'] : ex['nameEn'])
+                                            ?.toString() ??
+                                        '';
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ExhibitionCapacityScreen(
+                                      exhibitionName: exName,
+                                      maxCapacity: ex['capacity'] ?? 10,
+                                      exhibitionId: ex['id']?.toString(),
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                          ),
-                          const SizedBox(width: 8),
-                          // â”€â”€ DELETE BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                          IconButton(
-                            icon: Icon(Icons.delete, size: 16, color: Colors.red),
-                            onPressed: () => _confirmDelete(ex),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
+                                );
+                              },
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              icon: Icon(Icons.delete,
+                                  size: 16, color: Colors.red),
+                              onPressed: () => _confirmDelete(ex),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -603,4 +741,3 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
     );
   }
 }
-

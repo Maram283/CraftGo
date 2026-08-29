@@ -64,8 +64,14 @@ class RecommendedProduct {
       id: json['id']?.toString() ?? '',
       titleAr: (json['titleAr'] ?? json['title'] ?? '').toString(),
       titleEn: (json['titleEn'] ?? json['title'] ?? '').toString(),
-      craftsmanName: (json['craftsmanName'] ?? json['Craftsman']?['name'] ?? json['artisan'] ?? '').toString(),
-      price: (json['price'] as num?)?.toDouble() ?? double.tryParse(json['price']?.toString() ?? '') ?? 0.0,
+      craftsmanName: (json['craftsmanName'] ??
+              json['Craftsman']?['name'] ??
+              json['artisan'] ??
+              '')
+          .toString(),
+      price: (json['price'] as num?)?.toDouble() ??
+          double.tryParse(json['price']?.toString() ?? '') ??
+          0.0,
       imageUrl: json['imageUrl']?.toString(),
       category: (json['category'] ?? '').toString(),
       reason: (json['reason'] ?? json['recommendationReason'] ?? '').toString(),
@@ -89,6 +95,7 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   String _deliveryAddress = "";
+  String _customerPhone = "";
   String _paymentMethod = "";
 
   List<CartItem> _items = [];
@@ -104,10 +111,10 @@ class _CartScreenState extends State<CartScreen> {
   @override
   void initState() {
     super.initState();
-    _deliveryAddress = widget.isArabic
-        ? "نابلس، فلسطين"
-        : "Nablus, Palestine";
-    _paymentMethod = widget.isArabic ? "الدفع الإلكتروني (Escrow)" : "Online Payment (Escrow)";
+    _deliveryAddress = widget.isArabic ? "نابلس، فلسطين" : "Nablus, Palestine";
+    _paymentMethod = widget.isArabic
+        ? "الدفع الإلكتروني (Escrow)"
+        : "Online Payment (Escrow)";
     _fetchCart();
   }
 
@@ -140,7 +147,9 @@ class _CartScreenState extends State<CartScreen> {
             craftsmanAr: craftsman['name'] ?? p['artisan'] ?? '',
             craftsmanEn: craftsman['name'] ?? p['artisan'] ?? '',
             craftsmanId: p['craftsmanId'] ?? craftsman['id'] ?? '',
-            price: (p['price'] as num?)?.toDouble() ?? double.tryParse(p['price']?.toString() ?? '') ?? 0.0,
+            price: (p['price'] as num?)?.toDouble() ??
+                double.tryParse(p['price']?.toString() ?? '') ??
+                0.0,
             imagePath: p['imageUrl'] as String?,
             quantity: item['quantity'] as int? ?? 1,
           );
@@ -176,27 +185,34 @@ class _CartScreenState extends State<CartScreen> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final rawRecommendations = data is Map<String, dynamic> ? data['recommendations'] : null;
+        final rawRecommendations =
+            data is Map<String, dynamic> ? data['recommendations'] : null;
         final parsed = rawRecommendations is List
             ? rawRecommendations
-            .whereType<Map>()
-            .map((item) => RecommendedProduct.fromJson(Map<String, dynamic>.from(item)))
-            .where((item) => item.id.isNotEmpty)
-            .toList()
+                .whereType<Map>()
+                .map((item) => RecommendedProduct.fromJson(
+                    Map<String, dynamic>.from(item)))
+                .where((item) => item.id.isNotEmpty)
+                .toList()
             : <RecommendedProduct>[];
 
         if (mounted) {
           setState(() {
-            _recommendations = parsed.where((rec) => !_items.any((cartItem) => cartItem.id == rec.id)).toList();
+            _recommendations = parsed
+                .where(
+                    (rec) => !_items.any((cartItem) => cartItem.id == rec.id))
+                .toList();
             _recommendationsAreBestSellers = data is Map<String, dynamic> &&
-                (data['mode'] == 'best_sellers' || data['type'] == 'best_sellers');
+                (data['mode'] == 'best_sellers' ||
+                    data['type'] == 'best_sellers');
           });
         }
       } else {
         if (mounted) {
           setState(() {
             _recommendations = [];
-            _recommendationsError = 'Recommendations unavailable (${response.statusCode})';
+            _recommendationsError =
+                'Recommendations unavailable (${response.statusCode})';
           });
         }
       }
@@ -216,39 +232,53 @@ class _CartScreenState extends State<CartScreen> {
   String _imageUrl(String? raw) {
     if (raw == null || raw.trim().isEmpty) return '';
     final value = raw.trim();
-    if (value.startsWith('http://') || value.startsWith('https://')) return value;
+    if (value.startsWith('http://') || value.startsWith('https://'))
+      return value;
     final apiRoot = ApiService.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
     if (value.startsWith('/')) return '$apiRoot$value';
     return '$apiRoot/$value';
   }
 
   // Theme colors
-  Color get bg => widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
-  Color get surface => widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+  Color get bg =>
+      widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
+  Color get surface =>
+      widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
   Color get text => widget.isDarkMode ? Colors.white : Colors.black87;
   Color get dim => widget.isDarkMode ? Colors.white60 : Colors.black54;
   Color get border => widget.isDarkMode
       ? Colors.white.withValues(alpha: 0.1)
       : Colors.black.withValues(alpha: 0.08);
-  Color get accent => widget.isDarkMode ? const Color(0xFFD4A017) : const Color(0xFF0D1B33);
+  Color get accent =>
+      widget.isDarkMode ? const Color(0xFFD4A017) : const Color(0xFF0D1B33);
 
   String t(String ar, String en) => widget.isArabic ? ar : en;
 
-  double get subtotal => _items.fold(0, (sum, item) => sum + (item.price * item.quantity));
-  double get delivery => _items.isEmpty ? 0 : 15.0; // Flat delivery fee
+  double get subtotal =>
+      _items.fold(0, (sum, item) => sum + (item.price * item.quantity));
+  // Flat delivery fee per distinct craftsman in the cart. Keep in sync with backend `DELIVERY_FLAT_FEE_JOD`.
+  double get delivery {
+    if (_items.isEmpty) return 0;
+    const double flatFee = 15.0; // JOD
+    final uniqueCraftsmen = _items.map((i) => i.craftsmanId).toSet().length;
+    return flatFee * uniqueCraftsmen;
+  }
+
   double get total => subtotal + delivery;
 
   void _increment(CartItem item) async {
     if (_isUpdating) return;
     setState(() => _isUpdating = true);
     final newQty = item.quantity + 1;
-    final success = await CustomerService.updateCartQuantity(item.interactionId, newQty);
+    final success =
+        await CustomerService.updateCartQuantity(item.interactionId, newQty);
     if (mounted) {
       setState(() => _isUpdating = false);
       if (success) {
         setState(() => item.quantity = newQty);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل التحديث', 'Update failed'))));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t('فشل التحديث', 'Update failed'))));
       }
     }
   }
@@ -258,13 +288,15 @@ class _CartScreenState extends State<CartScreen> {
     if (item.quantity > 1) {
       setState(() => _isUpdating = true);
       final newQty = item.quantity - 1;
-      final success = await CustomerService.updateCartQuantity(item.interactionId, newQty);
+      final success =
+          await CustomerService.updateCartQuantity(item.interactionId, newQty);
       if (mounted) {
         setState(() => _isUpdating = false);
         if (success) {
           setState(() => item.quantity = newQty);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل التحديث', 'Update failed'))));
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t('فشل التحديث', 'Update failed'))));
         }
       }
     }
@@ -274,17 +306,22 @@ class _CartScreenState extends State<CartScreen> {
     if (_isUpdating) return;
     setState(() => _isUpdating = true);
     try {
-      final response = await ApiService.delete('/interactions/${item.interactionId}');
+      final response =
+          await ApiService.delete('/interactions/${item.interactionId}');
       if (response.statusCode == 200) {
         if (mounted) {
           setState(() => _items.remove(item));
           await _fetchRecommendations();
         }
       } else {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل الحذف', 'Delete failed'))));
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t('فشل الحذف', 'Delete failed'))));
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل الحذف', 'Delete failed'))));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t('فشل الحذف', 'Delete failed'))));
     }
     if (mounted) setState(() => _isUpdating = false);
   }
@@ -299,7 +336,12 @@ class _CartScreenState extends State<CartScreen> {
           backgroundColor: surface,
           elevation: 0,
           leading: IconButton(
-            icon: Icon(widget.isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios, color: text, size: 20),
+            icon: Icon(
+                widget.isArabic
+                    ? Icons.arrow_forward_ios
+                    : Icons.arrow_back_ios,
+                color: text,
+                size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
@@ -310,22 +352,28 @@ class _CartScreenState extends State<CartScreen> {
           actions: [
             if (_items.isNotEmpty && !_hasError)
               TextButton(
-                onPressed: _isUpdating ? null : () async {
-                  setState(() => _isUpdating = true);
-                  final success = await CustomerService.clearCart();
-                  if (mounted) {
-                    setState(() => _isUpdating = false);
-                    if (success) {
-                      setState(() => _items.clear());
-                      await _fetchRecommendations();
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('فشل إفراغ السلة', 'Failed to clear cart'))));
-                    }
-                  }
-                },
+                onPressed: _isUpdating
+                    ? null
+                    : () async {
+                        setState(() => _isUpdating = true);
+                        final success = await CustomerService.clearCart();
+                        if (mounted) {
+                          setState(() => _isUpdating = false);
+                          if (success) {
+                            setState(() => _items.clear());
+                            await _fetchRecommendations();
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(t('فشل إفراغ السلة',
+                                    'Failed to clear cart'))));
+                          }
+                        }
+                      },
                 child: Text(
                   t('إفراغ', 'Clear'),
-                  style: GoogleFonts.cairo(color: _isUpdating ? dim : Colors.redAccent, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.cairo(
+                      color: _isUpdating ? dim : Colors.redAccent,
+                      fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -333,9 +381,11 @@ class _CartScreenState extends State<CartScreen> {
         body: _isLoading
             ? Center(child: CircularProgressIndicator(color: accent))
             : _hasError
-            ? _buildErrorState()
-            : (_items.isEmpty ? _buildEmptyState() : _buildCartList()),
-        bottomNavigationBar: (_isLoading || _hasError || _items.isEmpty) ? null : _buildBottomSummary(),
+                ? _buildErrorState()
+                : (_items.isEmpty ? _buildEmptyState() : _buildCartList()),
+        bottomNavigationBar: (_isLoading || _hasError || _items.isEmpty)
+            ? null
+            : _buildBottomSummary(),
       ),
     );
   }
@@ -345,11 +395,13 @@ class _CartScreenState extends State<CartScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, size: 80, color: Colors.redAccent.withValues(alpha: 0.7)),
+          Icon(Icons.error_outline,
+              size: 80, color: Colors.redAccent.withValues(alpha: 0.7)),
           const SizedBox(height: 24),
           Text(
             t('حدث خطأ', 'Something went wrong'),
-            style: GoogleFonts.cairo(color: text, fontSize: 24, fontWeight: FontWeight.bold),
+            style: GoogleFonts.cairo(
+                color: text, fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 32),
           ElevatedButton.icon(
@@ -358,11 +410,15 @@ class _CartScreenState extends State<CartScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: accent,
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30)),
             ),
             label: Text(
               t('إعادة المحاولة', 'Retry'),
-              style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+              style: GoogleFonts.cairo(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16),
             ),
           ),
         ],
@@ -388,11 +444,13 @@ class _CartScreenState extends State<CartScreen> {
           const SizedBox(height: 24),
           Text(
             t('سلتك فارغة!', 'Your cart is empty!'),
-            style: GoogleFonts.cairo(color: text, fontSize: 24, fontWeight: FontWeight.bold),
+            style: GoogleFonts.cairo(
+                color: text, fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
-            t('تصفح منتجات حرفيينا وأضف ما يعجبك', 'Browse our craftsmen products and add some items'),
+            t('تصفح منتجات حرفيينا وأضف ما يعجبك',
+                'Browse our craftsmen products and add some items'),
             textAlign: TextAlign.center,
             style: GoogleFonts.cairo(color: dim, fontSize: 14),
           ),
@@ -402,11 +460,15 @@ class _CartScreenState extends State<CartScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: accent,
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30)),
             ),
             child: Text(
               t('تصفح الآن', 'Shop Now'),
-              style: GoogleFonts.cairo(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),
+              style: GoogleFonts.cairo(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16),
             ),
           ),
           const SizedBox(height: 28),
@@ -415,7 +477,6 @@ class _CartScreenState extends State<CartScreen> {
       ),
     );
   }
-
 
   Widget _buildCartList() {
     return ListView.builder(
@@ -451,11 +512,13 @@ class _CartScreenState extends State<CartScreen> {
                 clipBehavior: Clip.hardEdge,
                 child: item.imagePath != null && item.imagePath!.isNotEmpty
                     ? Image.network(
-                  item.imagePath!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Icon(Icons.broken_image, color: accent, size: 32),
-                )
-                    : Icon(Icons.shopping_bag_outlined, color: accent, size: 32),
+                        item.imagePath!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Icon(Icons.broken_image, color: accent, size: 32),
+                      )
+                    : Icon(Icons.shopping_bag_outlined,
+                        color: accent, size: 32),
               ),
               const SizedBox(width: 16),
               // Details
@@ -465,7 +528,10 @@ class _CartScreenState extends State<CartScreen> {
                   children: [
                     Text(
                       t(item.titleAr, item.titleEn),
-                      style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold, fontSize: 15),
+                      style: GoogleFonts.cairo(
+                          color: text,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -476,7 +542,10 @@ class _CartScreenState extends State<CartScreen> {
                     const SizedBox(height: 8),
                     Text(
                       '${item.price} JD',
-                      style: GoogleFonts.cairo(color: const Color(0xFF4CAF50), fontWeight: FontWeight.bold, fontSize: 15),
+                      style: GoogleFonts.cairo(
+                          color: const Color(0xFF4CAF50),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15),
                     ),
                   ],
                 ),
@@ -486,7 +555,8 @@ class _CartScreenState extends State<CartScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                    icon: const Icon(Icons.delete_outline,
+                        color: Colors.redAccent),
                     onPressed: () => _removeItem(item),
                   ),
                   Container(
@@ -500,18 +570,21 @@ class _CartScreenState extends State<CartScreen> {
                         InkWell(
                           onTap: () => _decrement(item),
                           child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             child: Icon(Icons.remove, size: 16),
                           ),
                         ),
                         Text(
                           '${item.quantity}',
-                          style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold),
+                          style: GoogleFonts.cairo(
+                              color: text, fontWeight: FontWeight.bold),
                         ),
                         InkWell(
                           onTap: () => _increment(item),
                           child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             child: Icon(Icons.add, size: 16),
                           ),
                         ),
@@ -531,15 +604,27 @@ class _CartScreenState extends State<CartScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (context) {
         final methods = [
-          {'nameAr': 'الدفع الإلكتروني (Escrow) 🔒', 'nameEn': 'Online Payment (Escrow) 🔒', 'icon': Icons.shield_outlined, 'recommended': true},
-          {'nameAr': 'بطاقة ائتمان / مدى', 'nameEn': 'Credit / Debit Card', 'icon': Icons.credit_card, 'recommended': false},
+          {
+            'nameAr': 'الدفع الإلكتروني (Escrow) 🔒',
+            'nameEn': 'Online Payment (Escrow) 🔒',
+            'icon': Icons.shield_outlined,
+            'recommended': true
+          },
+          {
+            'nameAr': 'بطاقة ائتمان / مدى',
+            'nameEn': 'Credit / Debit Card',
+            'icon': Icons.credit_card,
+            'recommended': false
+          },
         ];
 
         return Directionality(
-          textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+          textDirection:
+              widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: Column(
@@ -548,7 +633,8 @@ class _CartScreenState extends State<CartScreen> {
               children: [
                 Text(
                   t('اختر طريقة الدفع', 'Select Payment Method'),
-                  style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+                  style: GoogleFonts.cairo(
+                      color: text, fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 const SizedBox(height: 16),
                 ...methods.map((m) {
@@ -558,35 +644,46 @@ class _CartScreenState extends State<CartScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (isRecommended) ...
-                      [
+                      if (isRecommended) ...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFD4A017).withValues(alpha: 0.15),
+                              color: const Color(0xFFD4A017)
+                                  .withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.4)),
+                              border: Border.all(
+                                  color: const Color(0xFFD4A017)
+                                      .withValues(alpha: 0.4)),
                             ),
                             child: Text(
-                              t('مدفوعاتك محمية حتى تتم الخدمة', 'Your payment protected until service is done'),
-                              style: GoogleFonts.cairo(color: const Color(0xFFD4A017), fontSize: 11, fontWeight: FontWeight.w600),
+                              t('مدفوعاتك محمية حتى تتم الخدمة',
+                                  'Your payment protected until service is done'),
+                              style: GoogleFonts.cairo(
+                                  color: const Color(0xFFD4A017),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600),
                             ),
                           ),
                         ),
                       ],
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(m['icon'] as IconData, color: isSel ? accent : dim),
+                        leading: Icon(m['icon'] as IconData,
+                            color: isSel ? accent : dim),
                         title: Text(
                           name,
                           style: GoogleFonts.cairo(
                             color: text,
-                            fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                            fontWeight:
+                                isSel ? FontWeight.bold : FontWeight.normal,
                           ),
                         ),
-                        trailing: isSel ? Icon(Icons.check_circle, color: accent) : null,
+                        trailing: isSel
+                            ? Icon(Icons.check_circle, color: accent)
+                            : null,
                         onTap: () {
                           setState(() => _paymentMethod = name);
                           Navigator.pop(context);
@@ -605,34 +702,116 @@ class _CartScreenState extends State<CartScreen> {
 
   bool _isCheckingOut = false;
 
+  Future<bool> _showCheckoutDetailsDialog() async {
+    final addressCtrl = TextEditingController(text: _deliveryAddress);
+    final phoneCtrl = TextEditingController(text: _customerPhone);
+    final formKey = GlobalKey<FormState>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          t('تفاصيل التوصيل والمعلومات', 'Delivery Details'),
+          style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                t(
+                  'يرجى إدخال عنوان التوصيل ورقم الهاتف. سيتم إرسال الطلب إلى الحرفي للمراجعة قبل الدفع.',
+                  'Please enter your delivery address & phone number. Your order will be sent to the artisan for review before payment.',
+                ),
+                style: GoogleFonts.cairo(color: dim, fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: addressCtrl,
+                style: TextStyle(color: text),
+                decoration: InputDecoration(
+                  labelText: t('عنوان التوصيل', 'Delivery Address'),
+                  labelStyle: TextStyle(color: dim),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: Icon(Icons.location_on_outlined, color: accent),
+                ),
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? t('يرجى إدخال العنوان', 'Please enter delivery address')
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                style: TextStyle(color: text),
+                decoration: InputDecoration(
+                  labelText: t('رقم الهاتف للتواصل', 'Contact Phone Number'),
+                  labelStyle: TextStyle(color: dim),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: Icon(Icons.phone_outlined, color: accent),
+                ),
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? t('يرجى إدخال رقم الهاتف', 'Please enter contact phone number')
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: accent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                _deliveryAddress = addressCtrl.text.trim();
+                _customerPhone = phoneCtrl.text.trim();
+                Navigator.pop(ctx, true);
+              }
+            },
+            child: Text(t('إرسال الطلب', 'Place Order'), style: const TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
   Future<void> _showSuccessOrder() async {
     if (_items.isEmpty) return;
+
+    final confirmedDetails = await _showCheckoutDetailsDialog();
+    if (!confirmedDetails) return;
 
     setState(() => _isCheckingOut = true);
 
     try {
-      final orderItems = _items.map((i) => {
-        'productId': i.id,
-        'quantity': i.quantity,
-        'interactionId': i.interactionId,
-      }).toList();
+      final orderItems = _items
+          .map((i) => {
+                'productId': i.id,
+                'quantity': i.quantity,
+                'interactionId': i.interactionId,
+              })
+          .toList();
 
+      // Create orders with pending_artisan status with customer delivery address and phone
       final responseData = await ProductsService.createCheckoutOrders(
         items: List<Map<String, dynamic>>.from(orderItems),
         deliveryAddress: _deliveryAddress,
+        customerPhone: _customerPhone,
       );
 
       if (responseData != null && responseData['success'] == true) {
-        final List<Map<String, dynamic>> orders = List<Map<String, dynamic>>.from(responseData['orders'] ?? []);
-        final checkout = await ProductsService.startProductCheckout(
-          orders.map((o) => o['id'].toString()).toList(),
-        );
-        final opened = await launchUrl(
-          Uri.parse(checkout['checkoutUrl'].toString()),
-          mode: LaunchMode.externalApplication,
-          webOnlyWindowName: '_blank',
-        );
-        if (!opened) throw Exception('Could not open Stripe Checkout');
+        final List<Map<String, dynamic>> orders =
+            List<Map<String, dynamic>>.from(responseData['orders'] ?? []);
 
         setState(() {
           _items.clear();
@@ -659,11 +838,15 @@ class _CartScreenState extends State<CartScreen> {
       setState(() => _isCheckingOut = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t('حدث خطأ أثناء الشراء', 'Error during checkout'))),
+          SnackBar(
+              content:
+                  Text(t('حدث خطأ أثناء الطلب', 'Error placing order: $e'))),
         );
       }
     }
   }
+
+
 
   Widget _buildBottomSummary() {
     return Container(
@@ -702,7 +885,8 @@ class _CartScreenState extends State<CartScreen> {
                 }
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(12),
@@ -714,8 +898,13 @@ class _CartScreenState extends State<CartScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _deliveryAddress.isEmpty ? t('اختر موقع التوصيل', 'Choose Delivery Location') : _deliveryAddress,
-                        style: GoogleFonts.cairo(color: text, fontSize: 13, fontWeight: FontWeight.w600),
+                        _deliveryAddress.isEmpty
+                            ? t('اختر موقع التوصيل', 'Choose Delivery Location')
+                            : _deliveryAddress,
+                        style: GoogleFonts.cairo(
+                            color: text,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -731,7 +920,8 @@ class _CartScreenState extends State<CartScreen> {
             InkWell(
               onTap: _selectPaymentMethod,
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(12),
@@ -744,7 +934,10 @@ class _CartScreenState extends State<CartScreen> {
                     Expanded(
                       child: Text(
                         _paymentMethod,
-                        style: GoogleFonts.cairo(color: text, fontSize: 13, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.cairo(
+                            color: text,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     Icon(Icons.chevron_right, color: dim, size: 20),
@@ -769,7 +962,8 @@ class _CartScreenState extends State<CartScreen> {
                       hintStyle: TextStyle(color: dim),
                       filled: true,
                       fillColor: bg,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -782,12 +976,15 @@ class _CartScreenState extends State<CartScreen> {
                   onPressed: () {},
                   style: ElevatedButton.styleFrom(
                     backgroundColor: text,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
                   ),
                   child: Text(
                     t('تطبيق', 'Apply'),
-                    style: GoogleFonts.cairo(color: surface, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.cairo(
+                        color: surface, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -797,8 +994,11 @@ class _CartScreenState extends State<CartScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(t('المجموع الفرعي', 'Subtotal'), style: GoogleFonts.cairo(color: dim, fontSize: 13)),
-                Text('$subtotal JD', style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+                Text(t('المجموع الفرعي', 'Subtotal'),
+                    style: GoogleFonts.cairo(color: dim, fontSize: 13)),
+                Text('$subtotal JD',
+                    style: GoogleFonts.cairo(
+                        color: text, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 8),
@@ -806,8 +1006,20 @@ class _CartScreenState extends State<CartScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(t('التوصيل', 'Delivery'), style: GoogleFonts.cairo(color: dim, fontSize: 13)),
-                Text('$delivery JD', style: GoogleFonts.cairo(color: text, fontWeight: FontWeight.bold)),
+                Text(
+                  (() {
+                    final unique =
+                        _items.map((i) => i.craftsmanId).toSet().length;
+                    const fee = 15.0;
+                    return widget.isArabic
+                        ? 'التوصيل ($unique × ${fee.toStringAsFixed(0)} JOD)'
+                        : 'Delivery ($unique × ${fee.toStringAsFixed(0)} JOD)';
+                  })(),
+                  style: GoogleFonts.cairo(color: dim, fontSize: 13),
+                ),
+                Text('$delivery JD',
+                    style: GoogleFonts.cairo(
+                        color: text, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 12),
@@ -817,10 +1029,15 @@ class _CartScreenState extends State<CartScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(t('الإجمالي', 'Total'), style: GoogleFonts.cairo(color: text, fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(t('الإجمالي', 'Total'),
+                    style: GoogleFonts.cairo(
+                        color: text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold)),
                 Text(
                   '$total JD',
-                  style: GoogleFonts.cairo(color: accent, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.cairo(
+                      color: accent, fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -833,15 +1050,23 @@ class _CartScreenState extends State<CartScreen> {
                 onPressed: _isCheckingOut ? null : _showSuccessOrder,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                   elevation: 0,
                 ),
                 child: _isCheckingOut
-                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                            color: Colors.black, strokeWidth: 2))
                     : Text(
-                  t('إتمام الشراء', 'Checkout'),
-                  style: GoogleFonts.cairo(color: Colors.black, fontSize: 15, fontWeight: FontWeight.bold),
-                ),
+                        t('إتمام الشراء', 'Checkout'),
+                        style: GoogleFonts.cairo(
+                            color: Colors.black,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold),
+                      ),
               ),
             ),
           ],
@@ -853,7 +1078,8 @@ class _CartScreenState extends State<CartScreen> {
   Widget _buildRecommendationsSection({bool showBestSellerTitle = false}) {
     final title = showBestSellerTitle || _recommendationsAreBestSellers
         ? t('🔥 الأكثر مبيعًا', '🔥 Best Sellers')
-        : t('🤖 الذكاء الاصطناعي يقترح لإكمال طلبك', '🤖 AI suggests to complete your order');
+        : t('🤖 الذكاء الاصطناعي يقترح لإكمال طلبك',
+            '🤖 AI suggests to complete your order');
 
     if (_isRecommendationsLoading) {
       return Container(
@@ -862,15 +1088,21 @@ class _CartScreenState extends State<CartScreen> {
         decoration: BoxDecoration(
           color: surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.purpleAccent.withValues(alpha: 0.25)),
+          border:
+              Border.all(color: Colors.purpleAccent.withValues(alpha: 0.25)),
         ),
         child: Row(
           children: [
-            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.purpleAccent)),
+            const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.purpleAccent)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                t('جاري تجهيز اقتراحات مناسبة...', 'Finding suitable recommendations...'),
+                t('جاري تجهيز اقتراحات مناسبة...',
+                    'Finding suitable recommendations...'),
                 style: GoogleFonts.cairo(color: dim, fontSize: 12),
               ),
             ),
@@ -890,12 +1122,15 @@ class _CartScreenState extends State<CartScreen> {
         ),
         child: Column(
           children: [
-            Icon(Icons.auto_awesome_outlined, color: Colors.purpleAccent.withValues(alpha: 0.7)),
+            Icon(Icons.auto_awesome_outlined,
+                color: Colors.purpleAccent.withValues(alpha: 0.7)),
             const SizedBox(height: 8),
             Text(
               _recommendationsError != null
-                  ? t('اقتراحات الذكاء الاصطناعي غير متاحة حالياً', 'AI recommendations are unavailable right now')
-                  : t('لا توجد اقتراحات متاحة حالياً', 'No recommendations available yet'),
+                  ? t('اقتراحات الذكاء الاصطناعي غير متاحة حالياً',
+                      'AI recommendations are unavailable right now')
+                  : t('لا توجد اقتراحات متاحة حالياً',
+                      'No recommendations available yet'),
               textAlign: TextAlign.center,
               style: GoogleFonts.cairo(color: dim, fontSize: 12),
             ),
@@ -952,7 +1187,8 @@ class _CartScreenState extends State<CartScreen> {
               physics: const BouncingScrollPhysics(),
               itemCount: _recommendations.length,
               separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, index) => _buildRecommendationCard(_recommendations[index]),
+              itemBuilder: (context, index) =>
+                  _buildRecommendationCard(_recommendations[index]),
             ),
           ),
         ],
@@ -963,7 +1199,9 @@ class _CartScreenState extends State<CartScreen> {
   Widget _buildRecommendationCard(RecommendedProduct product) {
     final localizedName = widget.isArabic ? product.titleAr : product.titleEn;
     final displayName = localizedName.trim().isEmpty
-        ? (product.titleEn.trim().isNotEmpty ? product.titleEn : product.titleAr)
+        ? (product.titleEn.trim().isNotEmpty
+            ? product.titleEn
+            : product.titleAr)
         : localizedName;
     final image = _imageUrl(product.imageUrl);
 
@@ -986,10 +1224,11 @@ class _CartScreenState extends State<CartScreen> {
               color: bg,
               child: image.isNotEmpty
                   ? Image.network(
-                image,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Icon(Icons.broken_image_outlined, color: dim),
-              )
+                      image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          Icon(Icons.broken_image_outlined, color: dim),
+                    )
                   : Icon(Icons.shopping_bag_outlined, color: accent),
             ),
           ),
@@ -998,11 +1237,15 @@ class _CartScreenState extends State<CartScreen> {
             displayName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.cairo(color: text, fontSize: 11, fontWeight: FontWeight.bold),
+            style: GoogleFonts.cairo(
+                color: text, fontSize: 11, fontWeight: FontWeight.bold),
           ),
           Text(
             '${product.price.toStringAsFixed(product.price % 1 == 0 ? 0 : 2)} JD',
-            style: GoogleFonts.cairo(color: const Color(0xFFD4A017), fontSize: 10.5, fontWeight: FontWeight.bold),
+            style: GoogleFonts.cairo(
+                color: const Color(0xFFD4A017),
+                fontSize: 10.5,
+                fontWeight: FontWeight.bold),
           ),
           if (!_recommendationsAreBestSellers && product.reason.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -1056,19 +1299,22 @@ class _CartScreenState extends State<CartScreen> {
         await _fetchCart();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t('تعذر إضافة المنتج إلى السلة', 'Could not add product to cart'))),
+          SnackBar(
+              content: Text(t('تعذر إضافة المنتج إلى السلة',
+                  'Could not add product to cart'))),
         );
       }
     } catch (e) {
       debugPrint('Add recommended product error: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t('حدث خطأ أثناء إضافة المنتج', 'Error adding product to cart'))),
+          SnackBar(
+              content: Text(t('حدث خطأ أثناء إضافة المنتج',
+                  'Error adding product to cart'))),
         );
       }
     } finally {
       if (mounted) setState(() => _isUpdating = false);
     }
   }
-
 }

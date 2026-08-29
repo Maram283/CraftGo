@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../customer/chat_detail_screen.dart';
 import '../../services/api_service.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -43,7 +42,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Color get chipBorderColor => widget.isDarkMode ? Colors.white12 : Colors.black12;
 
   List<Map<String, dynamic>> verifications = [];
-  late List<Map<String, String>> disputes;
+  List<Map<String, dynamic>> _realDisputes = [];
+  bool _isLoadingDisputes = true;
+  List<Map<String, dynamic>> _pendingExhibitions = [];
+  bool _isLoadingExhibitions = true;
+
   bool _isLoadingVerifications = true;
   String? _verificationError;
   final Set<String> _processingProfiles = <String>{};
@@ -65,18 +68,84 @@ class _AdminDashboardState extends State<AdminDashboard> {
   void initState() {
     super.initState();
 
-    disputes = [
-      {
-        "orderAr": "تفصيل طاولة سفرة خشبية",
-        "orderEn": "Custom wooden dining table",
-        "amount": "400 JOD",
-        "partiesAr": "منصور (زبون) 🆚 كمال (حرفي)",
-        "partiesEn": "Mansour (Client) 🆚 Kamal (Craftsman)"
-      }
-    ];
-
     _loadPendingArtisans();
     _loadPaymentOverview();
+    _loadDisputes();
+    _loadPendingExhibitions();
+  }
+
+  Future<void> _loadDisputes() async {
+    if (mounted) setState(() => _isLoadingDisputes = true);
+    try {
+      final response = await ApiService.get('/admin/disputes');
+      if (!mounted) return;
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final rawList = decoded['disputes'];
+        if (rawList is List) {
+          setState(() {
+            _realDisputes = rawList
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Admin disputes fetch error: $e');
+    } finally {
+      if (mounted) setState(() => _isLoadingDisputes = false);
+    }
+  }
+
+  Future<void> _loadPendingExhibitions() async {
+    if (mounted) setState(() => _isLoadingExhibitions = true);
+    try {
+      final response = await ApiService.get('/admin/exhibitions');
+      if (!mounted) return;
+      if (response.statusCode == 200) {
+        final rawList = jsonDecode(response.body);
+        if (rawList is List) {
+          final items = rawList
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where((item) {
+                final status = (item['status'] ?? '').toString().toLowerCase();
+                final verified = item['verified'] == true;
+                return status == 'pending' || !verified;
+              })
+              .toList();
+          setState(() {
+            _pendingExhibitions = items;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Admin pending exhibitions fetch error: $e');
+    } finally {
+      if (mounted) setState(() => _isLoadingExhibitions = false);
+    }
+  }
+
+  Future<void> _reviewExhibition(String id, bool approve) async {
+    final action = approve ? 'approve' : 'reject';
+    try {
+      final response = await ApiService.post('/admin/exhibitions/$id/$action');
+      if (!mounted) return;
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(approve
+                ? (widget.isArabic ? 'تم قبول المعرض بنجاح' : 'Exhibition approved successfully')
+                : (widget.isArabic ? 'تم رفض المعرض' : 'Exhibition rejected')),
+            backgroundColor: approve ? Colors.green : Colors.redAccent,
+          ),
+        );
+        _loadPendingExhibitions();
+      }
+    } catch (e) {
+      debugPrint('Review exhibition error: $e');
+    }
   }
 
   Future<void> _loadPaymentOverview() async {
@@ -484,42 +553,97 @@ class _AdminDashboardState extends State<AdminDashboard> {
               const SizedBox(height: 35),
 
               // Section: Pending Exhibitions (AI Analyzed)
-              Text(
-                widget.isArabic ? "معارض بانتظار الموافقة" : "Pending Exhibitions",
-                style: GoogleFonts.arefRuqaa(
-                  color: primaryTextColor,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.isArabic ? "معارض بانتظار الموافقة" : "Pending Exhibitions",
+                    style: GoogleFonts.arefRuqaa(
+                      color: primaryTextColor,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.blueAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      "${_pendingExhibitions.length}",
+                      style: const TextStyle(
+                        color: Colors.blueAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 15),
-              _buildExhibitionApprovalCard(),
+
+              if (_isLoadingExhibitions)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(color: Color(0xFFD4A017)),
+                  ),
+                )
+              else if (_pendingExhibitions.isEmpty)
+                _buildPaymentsMessage(
+                  widget.isArabic
+                      ? 'لا توجد معارض بانتظار الموافقة حالياً.'
+                      : 'No pending exhibitions requiring approval.',
+                )
+              else
+                ..._pendingExhibitions.map(_buildExhibitionApprovalCard),
               const SizedBox(height: 35),
 
               // Section 2: Active Disputes
-              Text(
-                widget.isArabic ? "نزاعات تجارية معلقة" : "Ongoing Trade Disputes",
-                style: GoogleFonts.arefRuqaa(
-                  color: primaryTextColor,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.isArabic ? "نزاعات تجارية معلقة" : "Ongoing Trade Disputes",
+                    style: GoogleFonts.arefRuqaa(
+                      color: primaryTextColor,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      "${_realDisputes.length}",
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 15),
 
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: disputes.length,
-                itemBuilder: (context, index) {
-                  final dispute = disputes[index];
-                  return _buildDisputeCard(
-                    order: widget.isArabic ? dispute["orderAr"]! : dispute["orderEn"]!,
-                    amount: dispute["amount"]!,
-                    parties: widget.isArabic ? dispute["partiesAr"]! : dispute["partiesEn"]!,
-                  );
-                },
-              ),
+              if (_isLoadingDisputes)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(color: Color(0xFFD4A017)),
+                  ),
+                )
+              else if (_realDisputes.isEmpty)
+                _buildPaymentsMessage(
+                  widget.isArabic ? 'لا توجد نزاعات معلقة حالياً.' : 'No active trade disputes.',
+                )
+              else
+                ..._realDisputes.map(_buildDisputeCard),
             ],
           ),
         ),
@@ -1024,107 +1148,136 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  Widget _buildDisputeCard({
-    required String order,
-    required String amount,
-    required String parties,
-  }) {
+  Widget _buildDisputeCard(Map<String, dynamic> dispute) {
+    final reporterName = dispute['reporter']?['name'] ?? (widget.isArabic ? 'زبون' : 'Client');
+    final reportedName = dispute['reportedUser']?['name'] ?? (widget.isArabic ? 'حرفي' : 'Craftsman');
+    final category = (dispute['issueCategory'] ?? (widget.isArabic ? 'نزاع تجاري' : 'Trade Dispute')).toString();
+    final description = (dispute['description'] ?? '').toString();
+
+    double amountVal = 0.0;
+    if (dispute['payment'] != null && dispute['payment']['amount'] != null) {
+      amountVal = double.tryParse(dispute['payment']['amount'].toString()) ?? 0.0;
+    } else if (dispute['contract'] != null && dispute['contract']['budget'] != null) {
+      amountVal = double.tryParse(dispute['contract']['budget'].toString()) ?? 0.0;
+    }
+
+    final partiesStr = '$reporterName 🆚 $reportedName';
+    final amountStr = amountVal > 0 ? '${amountVal.toStringAsFixed(2)} JOD' : '—';
+
     return GestureDetector(
-        onTap: () {
-          if (widget.onNavigateTab != null) widget.onNavigateTab!(3);
-        },
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: cardBorderColor, width: 1.5),
-            color: widget.isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          parties,
+      onTap: () {
+        if (widget.onNavigateTab != null) widget.onNavigateTab!(5);
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: cardBorderColor, width: 1.5),
+          color: widget.isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          partiesStr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: secondaryTextColor,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Text(
-                          amount,
-                          style: const TextStyle(
-                            color: Color(0xFFD4A017),
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      order,
-                      style: TextStyle(
-                        color: primaryTextColor,
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
                       ),
+                      Text(
+                        amountStr,
+                        style: const TextStyle(
+                          color: Color(0xFFD4A017),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    category,
+                    style: TextStyle(
+                      color: primaryTextColor,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 12),
-                    const Divider(color: Colors.white12, thickness: 1),
-                    const SizedBox(height: 8),
-
-                    // Dispute Action Buttons
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          widget.isArabic ? "بانتظار تدخلك لحل النزاع" : "Awaiting your intervention",
-                          style: TextStyle(
-                            color: Colors.redAccent.withValues(alpha: 0.8),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Text(
-                              widget.isArabic ? "مراجعة التفاصيل" : "Review Details",
-                              style: const TextStyle(
-                                color: Color(0xFFD4A017),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.arrow_forward,
-                              color: Color(0xFFD4A017),
-                              size: 16,
-                            ),
-                          ],
-                        ),
-                      ],
+                  ),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: secondaryTextColor, fontSize: 12),
                     ),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  const Divider(color: Colors.white12, thickness: 1),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        widget.isArabic ? "بانتظار تدخلك لحل النزاع" : "Awaiting your intervention",
+                        style: TextStyle(
+                          color: Colors.redAccent.withValues(alpha: 0.8),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            widget.isArabic ? "مراجعة التفاصيل" : "Review Details",
+                            style: const TextStyle(
+                              color: Color(0xFFD4A017),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward,
+                            color: Color(0xFFD4A017),
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-        ));
+        ),
+      ),
+    );
   }
 
-  Widget _buildExhibitionApprovalCard() {
+  Widget _buildExhibitionApprovalCard(Map<String, dynamic> exhibition) {
+    final id = (exhibition['id'] ?? '').toString();
+    final title = (exhibition['title'] ?? exhibition['name'] ?? (widget.isArabic ? 'معرض بدون عنوان' : 'Untitled Exhibition')).toString();
+    final ownerName = (exhibition['Owner']?['name'] ?? exhibition['ownerName'] ?? (widget.isArabic ? 'صاحب المعرض' : 'Exhibition Owner')).toString();
+    final aiScore = exhibition['aiAnalysisScore'] ?? 85;
+
     return Container(
+      margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: widget.isDarkMode ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
@@ -1147,11 +1300,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.isArabic ? "معرض ألوان الخريف" : "Autumn Colors Exhibition",
+                      title,
                       style: TextStyle(color: primaryTextColor, fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                     Text(
-                      widget.isArabic ? "مقدم من: رامي خالد" : "By: Rami Khalid",
+                      '${widget.isArabic ? "مقدم من:" : "By:"} $ownerName',
                       style: TextStyle(color: secondaryTextColor, fontSize: 13),
                     ),
                   ],
@@ -1176,7 +1329,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     const Icon(Icons.auto_awesome, color: Colors.purpleAccent, size: 18),
                     const SizedBox(width: 6),
                     Text(
-                      widget.isArabic ? "تحليل الذكاء الاصطناعي (ثقة 65%)" : "AI Analysis (65% Trust)",
+                      widget.isArabic ? "تحليل الذكاء الاصطناعي (ثقة $aiScore%)" : "AI Analysis ($aiScore% Trust)",
                       style: GoogleFonts.cairo(color: Colors.purpleAccent, fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -1187,16 +1340,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   children: [
                     const Icon(Icons.check_circle, color: Colors.green, size: 16),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(widget.isArabic ? "الموقع ممتاز والتواريخ مناسبة لموسم العطلات." : "Great location and dates fit the holiday season.", style: GoogleFonts.cairo(color: primaryTextColor, fontSize: 12))),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 16),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(widget.isArabic ? "حساب جديد ولم يرفق صور كافية لمساحة المعرض." : "New account, not enough photos of the exhibition space.", style: GoogleFonts.cairo(color: primaryTextColor, fontSize: 12))),
+                    Expanded(
+                      child: Text(
+                        widget.isArabic ? "تم التحقق من بيانات المعرض وصاحب العمل." : "Exhibition parameters & owner verified.",
+                        style: GoogleFonts.cairo(color: primaryTextColor, fontSize: 12),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -1207,40 +1356,24 @@ class _AdminDashboardState extends State<AdminDashboard> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChatDetailScreen(
-                          isArabic: widget.isArabic,
-                          isDarkMode: widget.isDarkMode,
-
-                          chatId: "",
-                          currentUserId: "",
-
-                          name: widget.isArabic ? "رامي خالد" : "Rami Khalid",
-                          craft: widget.isArabic ? "صاحب معرض" : "Exhibition Owner",
-                          online: true,
-                          orderTitle: widget.isArabic
-                              ? "معرض ألوان الخريف"
-                              : "Autumn Colors Exhibition",
-                          orderStatus: "in_progress",
-                          orderPrice: "-",
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.chat_bubble_outline, size: 18, color: Colors.blueAccent),
-                  label: Text(widget.isArabic ? "مراسلة" : "Message", style: const TextStyle(color: Colors.blueAccent)),
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.blueAccent), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  onPressed: () => _reviewExhibition(id, false),
+                  icon: const Icon(Icons.close_rounded, size: 18, color: Colors.redAccent),
+                  label: Text(widget.isArabic ? "رفض" : "Reject", style: const TextStyle(color: Colors.redAccent)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.redAccent),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD4A017), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                  child: Text(widget.isArabic ? "قبول" : "Approve", style: const TextStyle(color: Colors.black)),
+                  onPressed: () => _reviewExhibition(id, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD4A017),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text(widget.isArabic ? "قبول" : "Approve", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

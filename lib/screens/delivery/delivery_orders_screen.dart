@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
@@ -19,7 +19,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
   bool _isLoading = true;
   String? _errorMessage;
 
-  // ظ¤ظ¤ Theme helpers ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+  // ── Theme helpers ─────────────────────────────────────────────────
   Color get bg => context.watch<AppState>().isDarkMode
       ? const Color(0xFF0D1420)
       : const Color(0xFFF5F6F8);
@@ -65,43 +65,70 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
       final List<Map<String, dynamic>> formatted = rawOrders.map((item) {
         final Map<String, dynamic> map = Map<String, dynamic>.from(item as Map);
 
-        // Normalize database keys to match screen expectation
+        final product = map['product'] as Map<String, dynamic>?;
+        final customer = map['customer'] as Map<String, dynamic>?;
+        final craftsman = map['craftsman'] as Map<String, dynamic>?;
+
+        final productNameAr = product?['titleAr']?.toString() ??
+            map['productName']?.toString() ??
+            '';
+        final productNameEn = product?['titleEn']?.toString() ??
+            map['productNameEn']?.toString() ??
+            productNameAr;
+        final customerName = customer?['name']?.toString() ??
+            map['customerName']?.toString() ??
+            '';
+        final customerPhone = customer?['phone']?.toString() ??
+            map['customerPhone']?.toString() ??
+            '';
+        final pickupPhone = craftsman?['phone']?.toString() ??
+            map['pickupPhone']?.toString() ??
+            '';
+
+        final rawStatus = map['status']?.toString() ?? 'active';
+        final String normStatus;
+        if (rawStatus == 'active' || rawStatus == 'in_progress') {
+          normStatus = 'active';
+        } else if (rawStatus == 'delivered' || rawStatus == 'completed') {
+          normStatus = 'completed';
+        } else if (rawStatus == 'cancelled' ||
+            rawStatus == 'undelivered' ||
+            rawStatus == 'returned') {
+          normStatus = 'cancelled';
+        } else if (rawStatus == 'available') {
+          normStatus = 'upcoming';
+        } else {
+          normStatus = rawStatus;
+        }
+
         return {
-          'id': map['orderCode'] ?? map['id']?.toString() ?? 'ORD-0000',
+          'id': map['orderCode'] ?? map['id']?.toString() ?? 'DEL-0000',
           'rawId': map['id']?.toString(),
-          'status': map['status'] ?? 'active',
-          'pickup': map['pickupAddress'] ?? map['pickup'] ?? '',
-          'pickupEn': map['pickupAddressEn'] ?? map['pickupEn'] ?? '',
-          'dropoff': map['dropoffAddress'] ?? map['dropoff'] ?? '',
-          'dropoffEn': map['dropoffAddressEn'] ?? map['dropoffEn'] ?? '',
-          'posted': _formatDate(map['postedAt'] ?? map['posted']),
-          'due': _formatDate(map['dueAt'] ?? map['due']),
-          'earnings': (map['earningAmount'] ?? map['earnings'] ?? 0.0) is num
-              ? (map['earningAmount'] ?? map['earnings'] ?? 0.0).toDouble()
-              : double.tryParse(
-                      (map['earningAmount'] ?? map['earnings']).toString()) ??
-                  0.0,
-          'distance': (map['distanceKm'] ?? map['distance'] ?? 0.0) is num
-              ? (map['distanceKm'] ?? map['distance'] ?? 0.0).toDouble()
-              : double.tryParse(
-                      (map['distanceKm'] ?? map['distance']).toString()) ??
-                  0.0,
+          'status': normStatus,
+          'rawStatus': rawStatus,
+          'rawOrder': map,
+          'pickup': map['pickupAddress'] ?? '',
+          'dropoff': map['dropoffAddress'] ?? '',
+          'posted': _formatDate(map['postedAt'] ?? map['createdAt']),
+          'due': _formatDate(map['dueAt']),
+          'earnings': (map['earningAmount'] as num?)?.toDouble() ?? 0.0,
+          'distance': (map['distanceKm'] as num?)?.toDouble() ?? 0.0,
           'rating': map['rating'] != null
               ? double.tryParse(map['rating'].toString())
               : null,
-          'customer': map['customerName'] ?? map['customer'] ?? '',
-          'customerEn': map['customerNameEn'] ?? map['customerEn'] ?? '',
+          'customer': customerName,
+          'customerEn': customerName,
           'deliveredAt': map['deliveredAt'] != null
               ? _formatDate(map['deliveredAt'])
               : null,
-          'reason': map['reason'] ?? map['cancelReason'],
-          'reasonEn': map['reasonEn'] ?? map['cancelReasonEn'],
-          'productName': map['productName'],
-          'productNameEn': map['productNameEn'],
+          'reason':
+              map['cancelReason'] ?? map['issueNotes'] ?? map['issueType'],
+          'productName': productNameAr,
+          'productNameEn': productNameEn,
           'weightKg': map['weightKg'],
-          'isFragile': map['isFragile'] ?? false,
-          'customerPhone': map['customerPhone'],
-          'pickupPhone': map['pickupPhone'],
+          'isFragile': map['isFragile'] == true || map['isFragile'] == 1,
+          'customerPhone': customerPhone,
+          'pickupPhone': pickupPhone,
         };
       }).toList();
 
@@ -139,8 +166,17 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
   List<Map<String, dynamic>> _filterOrders(String status) {
     final filtered = _orders.where((o) => o['status'] == status).toList();
     if (status == 'upcoming') {
-      filtered
-          .sort((a, b) => (a['due'] as String).compareTo(b['due'] as String));
+      filtered.sort((a, b) {
+        final da = a['due'] as String? ?? '';
+        final db = b['due'] as String? ?? '';
+        return da.compareTo(db);
+      });
+    } else if (status == 'completed') {
+      filtered.sort((a, b) {
+        final da = a['deliveredAt'] as String? ?? a['posted'] as String? ?? '';
+        final db = b['deliveredAt'] as String? ?? b['posted'] as String? ?? '';
+        return db.compareTo(da);
+      });
     }
     return filtered;
   }
@@ -154,44 +190,6 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
-        appBar: AppBar(
-          backgroundColor: bg,
-          elevation: 0,
-          title: Text(
-            t('╪د┘╪╖┘╪ذ╪د╪ز', 'Orders'),
-            style: GoogleFonts.cairo(
-              color: text,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
-          ),
-          actions: [
-            IconButton(
-              icon: Icon(Icons.refresh, color: accent),
-              onPressed: _fetchOrders,
-            ),
-          ],
-          bottom: TabBar(
-            controller: _tabController,
-            indicatorColor: accent,
-            indicatorWeight: 3,
-            labelColor: accent,
-            unselectedLabelColor: dim,
-            labelStyle: GoogleFonts.cairo(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-            unselectedLabelStyle: GoogleFonts.cairo(
-              fontSize: 13,
-            ),
-            tabs: [
-              Tab(text: t('┘╪┤╪╖', 'Active')),
-              Tab(text: t('┘é╪د╪»┘à', 'Upcoming')),
-              Tab(text: t('┘à┘â╪ز┘à┘', 'Completed')),
-              Tab(text: t('┘à┘╪║┘è', 'Cancelled')),
-            ],
-          ),
-        ),
         body: _isLoading
             ? Center(child: CircularProgressIndicator(color: accent))
             : _errorMessage != null
@@ -199,13 +197,45 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
                 : RefreshIndicator(
                     onRefresh: _fetchOrders,
                     color: accent,
-                    child: TabBarView(
-                      controller: _tabController,
+                    child: Column(
                       children: [
-                        _buildOrderList('active', isArabic, isDarkMode),
-                        _buildOrderList('upcoming', isArabic, isDarkMode),
-                        _buildOrderList('completed', isArabic, isDarkMode),
-                        _buildOrderList('cancelled', isArabic, isDarkMode),
+                        // Tab Bar (without AppBar)
+                        Container(
+                          color: bg,
+                          child: TabBar(
+                            controller: _tabController,
+                            indicatorColor: accent,
+                            indicatorWeight: 3,
+                            labelColor: accent,
+                            unselectedLabelColor: dim,
+                            labelStyle: GoogleFonts.cairo(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                            unselectedLabelStyle: GoogleFonts.cairo(
+                              fontSize: 13,
+                            ),
+                            tabs: [
+                              Tab(text: t('نشط', 'Active')),
+                              Tab(text: t('قادم', 'Upcoming')),
+                              Tab(text: t('مكتمل', 'Completed')),
+                              Tab(text: t('ملغي', 'Cancelled')),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildOrderList('active', isArabic, isDarkMode),
+                              _buildOrderList('upcoming', isArabic, isDarkMode),
+                              _buildOrderList(
+                                  'completed', isArabic, isDarkMode),
+                              _buildOrderList(
+                                  'cancelled', isArabic, isDarkMode),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -237,11 +267,14 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
           isReadOnly: isReadOnly,
           isUpcoming: isUpcoming,
           onTap: () {
+            final rawOrder = order['rawOrder'] as Map<String, dynamic>?;
             Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => DeliveryOrderDetailScreen(
-                  orderId: order['rawId'] ?? order['id'],
+                  orderId:
+                      rawOrder != null ? null : (order['rawId'] ?? order['id']),
+                  order: rawOrder,
                 ),
               ),
             ).then((_) => _fetchOrders());
@@ -267,7 +300,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
             ),
             const SizedBox(height: 16),
             Text(
-              t('┘╪د ╪ز┘ê╪ش╪» ╪╖┘╪ذ╪د╪ز', 'No orders'),
+              t('لا توجد طلبات', 'No orders'),
               style: GoogleFonts.cairo(
                 color: text,
                 fontSize: 18,
@@ -276,7 +309,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              t('╪│╪ز╪╕┘ç╪▒ ╪د┘╪╖┘╪ذ╪د╪ز ┘ç┘╪د', 'Orders will appear here'),
+              t('ستظهر الطلبات هنا', 'Orders will appear here'),
               style: GoogleFonts.cairo(color: dim, fontSize: 14),
             ),
           ],
@@ -293,7 +326,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
           Icon(Icons.error_outline, size: 48, color: Colors.red[300]),
           const SizedBox(height: 16),
           Text(
-            t('┘╪┤┘ ┘┘è ╪ز╪ص┘à┘è┘ ╪د┘╪╖┘╪ذ╪د╪ز', 'Failed to load orders'),
+            t('فشل في تحميل الطلبات', 'Failed to load orders'),
             style: GoogleFonts.cairo(
               color: text,
               fontSize: 16,
@@ -308,7 +341,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
               foregroundColor: Colors.black,
             ),
             child: Text(
-              t('╪ح╪╣╪د╪»╪ر ╪د┘┘à╪ص╪د┘ê┘╪ر', 'Retry'),
+              t('إعادة المحاولة', 'Retry'),
               style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
             ),
           ),
@@ -318,8 +351,7 @@ class _DeliveryOrdersScreenState extends State<DeliveryOrdersScreen>
   }
 }
 
-// ظ¤ظ¤ظ¤ Order Card ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
-
+// ─── _OrderCard remains unchanged ─────────────────────────────────
 class _OrderCard extends StatelessWidget {
   final Map<String, dynamic> order;
   final bool isArabic;
@@ -354,21 +386,22 @@ class _OrderCard extends StatelessWidget {
     final hasRating = order['rating'] != null;
     final deliveredAt = order['deliveredAt'] as String?;
 
-    final pickup = isArabic
-        ? (order['pickup'].isNotEmpty ? order['pickup'] : order['pickupEn'])
-        : (order['pickupEn'].isNotEmpty ? order['pickupEn'] : order['pickup']);
-    final dropoff = isArabic
-        ? (order['dropoff'].isNotEmpty ? order['dropoff'] : order['dropoffEn'])
-        : (order['dropoffEn'].isNotEmpty
-            ? order['dropoffEn']
-            : order['dropoff']);
-    final customer = isArabic
-        ? (order['customer'].isNotEmpty
-            ? order['customer']
-            : order['customerEn'])
-        : (order['customerEn'].isNotEmpty
-            ? order['customerEn']
-            : order['customer']);
+    final pickup = (order['pickup'] as String? ?? '').isNotEmpty
+        ? (order['pickup'] as String)
+        : (order['pickupEn'] as String? ?? '');
+    final dropoff = (order['dropoff'] as String? ?? '').isNotEmpty
+        ? (order['dropoff'] as String)
+        : (order['dropoffEn'] as String? ?? '');
+    final customer = (order['customer'] as String? ?? '').isNotEmpty
+        ? (order['customer'] as String)
+        : (order['customerEn'] as String? ?? '');
+    final productName = isArabic
+        ? ((order['productName'] as String? ?? '').isNotEmpty
+            ? order['productName'] as String
+            : (order['productNameEn'] as String? ?? ''))
+        : ((order['productNameEn'] as String? ?? '').isNotEmpty
+            ? order['productNameEn'] as String
+            : (order['productName'] as String? ?? ''));
 
     final statusColor = isCompleted
         ? Colors.green
@@ -391,7 +424,7 @@ class _OrderCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ظ¤ظ¤ Header ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Header ──────────────────────────────────────────────
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -425,7 +458,7 @@ class _OrderCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          t('┘é┘è╪» ╪د┘╪ز┘é┘è┘è┘à', 'Pending review'),
+                          t('قيد التقييم', 'Pending review'),
                           style: GoogleFonts.cairo(
                             color: dim,
                             fontSize: 10,
@@ -441,7 +474,7 @@ class _OrderCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          t('┘à┘╪║┘è', 'Cancelled'),
+                          t('ملغي', 'Cancelled'),
                           style: GoogleFonts.cairo(
                             color: Colors.red,
                             fontSize: 10,
@@ -463,7 +496,7 @@ class _OrderCard extends StatelessWidget {
                                 color: Colors.green, size: 14),
                             const SizedBox(width: 4),
                             Text(
-                              t('╪ز┘à ╪د┘╪ز┘ê╪╡┘è┘', 'Delivered'),
+                              t('تم التوصيل', 'Delivered'),
                               style: GoogleFonts.cairo(
                                 color: Colors.green,
                                 fontSize: 10,
@@ -477,9 +510,31 @@ class _OrderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
 
-            // ظ¤ظ¤ Status + Timestamp ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Product name ─────────────────────────────────────────
+            if (productName.isNotEmpty) ...[
+              Row(
+                children: [
+                  Icon(Icons.inventory_2_outlined, size: 13, color: dim),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      productName,
+                      style: GoogleFonts.cairo(
+                        color: dim,
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+
+            // ── Status + Timestamp ──────────────────────────────────
             Row(
               children: [
                 Container(
@@ -493,10 +548,10 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   isCompleted
-                      ? t('┘à┘â╪ز┘à┘', 'Completed')
+                      ? t('مكتمل', 'Completed')
                       : isCancelled
-                          ? t('┘à┘╪║┘è', 'Cancelled')
-                          : t('┘é┘è╪» ╪د┘╪ز┘┘┘è╪░', 'In Progress'),
+                          ? t('ملغي', 'Cancelled')
+                          : t('قيد التنفيذ', 'In Progress'),
                   style: GoogleFonts.cairo(
                     color: statusColor,
                     fontSize: 12,
@@ -515,7 +570,7 @@ class _OrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            // ظ¤ظ¤ Due time (prominent for upcoming) ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Due time (prominent for upcoming) ──────────────────
             if (isUpcoming && dueDisplay != null) ...[
               Container(
                 padding:
@@ -549,7 +604,7 @@ class _OrderCard extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
-            // ظ¤ظ¤ Pickup ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Pickup ─────────────────────────────────────────────
             Row(
               children: [
                 Container(
@@ -576,7 +631,7 @@ class _OrderCard extends StatelessWidget {
               ],
             ),
 
-            // ظ¤ظ¤ Dropoff ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Dropoff ────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
               child: Container(
@@ -612,7 +667,7 @@ class _OrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // ظ¤ظ¤ Footer ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Footer ─────────────────────────────────────────────
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -634,7 +689,7 @@ class _OrderCard extends StatelessWidget {
                     Icon(Icons.directions_car_outlined, color: dim, size: 14),
                     const SizedBox(width: 4),
                     Text(
-                      '${order['distance']} ${t('┘â┘à', 'km')}',
+                      '${order['distance']} ${t('كم', 'km')}',
                       style: GoogleFonts.cairo(
                         color: dim,
                         fontSize: 12,
@@ -649,7 +704,7 @@ class _OrderCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'ظéز${(order['earnings'] as double).toStringAsFixed(0)}',
+                        '₪${(order['earnings'] as double).toStringAsFixed(0)}',
                         style: GoogleFonts.cairo(
                           color: accent,
                           fontWeight: FontWeight.bold,
@@ -662,7 +717,7 @@ class _OrderCard extends StatelessWidget {
               ],
             ),
 
-            // ظ¤ظ¤ Cancelled reason ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
+            // ── Cancelled reason ──────────────────────────────────
             if (isCancelled &&
                 (order['reason'] != null || order['reasonEn'] != null)) ...[
               const SizedBox(height: 8),
@@ -701,25 +756,25 @@ class _OrderCard extends StatelessWidget {
         final dateObj = DateTime.parse(date);
         final weekdays = isArabic
             ? [
-                '╪د┘╪ث╪ص╪»',
-                '╪د┘╪ح╪س┘┘è┘',
-                '╪د┘╪س┘╪د╪س╪د╪ة',
-                '╪د┘╪ث╪▒╪ذ╪╣╪د╪ة',
-                '╪د┘╪«┘à┘è╪│',
-                '╪د┘╪ش┘à╪╣╪ر',
-                '╪د┘╪│╪ذ╪ز'
+                'الأحد',
+                'الإثنين',
+                'الثلاثاء',
+                'الأربعاء',
+                'الخميس',
+                'الجمعة',
+                'السبت'
               ]
             : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         final weekday = weekdays[dateObj.weekday % 7];
         if (isArabic) {
-          return '┘à┘ê╪╣╪» ╪د┘╪ز╪│┘┘è┘à: $weekday╪î $date $time';
+          return 'موعد التسليم: $weekday، $date $time';
         } else {
           return 'Due: $weekday, $date at $time';
         }
       }
-      return isArabic ? '╪د┘┘à┘ê╪╣╪»: $due' : 'Due: $due';
+      return isArabic ? 'الموعد: $due' : 'Due: $due';
     } catch (_) {
-      return isArabic ? '╪د┘┘à┘ê╪╣╪»: $due' : 'Due: $due';
+      return isArabic ? 'الموعد: $due' : 'Due: $due';
     }
   }
 }

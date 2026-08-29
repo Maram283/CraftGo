@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../screens/artisan/craftsman_category_screen.dart';
-import 'customer_login_screen.dart';
-import '../screens/admin/admin_login_screen.dart';
+import 'customer_signup_screen.dart';
 import '../screens/exhibitions/exhibition_owner_login_screen.dart';
-import '../screens/delivery/delivery_login_screen.dart'; // new
+import '../screens/delivery/delivery_login_screen.dart';
 import '../app_state.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
@@ -24,42 +23,16 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   @override
   void initState() {
     super.initState();
-    _checkAutoLogin();
 
     _entranceController = AnimationController(
       vsync: this,
-      duration:
-      const Duration(milliseconds: 1500), // slightly longer for 5 cards
+      duration: const Duration(milliseconds: 1500),
     );
     _shimmerController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
     )..repeat();
     _entranceController.forward();
-  }
-
-  Future<void> _checkAutoLogin() async {
-    final appState = context.read<AppState>();
-
-    // Only call loadSession if the AppState hasn't been initialised yet
-    // (i.e. cold start). After a logout, AppState.isLoggedIn is already
-    // false in-memory, so we must NOT reload from SharedPreferences —
-    // that would revive the old session token.
-    if (!appState.isLoggedIn && !appState.isGuest) {
-      await appState.loadSession();
-    }
-
-    if (!mounted) return;
-
-    // Only redirect when a complete, valid session is actually loaded.
-    if (appState.isLoggedIn || appState.isGuest) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => appState.getShellForActiveRole(),
-        ),
-      );
-    }
   }
 
   @override
@@ -71,9 +44,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
   // Title animation
   Animation<double> get _titleFade => CurvedAnimation(
-    parent: _entranceController,
-    curve: const Interval(0.0, 0.4, curve: Curves.easeOut),
-  );
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.4, curve: Curves.easeOut),
+      );
   Animation<Offset> get _titleSlide =>
       Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
         CurvedAnimation(
@@ -84,9 +57,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
   // Card 1: Craftsman
   Animation<double> get _card1Fade => CurvedAnimation(
-    parent: _entranceController,
-    curve: const Interval(0.1, 0.4, curve: Curves.easeOut),
-  );
+        parent: _entranceController,
+        curve: const Interval(0.1, 0.4, curve: Curves.easeOut),
+      );
   Animation<Offset> get _card1Slide =>
       Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
         CurvedAnimation(
@@ -97,9 +70,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
   // Card 2: Customer
   Animation<double> get _card2Fade => CurvedAnimation(
-    parent: _entranceController,
-    curve: const Interval(0.2, 0.5, curve: Curves.easeOut),
-  );
+        parent: _entranceController,
+        curve: const Interval(0.2, 0.5, curve: Curves.easeOut),
+      );
   Animation<Offset> get _card2Slide =>
       Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
         CurvedAnimation(
@@ -108,25 +81,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
         ),
       );
 
-  // Card 3: Admin
+  // Card 3: Delivery
   Animation<double> get _card3Fade => CurvedAnimation(
-    parent: _entranceController,
-    curve: const Interval(0.3, 0.6, curve: Curves.easeOut),
-  );
-  Animation<Offset> get _card3Slide =>
-      Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
-        CurvedAnimation(
-          parent: _entranceController,
-          curve: const Interval(0.3, 0.6, curve: Curves.easeOutCubic),
-        ),
+        parent: _entranceController,
+        curve: const Interval(0.4, 0.7, curve: Curves.easeOut),
       );
-
-  // Card 4: Delivery (new)
-  Animation<double> get _card4Fade => CurvedAnimation(
-    parent: _entranceController,
-    curve: const Interval(0.4, 0.7, curve: Curves.easeOut),
-  );
-  Animation<Offset> get _card4Slide =>
+  Animation<Offset> get _card3Slide =>
       Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
         CurvedAnimation(
           parent: _entranceController,
@@ -134,12 +94,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
         ),
       );
 
-  // Card 5: Exhibition Owner
-  Animation<double> get _card5Fade => CurvedAnimation(
-    parent: _entranceController,
-    curve: const Interval(0.5, 0.8, curve: Curves.easeOut),
-  );
-  Animation<Offset> get _card5Slide =>
+  // Card 4: Exhibition Owner
+  Animation<double> get _card4Fade => CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.5, 0.8, curve: Curves.easeOut),
+      );
+  Animation<Offset> get _card4Slide =>
       Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
         CurvedAnimation(
           parent: _entranceController,
@@ -160,10 +120,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     final cardBorderColor = isDarkMode
         ? Colors.white.withValues(alpha: 0.12)
         : Colors.black.withValues(alpha: 0.08);
-    final topIconColor = isDarkMode ? Colors.white : Colors.black87;
-    final topButtonBackground =
-    isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-    final chipBorderColor = isDarkMode ? Colors.white12 : Colors.black12;
     final direction = isArabic ? TextDirection.rtl : TextDirection.ltr;
 
     return Directionality(
@@ -176,7 +132,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
               constraints: const BoxConstraints(maxWidth: 430),
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                 child: Column(
                   children: [
                     // Top Bar
@@ -262,8 +219,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            t('حدد طبيعة حسابك للمتابعة',
-                                'Select your account type to proceed', appState),
+                            t(
+                                'حدد طبيعة حسابك للمتابعة',
+                                'Select your account type to proceed',
+                                appState),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Color(0xFFD4A017),
@@ -276,7 +235,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     ),
                     const SizedBox(height: 32),
 
-                    // ── Cards (all with same gold accent) ──────────────────
+                    // ── Cards ──────────────────────────────────────────
 
                     // 1. Craftsman
                     AnimatedBuilder(
@@ -318,7 +277,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // 2. Customer (looking for craftsman)
+                    // 2. Customer – goes to CustomerSignupScreen
                     AnimatedBuilder(
                       animation: _entranceController,
                       builder: (context, child) {
@@ -346,7 +305,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (loginCtx) => const CustomerLoginScreen(),
+                              builder: (context) =>
+                                  const CustomerSignupScreen(),
                             ),
                           );
                         },
@@ -354,7 +314,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // 3. Admin
+                    // 3. Delivery
                     AnimatedBuilder(
                       animation: _entranceController,
                       builder: (context, child) {
@@ -367,50 +327,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         );
                       },
                       child: RoleCard(
-                        icon: Icons.admin_panel_settings_outlined,
-                        title:
-                        t('إدارة النظام', 'System Administration', appState),
-                        description: t(
-                            'الدخول بصلاحيات الأدمن لإدارة التطبيق والتحكم بالمستخدمين.',
-                            'Access with admin privileges to manage the application and users.',
-                            appState),
-                        isDarkMode: isDarkMode,
-                        primaryTextColor: primaryTextColor,
-                        secondaryTextColor: secondaryTextColor,
-                        cardBorderColor: cardBorderColor,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => AdminLoginScreen(
-                                isArabic: isArabic,
-                                isDarkMode: isDarkMode,
-                                onToggleLanguage: appState.toggleLanguage,
-                                onToggleTheme: appState.toggleTheme,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 4. Delivery (NEW)
-                    AnimatedBuilder(
-                      animation: _entranceController,
-                      builder: (context, child) {
-                        return FadeTransition(
-                          opacity: _card4Fade,
-                          child: SlideTransition(
-                            position: _card4Slide,
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: RoleCard(
                         icon: Icons.local_shipping_outlined,
-                        title:
-                        t('مندوب توصيل', 'Delivery Representative', appState),
+                        title: t(
+                            'مندوب توصيل', 'Delivery Representative', appState),
                         description: t(
                             'قم بإدارة رحلات التوصيل الخاصة بك وتوصيل طلبات الحرفيين للزبائن بسهولة.',
                             'Manage your delivery trips and easily deliver artisans\' orders to customers.',
@@ -419,7 +338,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         primaryTextColor: primaryTextColor,
                         secondaryTextColor: secondaryTextColor,
                         cardBorderColor: cardBorderColor,
-                        // no accentColor → uses default gold
                         onTap: () {
                           Navigator.push(
                             context,
@@ -432,14 +350,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // 5. Exhibition Owner
+                    // 4. Exhibition Owner
                     AnimatedBuilder(
                       animation: _entranceController,
                       builder: (context, child) {
                         return FadeTransition(
-                          opacity: _card5Fade,
+                          opacity: _card4Fade,
                           child: SlideTransition(
-                            position: _card5Slide,
+                            position: _card4Slide,
                             child: child,
                           ),
                         );
@@ -455,13 +373,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         primaryTextColor: primaryTextColor,
                         secondaryTextColor: secondaryTextColor,
                         cardBorderColor: cardBorderColor,
-                        // no accentColor → uses default gold (same as others)
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
-                              const ExhibitionOwnerLoginScreen(),
+                                  const ExhibitionOwnerLoginScreen(),
                             ),
                           );
                         },
@@ -487,7 +404,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     final appState = context.watch<AppState>();
     final isDarkMode = appState.isDarkMode;
     final topButtonBackground =
-    isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+        isDarkMode ? const Color(0xFF1C2431) : Colors.white;
     final chipBorderColor = isDarkMode ? Colors.white12 : Colors.black12;
     final topIconColor = isDarkMode ? Colors.white : Colors.black87;
 
@@ -533,7 +450,7 @@ class RoleCard extends StatefulWidget {
   final Color primaryTextColor;
   final Color secondaryTextColor;
   final Color cardBorderColor;
-  final Color? accentColor; // if null, uses default gold
+  final Color? accentColor;
 
   const RoleCard({
     super.key,
@@ -598,8 +515,8 @@ class _RoleCardState extends State<RoleCard> {
                   color: _isHovered
                       ? const Color(0xFFD4A017).withValues(alpha: 0.25)
                       : (widget.isDarkMode
-                      ? const Color(0xFFD4A017).withValues(alpha: 0.03)
-                      : Colors.black.withValues(alpha: 0.04)),
+                          ? const Color(0xFFD4A017).withValues(alpha: 0.03)
+                          : Colors.black.withValues(alpha: 0.04)),
                   blurRadius: _isHovered ? 25 : 15,
                   spreadRadius: _isHovered ? 1 : 0,
                   offset: _isHovered ? const Offset(0, 10) : const Offset(0, 6),
@@ -618,19 +535,18 @@ class _RoleCardState extends State<RoleCard> {
                       end: Alignment.bottomRight,
                       colors: widget.isDarkMode
                           ? [
-                        Colors.white.withValues(alpha: 0.06),
-                        Colors.white.withValues(alpha: 0.015),
-                      ]
+                              Colors.white.withValues(alpha: 0.06),
+                              Colors.white.withValues(alpha: 0.015),
+                            ]
                           : [
-                        Colors.black.withValues(alpha: 0.03),
-                        Colors.black.withValues(alpha: 0.005),
-                      ],
+                              Colors.black.withValues(alpha: 0.03),
+                              Colors.black.withValues(alpha: 0.005),
+                            ],
                     ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Icon box – default gold gradient, override only if accentColor is provided
                       Container(
                         width: 55,
                         height: 55,
@@ -639,20 +555,20 @@ class _RoleCardState extends State<RoleCard> {
                           gradient: LinearGradient(
                             colors: widget.accentColor != null
                                 ? [
-                              widget.accentColor!,
-                              widget.accentColor!.withValues(alpha: 0.8),
-                            ]
+                                    widget.accentColor!,
+                                    widget.accentColor!.withValues(alpha: 0.8),
+                                  ]
                                 : const [
-                              Color(0xFFF7B500),
-                              Color(0xFFD89A00),
-                            ],
+                                    Color(0xFFF7B500),
+                                    Color(0xFFD89A00),
+                                  ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: (widget.accentColor ??
-                                  const Color(0xFFF7B500))
+                                      const Color(0xFFF7B500))
                                   .withValues(alpha: 0.3),
                               blurRadius: 10,
                               offset: const Offset(0, 4),

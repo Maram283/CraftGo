@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -68,18 +69,10 @@ class CraftsmanShell extends StatefulWidget {
   final String craftsmanBio;
   final String craftsmanExperience;
 
-  /// The preferred field. Pass the real backend value:
-  /// not_submitted, pending_review, approved, rejected, retake_required.
   final String? verificationStatus;
-
-  /// Optional rejection/retake reason returned by the backend.
   final String? verificationReason;
-
-  /// Backward compatibility with the old code.
   final bool isVerified;
   final bool isPending;
-
-  /// Optional actions for rejected / retake-required accounts.
   final VoidCallback? onResubmitDocuments;
   final VoidCallback? onViewSubmission;
 
@@ -123,14 +116,6 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
     final appState = context.read<AppState>();
     _craftsmanId = appState.userId ?? '';
 
-    // Load protected craftsman data for approved accounts.
-    //
-    // IMPORTANT:
-    // Do NOT show the approval congratulations dialog here.
-    // initState also runs when an already-approved artisan logs in again,
-    // so showing it here would make old approved accounts see the dialog
-    // repeatedly. The dialog is shown only on a real status transition
-    // from non-approved -> approved inside didUpdateWidget().
     if (_craftsmanId.isNotEmpty && _isApproved) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -140,9 +125,9 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   }
 
   Future<void> _checkApprovalNotification() async {
-    final hasSeen = await SessionService.hasSeenApprovalDialog(userId: _craftsmanId);
+    final hasSeen =
+        await SessionService.hasSeenApprovalDialog(userId: _craftsmanId);
     if (!hasSeen && mounted) {
-      // Save FIRST before showing — prevents showing again if widget rebuilds
       await SessionService.setHasSeenApprovalDialog(userId: _craftsmanId);
       if (mounted) _showApprovalSuccessDialog();
     }
@@ -165,7 +150,9 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.3), width: 1.5),
+              border: Border.all(
+                  color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
+                  width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFFD4AF37).withValues(alpha: 0.2),
@@ -177,7 +164,6 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Animated Icon (Scaling effect)
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0.0, end: 1.0),
                   duration: const Duration(milliseconds: 800),
@@ -193,7 +179,8 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: const Color(0xFFD4AF37).withValues(alpha: 0.1),
-                      border: Border.all(color: const Color(0xFFD4AF37), width: 2),
+                      border:
+                          Border.all(color: const Color(0xFFD4AF37), width: 2),
                     ),
                     child: const Icon(
                       Icons.celebration_rounded,
@@ -203,7 +190,6 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Title
                 Text(
                   _isArabic ? 'تهانينا!' : 'Congratulations!',
                   style: const TextStyle(
@@ -214,7 +200,6 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // Message
                 Text(
                   _isArabic
                       ? 'تمت الموافقة على حسابك كحرفي من قبل الإدارة.\nيمكنك الآن البدء في إضافة منتجاتك واستقبال الطلبات وإدارة متجرك بالكامل.'
@@ -227,7 +212,6 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                // Button
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -278,24 +262,17 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
       isPending: oldWidget.isPending,
     );
 
-    final becameApproved =
-        oldStatus != CraftsmanVerificationStatus.approved &&
-            _status == CraftsmanVerificationStatus.approved;
+    final becameApproved = oldStatus != CraftsmanVerificationStatus.approved &&
+        _status == CraftsmanVerificationStatus.approved;
 
     if (becameApproved && _craftsmanId.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-
-        // Unlock/fetch protected artisan data immediately after approval.
         context.read<CustomOrderProvider>().loadForArtisan(_craftsmanId);
-
-        // Show Congratulations only for this genuine approval transition.
-        // SessionService still guards against duplicate calls/rebuilds.
         _checkApprovalNotification();
       });
     }
 
-    // If status changes while the user is on a locked tab, return to Home.
     if (!_isApproved && _currentIndex != 0 && _currentIndex != 4) {
       _currentIndex = 0;
     }
@@ -316,15 +293,13 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   }
 
   CraftsmanVerificationStatus get _status => _resolveStatus(
-    status: widget.verificationStatus,
-    isVerified: widget.isVerified,
-    isPending: widget.isPending,
-  );
+        status: widget.verificationStatus,
+        isVerified: widget.isVerified,
+        isPending: widget.isPending,
+      );
 
   bool get _isApproved => _status == CraftsmanVerificationStatus.approved;
   bool get _isLocked => !_isApproved;
-  bool get _isPending =>
-      _status == CraftsmanVerificationStatus.pendingReview;
 
   void _toggleLanguage() {
     setState(() => _isArabic = !_isArabic);
@@ -350,60 +325,56 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
       ? ['الرئيسية', 'عروضي', 'الطلبات', 'الرسائل', 'حسابي']
       : ['Home', 'My Offers', 'Orders', 'Messages', 'Profile'];
 
-  String get _name =>
-      context.read<AppState>().userName ?? widget.craftsmanName;
+  String get _name => context.read<AppState>().userName ?? widget.craftsmanName;
   String get _city => widget.craftsmanCity;
   String get _bio => widget.craftsmanBio;
   String get _experience => widget.craftsmanExperience;
 
   List<Widget> get _pages => [
-    CraftsmanDashboard(
-      key: ValueKey('craftsman-dashboard-$_dashboardRefreshKey'),
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-      onToggleLanguage: _toggleLanguage,
-      onToggleTheme: _toggleTheme,
-      name: _name,
-      categoryTitleAr: widget.craftsmanCategoryAr,
-      categoryTitleEn: widget.craftsmanCategoryEn,
-      city: _city,
-      bio: _bio,
-      experience: _experience,
-      isVerified: _isApproved,
-      isPending: _isLocked,
-      craftsmanId: _craftsmanId,
-    ),
-    _buildPreviewPage(
-      CraftsmanOffersScreen(
-        isArabic: _isArabic,
-        isDarkMode: _isDarkMode,
-        artisanId: _craftsmanId,
-      ),
-    ),
-    _buildPreviewPage(
-      CraftsmanOrdersScreen(
-        isArabic: _isArabic,
-        isDarkMode: _isDarkMode,
-        artisanId: _craftsmanId,
-      ),
-    ),
-    _buildPreviewPage(
-      ChatInboxScreen(
-        isArabic: _isArabic,
-        isDarkMode: _isDarkMode,
-      ),
-    ),
-    // Profile must remain scrollable even while the artisan account is pending,
-    // so the user can reach account settings and Logout. Other protected tabs
-    // still use _buildPreviewPage and remain locked until approval.
-    CraftsmanProfileScreen(
-      isArabic: _isArabic,
-      isDarkMode: _isDarkMode,
-      onToggleLanguage: _toggleLanguage,
-      onToggleTheme: _toggleTheme,
-      craftsmanId: _craftsmanId,
-    ),
-  ];
+        CraftsmanDashboard(
+          key: ValueKey('craftsman-dashboard-$_dashboardRefreshKey'),
+          isArabic: _isArabic,
+          isDarkMode: _isDarkMode,
+          onToggleLanguage: _toggleLanguage,
+          onToggleTheme: _toggleTheme,
+          name: _name,
+          categoryTitleAr: widget.craftsmanCategoryAr,
+          categoryTitleEn: widget.craftsmanCategoryEn,
+          city: _city,
+          bio: _bio,
+          experience: _experience,
+          isVerified: _isApproved,
+          isPending: _isLocked,
+          craftsmanId: _craftsmanId,
+        ),
+        _buildPreviewPage(
+          CraftsmanOffersScreen(
+            isArabic: _isArabic,
+            isDarkMode: _isDarkMode,
+            artisanId: _craftsmanId,
+          ),
+        ),
+        _buildPreviewPage(
+          CraftsmanOrdersScreen(
+            isArabic: _isArabic,
+            isDarkMode: _isDarkMode,
+            artisanId: _craftsmanId,
+          ),
+        ),
+        _buildPreviewPage(
+          ChatInboxScreen(
+            isArabic: _isArabic,
+            isDarkMode: _isDarkMode,
+          ),
+        ),
+        CraftsmanProfileScreen(
+          isArabic: _isArabic,
+          isDarkMode: _isDarkMode,
+          onToggleLanguage: _toggleLanguage,
+          onToggleTheme: _toggleTheme,
+          craftsmanId: _craftsmanId,
+        ),
+      ];
 
   Widget _buildPreviewPage(Widget child) {
     if (_isApproved) return child;
@@ -467,90 +438,6 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
     );
   }
 
-  Widget _buildLockedPage(IconData icon, String title) {
-    return ColoredBox(
-      color: bg,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD4A017).withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0xFFD4A017).withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(icon, size: 38, color: const Color(0xFFD4A017)),
-                    const Positioned(
-                      right: 15,
-                      bottom: 14,
-                      child: Icon(
-                        Icons.lock_rounded,
-                        size: 20,
-                        color: Color(0xFFD4A017),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: GoogleFonts.cairo(
-                  color: text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _lockedDescription,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.cairo(
-                  color: secondaryText,
-                  fontSize: 14,
-                  height: 1.6,
-                ),
-              ),
-              if (_status == CraftsmanVerificationStatus.rejected ||
-                  _status == CraftsmanVerificationStatus.retakeRequired) ...[
-                const SizedBox(height: 22),
-                ElevatedButton.icon(
-                  onPressed: widget.onResubmitDocuments,
-                  icon: const Icon(Icons.upload_file_rounded),
-                  label: Text(
-                    _isArabic ? 'إعادة رفع المستندات' : 'Resubmit Documents',
-                    style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD4A017),
-                    foregroundColor: Colors.black87,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 13,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   String get _lockedDescription {
     switch (_status) {
       case CraftsmanVerificationStatus.pendingReview:
@@ -575,13 +462,8 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   }
 
   void _onTabTapped(int index) {
-    // Pending artisans may explore every interface.
-    // Protected actions inside preview pages remain disabled until approval.
     setState(() {
       _currentIndex = index;
-
-      // Refresh Home every time it is selected by recreating only the
-      // CraftsmanDashboard. Its initState will fetch the latest stats.
       if (index == 0) {
         _dashboardRefreshKey++;
       }
@@ -712,14 +594,14 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
                             onPressed: widget.onResubmitDocuments == null
                                 ? null
                                 : () {
-                              Navigator.pop(sheetContext);
-                              widget.onResubmitDocuments!.call();
-                            },
+                                    Navigator.pop(sheetContext);
+                                    widget.onResubmitDocuments!.call();
+                                  },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFD4A017),
                               foregroundColor: Colors.black87,
-                              disabledBackgroundColor:
-                              const Color(0xFFD4A017).withValues(alpha: 0.35),
+                              disabledBackgroundColor: const Color(0xFFD4A017)
+                                  .withValues(alpha: 0.35),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -906,92 +788,178 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        backgroundColor: bg,
-        appBar: AppBar(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _isDarkMode
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: Scaffold(
           backgroundColor: bg,
-          elevation: 0,
-          toolbarHeight: 0,
-        ),
-        body: Column(
-          children: [
-            _buildStatusBanner(),
-            Expanded(
-              child: IndexedStack(
-                index: _currentIndex,
-                children: _pages,
+          appBar: AppBar(
+            backgroundColor: surface,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            automaticallyImplyLeading: false,
+            titleSpacing: 0,
+            leadingWidth: 96,
+            title: Text(
+              'CraftGo',
+              style: GoogleFonts.playfairDisplay(
+                color: accent,
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
               ),
             ),
-          ],
+            centerTitle: true,
+            leading: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _topBarButton(
+                    icon: Icons.language,
+                    label: _isArabic ? 'EN' : 'عربي',
+                    onTap: _toggleLanguage,
+                    color: text,
+                    bg: surface,
+                    border: border,
+                  ),
+                  const SizedBox(width: 4),
+                  _topBarButton(
+                    icon: _isDarkMode
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    label: '',
+                    onTap: _toggleTheme,
+                    color: text,
+                    bg: surface,
+                    border: border,
+                  ),
+                ],
+              ),
+            ),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Divider(height: 1, color: border),
+            ),
+          ),
+          body: Column(
+            children: [
+              _buildStatusBanner(),
+              Expanded(
+                child: IndexedStack(
+                  index: _currentIndex,
+                  children: _pages,
+                ),
+              ),
+            ],
+          ),
+          bottomNavigationBar: Theme(
+            data: Theme.of(context).copyWith(
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: surface,
+                border: Border(top: BorderSide(color: border)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: _currentIndex,
+                onTap: _onTabTapped,
+                backgroundColor: surface,
+                type: BottomNavigationBarType.fixed,
+                selectedItemColor: accent,
+                unselectedItemColor: unselected,
+                selectedFontSize: 12,
+                unselectedFontSize: 11,
+                selectedLabelStyle:
+                    GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                unselectedLabelStyle:
+                    GoogleFonts.cairo(fontWeight: FontWeight.normal),
+                items: [
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.home_outlined, size: 24),
+                    activeIcon: const Icon(Icons.home_filled, size: 26),
+                    label: _titles[0],
+                  ),
+                  BottomNavigationBarItem(
+                    icon: _navIcon(
+                      Icons.storefront_outlined,
+                      locked: _isLocked,
+                    ),
+                    activeIcon: const Icon(Icons.storefront, size: 26),
+                    label: _titles[1],
+                  ),
+                  BottomNavigationBarItem(
+                    icon: _navIcon(
+                      Icons.receipt_long_outlined,
+                      locked: _isLocked,
+                    ),
+                    activeIcon: const Icon(Icons.receipt_long, size: 26),
+                    label: _titles[2],
+                  ),
+                  BottomNavigationBarItem(
+                    icon: _navIcon(
+                      Icons.chat_bubble_outline_rounded,
+                      locked: _isLocked,
+                    ),
+                    activeIcon: const Icon(Icons.chat_bubble_rounded, size: 26),
+                    label: _titles[3],
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.person_outline_rounded, size: 24),
+                    activeIcon: const Icon(Icons.person_rounded, size: 26),
+                    label: _titles[4],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        bottomNavigationBar: Theme(
-          data: Theme.of(context).copyWith(
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: surface,
-              border: Border(top: BorderSide(color: border)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, -4),
+      ),
+    );
+  }
+
+  Widget _topBarButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    required Color color,
+    required Color bg,
+    required Color border,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
-            ),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabTapped,
-              backgroundColor: surface,
-              type: BottomNavigationBarType.fixed,
-              selectedItemColor: accent,
-              unselectedItemColor: unselected,
-              selectedFontSize: 12,
-              unselectedFontSize: 11,
-              selectedLabelStyle:
-              GoogleFonts.cairo(fontWeight: FontWeight.bold),
-              unselectedLabelStyle:
-              GoogleFonts.cairo(fontWeight: FontWeight.normal),
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.home_outlined, size: 24),
-                  activeIcon: const Icon(Icons.home_filled, size: 26),
-                  label: _titles[0],
-                ),
-                BottomNavigationBarItem(
-                  icon: _navIcon(
-                    Icons.storefront_outlined,
-                    locked: _isLocked,
-                  ),
-                  activeIcon: const Icon(Icons.storefront, size: 26),
-                  label: _titles[1],
-                ),
-                BottomNavigationBarItem(
-                  icon: _navIcon(
-                    Icons.receipt_long_outlined,
-                    locked: _isLocked,
-                  ),
-                  activeIcon: const Icon(Icons.receipt_long, size: 26),
-                  label: _titles[2],
-                ),
-                BottomNavigationBarItem(
-                  icon: _navIcon(
-                    Icons.chat_bubble_outline_rounded,
-                    locked: _isLocked,
-                  ),
-                  activeIcon: const Icon(Icons.chat_bubble_rounded, size: 26),
-                  label: _titles[3],
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.person_outline_rounded, size: 24),
-                  activeIcon: const Icon(Icons.person_rounded, size: 26),
-                  label: _titles[4],
-                ),
-              ],
-            ),
-          ),
+              ),
+            ],
+          ],
         ),
       ),
     );

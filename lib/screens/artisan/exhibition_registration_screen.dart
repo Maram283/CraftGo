@@ -1,304 +1,25 @@
-﻿// import 'package:flutter/material.dart';
-// import 'package:google_fonts/google_fonts.dart';
-
-// class ExhibitionRegistrationScreen extends StatefulWidget {
-//   final bool isArabic;
-//   final bool isDarkMode;
-//   final Map<String, dynamic> exhibition;
-
-//   const ExhibitionRegistrationScreen({
-//     super.key,
-//     required this.isArabic,
-//     required this.isDarkMode,
-//     required this.exhibition,
-//   });
-
-//   @override
-//   State<ExhibitionRegistrationScreen> createState() =>
-//       _ExhibitionRegistrationScreenState();
-// }
-
-// class _ExhibitionRegistrationScreenState
-//     extends State<ExhibitionRegistrationScreen> {
-//   int _selectedBoothIndex = 0;
-//   bool _agreeTerms = false;
-//   bool _isSubmitting = false;
-
-//   List<Map<String, dynamic>> get _booths => [
-//         {'id': 'A1', 'price': 25.0, 'available': true},
-//         {'id': 'A2', 'price': 25.0, 'available': true},
-//         {'id': 'A3', 'price': 30.0, 'available': false},
-//         {'id': 'B1', 'price': 35.0, 'available': true},
-//         {'id': 'B2', 'price': 35.0, 'available': true},
-//         {'id': 'B3', 'price': 40.0, 'available': false},
-//       ];
-
-//   Color get bg =>
-//       widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
-//   Color get surface =>
-//       widget.isDarkMode ? const Color(0xFF1C2431) : Colors.white;
-//   Color get text => widget.isDarkMode ? Colors.white : Colors.black87;
-//   Color get dim => widget.isDarkMode ? Colors.white70 : Colors.black54;
-//   Color get border => widget.isDarkMode
-//       ? Colors.white.withValues(alpha: 0.1)
-//       : Colors.black.withValues(alpha: 0.08);
-//   Color get accent => const Color(0xFFD4A017);
-
-//   String t(String ar, String en) => widget.isArabic ? ar : en;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     final exhibitionName = widget.isArabic
-//         ? widget.exhibition['name']
-//         : widget.exhibition['nameEn'];
-//     final availableBooths = _booths.where((b) => b['available']).toList();
-
-//     return Scaffold(
-//       backgroundColor: bg,
-//       appBar: AppBar(
-//         backgroundColor: surface,
-//         elevation: 0,
-//         leading: IconButton(
-//           icon: Icon(
-//             widget.isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
-//             color: text,
-//           ),
-//           onPressed: () => Navigator.pop(context),
-//         ),
-//         title: Text(
-//           t('╪د┘╪ز╪│╪ش┘è┘ ┘┘è ╪د┘┘à╪╣╪▒╪╢', 'Register for Exhibition'),
-//           style: GoogleFonts.cairo(
-//             color: text,
-//             fontWeight: FontWeight.bold,
-//             fontSize: 18,
-//           ),
-//         ),
-//       ),
-//       body: Directionality(
-//         textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
-//         child: SingleChildScrollView(
-//           padding: const EdgeInsets.all(24),
-//           child: Column(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             children: [
-//               Text(
-//                 exhibitionName,
-//                 style: GoogleFonts.cairo(
-//                   color: text,
-//                   fontSize: 22,
-//                   fontWeight: FontWeight.bold,
-//                 ),
-//               ),
-//               const SizedBox(height: 8),
-//               Text(
-//                 t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â ┘ê╪│╪ش┘ ╪ص╪╢┘ê╪▒┘â ┘┘è ┘ç╪░╪د ╪د┘┘à╪╣╪▒╪╢',
-//                     'Choose your booth and register for this exhibition'),
-//                 style: TextStyle(color: dim, fontSize: 14),
-//               ),
-//               const SizedBox(height: 24),
-
-//               // ظ¤ظ¤ Booth selection ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
-//               Text(
-//                 t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â', 'Choose Your Booth'),
-//                 style: GoogleFonts.cairo(
-//                   color: text,
-//                   fontSize: 16,
-//                   fontWeight: FontWeight.bold,
-//                 ),
-//               ),
-//               const SizedBox(height: 12),
-//               Wrap(
-//                 spacing: 12,
-//                 runSpacing: 12,
-//                 children: _booths.map((booth) {
-//                   final isAvailable = booth['available'];
-//                   final isSelected =
-//                       _selectedBoothIndex == _booths.indexOf(booth);
-//                   return GestureDetector(
-//                     onTap: isAvailable
-//                         ? () => setState(
-//                             () => _selectedBoothIndex = _booths.indexOf(booth))
-//                         : null,
-//                     child: Container(
-//                       padding: const EdgeInsets.symmetric(
-//                           horizontal: 16, vertical: 10),
-//                       decoration: BoxDecoration(
-//                         color: isSelected
-//                             ? accent
-//                             : isAvailable
-//                                 ? surface
-//                                 : Colors.grey.withValues(alpha: 0.1),
-//                         borderRadius: BorderRadius.circular(12),
-//                         border: Border.all(
-//                           color: isSelected
-//                               ? accent
-//                               : isAvailable
-//                                   ? border
-//                                   : Colors.grey.withValues(alpha: 0.3),
-//                           width: 2,
-//                         ),
-//                       ),
-//                       child: Column(
-//                         children: [
-//                           Text(
-//                             booth['id'],
-//                             style: TextStyle(
-//                               color: isSelected
-//                                   ? Colors.black
-//                                   : isAvailable
-//                                       ? text
-//                                       : Colors.grey,
-//                               fontWeight: FontWeight.bold,
-//                               fontSize: 16,
-//                             ),
-//                           ),
-//                           const SizedBox(height: 4),
-//                           Text(
-//                             '${booth['price']} JOD',
-//                             style: TextStyle(
-//                               color: isSelected
-//                                   ? Colors.black
-//                                   : isAvailable
-//                                       ? dim
-//                                       : Colors.grey,
-//                               fontSize: 12,
-//                             ),
-//                           ),
-//                           if (!isAvailable)
-//                             Text(
-//                               t('┘à╪ص╪ش┘ê╪▓', 'Taken'),
-//                               style:
-//                                   TextStyle(color: Colors.grey, fontSize: 10),
-//                             ),
-//                         ],
-//                       ),
-//                     ),
-//                   );
-//                 }).toList(),
-//               ),
-//               const SizedBox(height: 24),
-
-//               // ظ¤ظ¤ Terms ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
-//               Row(
-//                 children: [
-//                   Checkbox(
-//                     value: _agreeTerms,
-//                     onChanged: (v) => setState(() => _agreeTerms = v ?? false),
-//                     activeColor: accent,
-//                   ),
-//                   Expanded(
-//                     child: Text(
-//                       t('╪ث┘ê╪د┘┘é ╪╣┘┘ë ╪┤╪▒┘ê╪╖ ╪د┘┘à╪┤╪د╪▒┘â╪ر ┘┘è ╪د┘┘à╪╣╪▒╪╢',
-//                           'I agree to the exhibition participation terms'),
-//                       style: TextStyle(color: text, fontSize: 13),
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//               const SizedBox(height: 24),
-
-//               // ظ¤ظ¤ Total ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
-//               Container(
-//                 padding: const EdgeInsets.all(16),
-//                 decoration: BoxDecoration(
-//                   color: surface,
-//                   borderRadius: BorderRadius.circular(16),
-//                   border: Border.all(color: border),
-//                 ),
-//                 child: Row(
-//                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                   children: [
-//                     Text(
-//                       t('╪د┘┘à╪ذ┘╪║ ╪د┘┘à╪╖┘┘ê╪ذ', 'Total Amount'),
-//                       style: TextStyle(
-//                           color: text,
-//                           fontWeight: FontWeight.bold,
-//                           fontSize: 16),
-//                     ),
-//                     Text(
-//                       '${_booths[_selectedBoothIndex]['price']} JOD',
-//                       style: TextStyle(
-//                           color: accent,
-//                           fontWeight: FontWeight.bold,
-//                           fontSize: 18),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//               const SizedBox(height: 32),
-
-//               // ظ¤ظ¤ Register Button ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤ظ¤
-//               SizedBox(
-//                 width: double.infinity,
-//                 height: 54,
-//                 child: ElevatedButton(
-//                   onPressed: (_agreeTerms && !_isSubmitting)
-//                       ? () async {
-//                           setState(() => _isSubmitting = true);
-//                           await Future.delayed(const Duration(seconds: 2));
-//                           setState(() => _isSubmitting = false);
-//                           if (!mounted) return;
-//                           Navigator.pop(context, true);
-//                           ScaffoldMessenger.of(context).showSnackBar(
-//                             SnackBar(
-//                               content: Text(
-//                                 t('╪ز┘à ╪د┘╪ز╪│╪ش┘è┘ ╪ذ┘╪ش╪د╪ص!',
-//                                     'Registration successful!'),
-//                               ),
-//                               backgroundColor: Colors.green,
-//                             ),
-//                           );
-//                         }
-//                       : null,
-//                   style: ElevatedButton.styleFrom(
-//                     backgroundColor: accent,
-//                     shape: RoundedRectangleBorder(
-//                       borderRadius: BorderRadius.circular(16),
-//                     ),
-//                   ),
-//                   child: _isSubmitting
-//                       ? const SizedBox(
-//                           width: 20,
-//                           height: 20,
-//                           child: CircularProgressIndicator(
-//                             color: Colors.black,
-//                             strokeWidth: 2,
-//                           ),
-//                         )
-//                       : Text(
-//                           t('╪ز╪ث┘â┘è╪» ╪د┘╪ز╪│╪ش┘è┘', 'Confirm Registration'),
-//                           style: TextStyle(
-//                             color: Colors.black,
-//                             fontWeight: FontWeight.bold,
-//                             fontSize: 16,
-//                           ),
-//                         ),
-//                 ),
-//               ),
-//               const SizedBox(height: 20),
-//             ],
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-// }
-import 'dart:ui' as ui;
+﻿import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../services/exhibitions_service.dart';
+import '../../services/payment_service.dart';
+import '../../app_state.dart';
 
 class ExhibitionRegistrationScreen extends StatefulWidget {
   final bool isArabic;
   final bool isDarkMode;
   final Map<String, dynamic> exhibition;
+  final String? craftsmanId;
+  final bool isInvited;
 
   const ExhibitionRegistrationScreen({
     super.key,
     required this.isArabic,
     required this.isDarkMode,
     required this.exhibition,
+    required this.craftsmanId,
+    this.isInvited = false,
   });
 
   @override
@@ -309,23 +30,21 @@ class ExhibitionRegistrationScreen extends StatefulWidget {
 class _ExhibitionRegistrationScreenState
     extends State<ExhibitionRegistrationScreen> {
   int _currentStep = 0;
-  int _selectedBoothIndex = 0;
   bool _agreeTerms = false;
   bool _isSubmitting = false;
+  bool _isLoading = true;
 
+  late List<Map<String, dynamic>> _booths;
+  int _selectedBoothIndex = 0;
+
+  // For payment step (only used if boothPrice > 0)
   final TextEditingController _cardNumberController = TextEditingController();
   final TextEditingController _expiryController = TextEditingController();
   final TextEditingController _cvvController = TextEditingController();
   final TextEditingController _cardHolderController = TextEditingController();
 
-  List<Map<String, dynamic>> get _booths => [
-        {'id': 'A1', 'price': 25.0, 'available': true},
-        {'id': 'A2', 'price': 25.0, 'available': true},
-        {'id': 'A3', 'price': 30.0, 'available': false},
-        {'id': 'B1', 'price': 35.0, 'available': true},
-        {'id': 'B2', 'price': 35.0, 'available': true},
-        {'id': 'B3', 'price': 40.0, 'available': false},
-      ];
+  // Track if we've fetched the latest exhibition details
+  Map<String, dynamic>? _exhibitionData;
 
   Color get bg =>
       widget.isDarkMode ? const Color(0xFF0D1420) : const Color(0xFFF5F6F8);
@@ -340,39 +59,145 @@ class _ExhibitionRegistrationScreenState
 
   String t(String ar, String en) => widget.isArabic ? ar : en;
 
-  // Ensure a valid booth index is selected.
-  void _ensureValidBooth() {
-    if (_booths.isEmpty) return;
-    if (_selectedBoothIndex < 0 || _selectedBoothIndex >= _booths.length) {
-      // Find first available
-      int firstAvailable = _booths.indexWhere((b) => b['available'] == true);
-      if (firstAvailable != -1) {
-        _selectedBoothIndex = firstAvailable;
-      } else {
-        _selectedBoothIndex = 0; // fallback
+  @override
+  void initState() {
+    super.initState();
+    _loadExhibitionDetails();
+  }
+
+  Future<void> _loadExhibitionDetails() async {
+    setState(() => _isLoading = true);
+    final id = widget.exhibition['id']?.toString();
+    if (id != null && id.isNotEmpty) {
+      final data = await ExhibitionsService.getExhibitionById(id);
+      if (data != null && mounted) {
+        setState(() {
+          _exhibitionData = data;
+          _loadBoothsFromData(data);
+          _isLoading = false;
+        });
+        return;
       }
+    }
+    // Fallback: use the passed exhibition data
+    setState(() {
+      _exhibitionData = widget.exhibition;
+      _loadBoothsFromData(widget.exhibition);
+      _isLoading = false;
+    });
+  }
+
+  void _loadBoothsFromData(Map<String, dynamic> exhibition) {
+    // Get existing participants (confirmed) with booth IDs
+    final participants = exhibition['ExhibitionCraftsmen'] as List? ?? [];
+    final takenBoothIds = participants
+        .where((p) => p['status'] == 'confirmed' && p['boothId'] != null)
+        .map((p) => p['boothId'].toString())
+        .toSet();
+
+    final layout = exhibition['boothLayout'];
+    if (layout is List && layout.isNotEmpty) {
+      _booths = layout.map<Map<String, dynamic>>((item) {
+        final id = item['id']?.toString() ?? 'Booth';
+        final price = (item['price'] ?? 0).toDouble();
+        final available = !takenBoothIds.contains(id);
+        return {
+          'id': id,
+          'price': price,
+          'available': available,
+        };
+      }).toList();
+    } else {
+      final rows = exhibition['boothRows'] ?? 2;
+      final cols = exhibition['boothColumns'] ?? 3;
+      final basePrice = (exhibition['boothPrice'] ?? 25.0).toDouble();
+      _booths = [];
+      for (int r = 0; r < rows; r++) {
+        for (int c = 0; c < cols; c++) {
+          final id = String.fromCharCode(65 + r) + (c + 1).toString();
+          final available = !takenBoothIds.contains(id);
+          _booths.add({
+            'id': id,
+            'price': basePrice,
+            'available': available,
+          });
+        }
+      }
+    }
+
+    if (_booths.isEmpty) {
+      _booths = [
+        {'id': 'A1', 'price': 25.0, 'available': true}
+      ];
+    }
+
+    _ensureValidBooth();
+  }
+
+  void _ensureValidBooth() {
+    if (_booths.isEmpty) {
+      _selectedBoothIndex = -1;
+      return;
+    }
+    if (_selectedBoothIndex < 0 || _selectedBoothIndex >= _booths.length) {
+      int firstAvailable = _booths.indexWhere((b) => b['available'] == true);
+      _selectedBoothIndex = firstAvailable != -1 ? firstAvailable : 0;
     }
   }
 
   @override
-  void initState() {
-    super.initState();
-    _ensureValidBooth();
+  void dispose() {
+    _cardNumberController.dispose();
+    _expiryController.dispose();
+    _cvvController.dispose();
+    _cardHolderController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    _ensureValidBooth(); // safety on each rebuild
+    _ensureValidBooth();
 
     final exhibitionName = widget.isArabic
         ? widget.exhibition['name']
         : widget.exhibition['nameEn'];
-    final selectedBooth =
-        _booths.isNotEmpty ? _booths[_selectedBoothIndex] : null;
-    final isAvailable = selectedBooth != null && selectedBooth['available'];
 
-    // If no booths available, show a message.
-    if (_booths.isEmpty) {
+    final selectedBooth = (_booths.isNotEmpty &&
+            _selectedBoothIndex >= 0 &&
+            _selectedBoothIndex < _booths.length)
+        ? _booths[_selectedBoothIndex]
+        : null;
+
+    final boothPrice = selectedBooth != null ? selectedBooth['price'] : 0.0;
+    final isFree = boothPrice == 0;
+
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: bg,
+        appBar: AppBar(
+          backgroundColor: surface,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(
+              widget.isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
+              color: text,
+            ),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(
+            t('التسجيل في المعرض', 'Register for Exhibition'),
+            style: GoogleFonts.cairo(
+              color: text,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_booths.isEmpty || _booths.every((b) => b['available'] == false)) {
       return Directionality(
         textDirection:
             widget.isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
@@ -391,7 +216,7 @@ class _ExhibitionRegistrationScreenState
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
-              t('╪د┘╪ز╪│╪ش┘è┘ ┘┘è ╪د┘┘à╪╣╪▒╪╢', 'Register for Exhibition'),
+              t('التسجيل في المعرض', 'Register for Exhibition'),
               style: GoogleFonts.cairo(
                 color: text,
                 fontWeight: FontWeight.bold,
@@ -400,9 +225,25 @@ class _ExhibitionRegistrationScreenState
             ),
           ),
           body: Center(
-            child: Text(
-              t('┘╪د ╪ز┘ê╪ش╪» ╪ث┘â╪┤╪د┘â ┘à╪ز╪د╪ص╪ر ╪ص╪د┘┘è╪د┘ï', 'No booths available'),
-              style: TextStyle(color: text),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.event_busy, size: 64, color: dim),
+                  const SizedBox(height: 16),
+                  Text(
+                    t('لا توجد أكشاك متاحة حالياً', 'No booths available'),
+                    style: TextStyle(color: text, fontSize: 18),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    t('جميع الأكشاك محجوزة لهذا المعرض',
+                        'All booths are taken for this exhibition'),
+                    style: TextStyle(color: dim, fontSize: 14),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -425,7 +266,7 @@ class _ExhibitionRegistrationScreenState
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            t('╪د┘╪ز╪│╪ش┘è┘ ┘┘è ╪د┘┘à╪╣╪▒╪╢', 'Register for Exhibition'),
+            t('التسجيل في المعرض', 'Register for Exhibition'),
             style: GoogleFonts.cairo(
               color: text,
               fontWeight: FontWeight.bold,
@@ -445,8 +286,9 @@ class _ExhibitionRegistrationScreenState
         body: IndexedStack(
           index: _currentStep,
           children: [
-            _buildBoothSelectionStep(exhibitionName),
-            _buildPaymentStep(selectedBooth),
+            _buildBoothSelectionStep(exhibitionName, selectedBooth),
+            // Skip payment step if free
+            isFree ? const SizedBox.shrink() : _buildPaymentStep(selectedBooth),
             _buildConfirmationStep(selectedBooth),
           ],
         ),
@@ -460,7 +302,7 @@ class _ExhibitionRegistrationScreenState
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => setState(() => _currentStep--),
-                          child: Text(t('╪د┘╪│╪د╪ذ┘é', 'Back')),
+                          child: Text(t('رجوع', 'Back')),
                         ),
                       ),
                     const SizedBox(width: 12),
@@ -469,9 +311,9 @@ class _ExhibitionRegistrationScreenState
                       child: ElevatedButton(
                         onPressed: _currentStep == 0
                             ? _canProceedStep0
-                                ? () => setState(() => _currentStep = 1)
+                                ? () => _handleNext()
                                 : null
-                            : _canProceedStep1
+                            : _canProceedStep1 && !_isSubmitting
                                 ? _processPayment
                                 : null,
                         style: ElevatedButton.styleFrom(
@@ -485,18 +327,31 @@ class _ExhibitionRegistrationScreenState
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: Text(
-                          _currentStep == 0
-                              ? t('╪د┘╪ز╪د┘┘è', 'Next')
-                              : t('╪ز╪ث┘â┘è╪» ╪د┘╪»┘╪╣', 'Confirm Payment'),
-                          style: TextStyle(
-                            color: (_currentStep == 0 && _canProceedStep0) ||
-                                    (_currentStep == 1 && _canProceedStep1)
-                                ? Colors.black
-                                : Colors.white70,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.black,
+                                ),
+                              )
+                            : Text(
+                                _currentStep == 0
+                                    ? t('التالي', 'Next')
+                                    : (isFree
+                                        ? t('تسجيل', 'Register')
+                                        : t('تأكيد الدفع', 'Confirm Payment')),
+                                style: TextStyle(
+                                  color:
+                                      (_currentStep == 0 && _canProceedStep0) ||
+                                              (_currentStep == 1 &&
+                                                  _canProceedStep1)
+                                          ? Colors.black
+                                          : Colors.white70,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -507,18 +362,48 @@ class _ExhibitionRegistrationScreenState
   }
 
   bool get _canProceedStep0 {
-    if (_booths.isEmpty) return false;
-    return _agreeTerms && _booths[_selectedBoothIndex]['available'];
+    if (_booths.isEmpty ||
+        _selectedBoothIndex < 0 ||
+        _selectedBoothIndex >= _booths.length) {
+      return false;
+    }
+    final selected = _booths[_selectedBoothIndex];
+    return _agreeTerms && selected['available'] == true;
   }
 
   bool get _canProceedStep1 {
+    // If free, no need for card details
+    final selectedBooth = (_booths.isNotEmpty &&
+            _selectedBoothIndex >= 0 &&
+            _selectedBoothIndex < _booths.length)
+        ? _booths[_selectedBoothIndex]
+        : null;
+    if (selectedBooth == null) return false;
+    if (selectedBooth['price'] == 0) return true; // free, always valid
     return _cardNumberController.text.trim().length >= 16 &&
         _expiryController.text.trim().length >= 5 &&
         _cvvController.text.trim().length >= 3 &&
         _cardHolderController.text.trim().isNotEmpty;
   }
 
-  Widget _buildBoothSelectionStep(String exhibitionName) {
+  void _handleNext() {
+    final selectedBooth = (_booths.isNotEmpty &&
+            _selectedBoothIndex >= 0 &&
+            _selectedBoothIndex < _booths.length)
+        ? _booths[_selectedBoothIndex]
+        : null;
+    if (selectedBooth == null) return;
+
+    // If booth is free, skip payment step and go directly to registration
+    if (selectedBooth['price'] == 0) {
+      _registerForExhibition(selectedBooth);
+    } else {
+      setState(() => _currentStep = 1);
+    }
+  }
+
+  Widget _buildBoothSelectionStep(
+      String exhibitionName, Map<String, dynamic>? selectedBooth) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -534,13 +419,13 @@ class _ExhibitionRegistrationScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â ┘ê╪│╪ش┘ ╪ص╪╢┘ê╪▒┘â ┘┘è ┘ç╪░╪د ╪د┘┘à╪╣╪▒╪╢',
+            t('اختر كشكك وسجل في هذا المعرض',
                 'Choose your booth and register for this exhibition'),
             style: TextStyle(color: dim, fontSize: 14),
           ),
           const SizedBox(height: 24),
           Text(
-            t('╪د╪«╪ز╪▒ ┘â╪┤┘â┘â', 'Choose Your Booth'),
+            t('اختر كشكك', 'Choose Your Booth'),
             style: GoogleFonts.cairo(
               color: text,
               fontSize: 16,
@@ -551,14 +436,18 @@ class _ExhibitionRegistrationScreenState
           Wrap(
             spacing: 12,
             runSpacing: 12,
-            children: _booths.map((booth) {
-              final isAvailable = booth['available'];
-              final isSelected = _selectedBoothIndex == _booths.indexOf(booth);
+            children: _booths.asMap().entries.map((entry) {
+              final index = entry.key;
+              final booth = entry.value;
+              final isAvailable = booth['available'] == true;
+              final isSelected = _selectedBoothIndex == index;
               return GestureDetector(
                 onTap: isAvailable
-                    ? () => setState(() {
-                          _selectedBoothIndex = _booths.indexOf(booth);
-                        })
+                    ? () {
+                        setState(() {
+                          _selectedBoothIndex = index;
+                        });
+                      }
                     : null,
                 child: Container(
                   padding:
@@ -582,7 +471,7 @@ class _ExhibitionRegistrationScreenState
                   child: Column(
                     children: [
                       Text(
-                        booth['id'],
+                        booth['id'].toString(),
                         style: TextStyle(
                           color: isSelected
                               ? Colors.black
@@ -595,7 +484,9 @@ class _ExhibitionRegistrationScreenState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${booth['price']} JOD',
+                        booth['price'] == 0
+                            ? t('مجاني', 'Free')
+                            : '${booth['price']} JOD',
                         style: TextStyle(
                           color: isSelected
                               ? Colors.black
@@ -607,8 +498,9 @@ class _ExhibitionRegistrationScreenState
                       ),
                       if (!isAvailable)
                         Text(
-                          t('┘à╪ص╪ش┘ê╪▓', 'Taken'),
-                          style: TextStyle(color: Colors.grey, fontSize: 10),
+                          t('محجوز', 'Taken'),
+                          style:
+                              const TextStyle(color: Colors.grey, fontSize: 10),
                         ),
                     ],
                   ),
@@ -626,7 +518,7 @@ class _ExhibitionRegistrationScreenState
               ),
               Expanded(
                 child: Text(
-                  t('╪ث┘ê╪د┘┘é ╪╣┘┘ë ╪┤╪▒┘ê╪╖ ╪د┘┘à╪┤╪د╪▒┘â╪ر ┘┘è ╪د┘┘à╪╣╪▒╪╢',
+                  t('أوافق على شروط المشاركة في المعرض',
                       'I agree to the exhibition participation terms'),
                   style: TextStyle(color: text, fontSize: 13),
                 ),
@@ -645,12 +537,16 @@ class _ExhibitionRegistrationScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  t('╪د┘┘à╪ذ┘╪║ ╪د┘┘à╪╖┘┘ê╪ذ', 'Total Amount'),
+                  t('المبلغ الإجمالي', 'Total Amount'),
                   style: TextStyle(
                       color: text, fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 Text(
-                  '${_booths[_selectedBoothIndex]['price']} JOD',
+                  selectedBooth != null
+                      ? (selectedBooth['price'] == 0
+                          ? t('مجاني', 'Free')
+                          : '${selectedBooth['price']} JOD')
+                      : '0.0 JOD',
                   style: TextStyle(
                       color: accent, fontWeight: FontWeight.bold, fontSize: 18),
                 ),
@@ -665,7 +561,7 @@ class _ExhibitionRegistrationScreenState
   Widget _buildPaymentStep(Map<String, dynamic>? booth) {
     if (booth == null) {
       return Center(
-        child: Text(t('┘╪د ╪ز┘ê╪ش╪» ╪ث┘â╪┤╪د┘â ┘à╪ز╪د╪ص╪ر', 'No booths available')),
+        child: Text(t('لا توجد أكشاك متاحة', 'No booths available')),
       );
     }
     return SingleChildScrollView(
@@ -674,7 +570,7 @@ class _ExhibitionRegistrationScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('╪ح╪ز┘à╪د┘à ╪د┘╪»┘╪╣', 'Checkout'),
+            t('الدفع', 'Checkout'),
             style: GoogleFonts.cairo(
               color: text,
               fontSize: 22,
@@ -683,20 +579,20 @@ class _ExhibitionRegistrationScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            t('╪ث╪»╪«┘ ╪ذ┘è╪د┘╪د╪ز ╪ذ╪╖╪د┘é╪ز┘â ┘╪ح╪ز┘à╪د┘à ╪د┘╪»┘╪╣',
+            t('أدخل تفاصيل بطاقتك لإكمال الدفع',
                 'Enter your card details to complete payment'),
             style: TextStyle(color: dim, fontSize: 14),
           ),
           const SizedBox(height: 24),
           _buildTextField(
             _cardHolderController,
-            t('╪د╪│┘à ╪ص╪د┘à┘ ╪د┘╪ذ╪╖╪د┘é╪ر', 'Cardholder Name'),
-            hint: t('┘à╪س╪د┘: ╪ث╪ص┘à╪» ┘à╪ص┘à╪»', 'e.g. Ahmad Mohammad'),
+            t('اسم حامل البطاقة', 'Cardholder Name'),
+            hint: t('مثال: أحمد محمد', 'e.g. Ahmad Mohammad'),
           ),
           const SizedBox(height: 16),
           _buildTextField(
             _cardNumberController,
-            t('╪▒┘é┘à ╪د┘╪ذ╪╖╪د┘é╪ر', 'Card Number'),
+            t('رقم البطاقة', 'Card Number'),
             hint: '1234 5678 9012 3456',
             keyboardType: TextInputType.number,
           ),
@@ -706,7 +602,7 @@ class _ExhibitionRegistrationScreenState
               Expanded(
                 child: _buildTextField(
                   _expiryController,
-                  t('╪ز╪د╪▒┘è╪« ╪د┘╪د┘╪ز┘ç╪د╪ة', 'Expiry Date'),
+                  t('تاريخ الانتهاء', 'Expiry Date'),
                   hint: 'MM/YY',
                   keyboardType: TextInputType.number,
                 ),
@@ -734,7 +630,7 @@ class _ExhibitionRegistrationScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  t('╪د┘┘à╪ذ┘╪║', 'Amount'),
+                  t('المبلغ', 'Amount'),
                   style: TextStyle(color: text, fontSize: 16),
                 ),
                 Text(
@@ -747,7 +643,7 @@ class _ExhibitionRegistrationScreenState
           ),
           const SizedBox(height: 16),
           Text(
-            t('╪│┘è╪ز┘à ╪«╪╡┘à ╪د┘┘à╪ذ┘╪║ ┘┘ê╪▒╪د┘ï', 'Amount will be charged immediately'),
+            t('سيتم خصم المبلغ فوراً', 'Amount will be charged immediately'),
             style: TextStyle(
                 color: dim, fontSize: 12, fontStyle: FontStyle.italic),
           ),
@@ -767,7 +663,7 @@ class _ExhibitionRegistrationScreenState
             const Icon(Icons.check_circle, color: Colors.green, size: 80),
             const SizedBox(height: 24),
             Text(
-              t('╪ز┘à ╪د┘╪ز╪│╪ش┘è┘ ╪ذ┘╪ش╪د╪ص!', 'Registration Successful!'),
+              t('تم التسجيل بنجاح!', 'Registration Successful!'),
               style: GoogleFonts.cairo(
                 color: text,
                 fontSize: 24,
@@ -776,7 +672,7 @@ class _ExhibitionRegistrationScreenState
             ),
             const SizedBox(height: 12),
             Text(
-              t('╪ز┘à ╪ز╪ث┘â┘è╪» ╪ص╪ش╪▓ ┘â╪┤┘â $boothId. ┘è┘à┘â┘┘â ╪د┘╪د╪╖┘╪د╪╣ ╪╣┘┘ë ╪د┘╪ز┘╪د╪╡┘è┘ ┘à┘ ╪╡┘╪ص╪ر ┘à╪╣╪د╪▒╪╢┘è.',
+              t('تم تأكيد كشك $boothId. تفقد معارضك للاطلاع على التفاصيل.',
                   'Booth $boothId confirmed. Check your exhibitions for details.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: dim, fontSize: 14),
@@ -790,9 +686,9 @@ class _ExhibitionRegistrationScreenState
                     const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
               ),
               child: Text(
-                t('╪د┘╪╣┘ê╪»╪ر ╪ح┘┘ë ╪د┘┘à╪╣╪د╪▒╪╢', 'Back to Exhibitions'),
-                style:
-                    TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                t('العودة إلى المعارض', 'Back to Exhibitions'),
+                style: const TextStyle(
+                    color: Colors.black, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -820,6 +716,7 @@ class _ExhibitionRegistrationScreenState
           controller: controller,
           style: TextStyle(color: text),
           keyboardType: keyboardType,
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(color: dim),
@@ -843,32 +740,183 @@ class _ExhibitionRegistrationScreenState
     );
   }
 
-  void _processPayment() async {
+  Future<void> _registerForExhibition(Map<String, dynamic> booth) async {
     setState(() => _isSubmitting = true);
-    await Future.delayed(const Duration(seconds: 2));
-    setState(() => _isSubmitting = false);
 
-    final selectedBooth = _booths[_selectedBoothIndex];
-    final result = await ExhibitionsService.registerForExhibition(
-      exhibitionId: widget.exhibition['id'],
-      craftsmanId: 'artisan-fatima',
-      craftCategory: 'Carpentry',
-      boothId: selectedBooth['id'],
-      boothPrice: selectedBooth['price'],
-      hasPaid: true,
-      paymentReference: 'TXN-${DateTime.now().millisecondsSinceEpoch}',
-    );
+    final boothId = booth['id'].toString();
+    final boothPrice = booth['price'] ?? 0.0;
 
-    if (result != null) {
-      setState(() => _currentStep = 2);
+    String craftsmanId;
+    if (widget.craftsmanId != null && widget.craftsmanId!.isNotEmpty) {
+      craftsmanId = widget.craftsmanId!;
     } else {
+      final appState = context.read<AppState>();
+      craftsmanId = appState.userId ?? '';
+    }
+
+    if (craftsmanId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(t('┘╪┤┘ ╪د┘╪»┘╪╣╪î ╪ص╪د┘ê┘ ┘à╪ش╪»╪»╪د┘ï', 'Payment failed, try again')),
+          content: Text(t('لم يتم التعرف على الحرفي، يرجى تسجيل الدخول',
+              'Craftsman not identified, please log in')),
           backgroundColor: Colors.red,
         ),
       );
+      setState(() => _isSubmitting = false);
+      return;
     }
+
+    try {
+      // If boothPrice == 0, skip payment
+      String? paymentRef;
+      if (boothPrice > 0) {
+        paymentRef = await PaymentService.payExhibitionBooth(
+          exhibitionId: widget.exhibition['id'].toString(),
+          boothPrice: boothPrice,
+          boothId: boothId,
+          darkMode: widget.isDarkMode,
+        );
+      } else {
+        // Free booth: generate a mock reference
+        paymentRef = 'FREE-${DateTime.now().millisecondsSinceEpoch}';
+      }
+
+      final craftsList = widget.exhibition['crafts'];
+      String? craftCategory;
+      if (craftsList is List && craftsList.isNotEmpty) {
+        craftCategory = craftsList.first.toString();
+      }
+
+      // Determine initial status:
+      // - If the craftsman was invited, set status to 'pending' (owner will approve)
+      // - If not invited, set status to 'standby' (owner can promote later)
+      // - If boothPrice > 0 and paid, we can set to 'confirmed' immediately (or still pending)
+      // For simplicity: if invited => 'pending', else => 'standby'
+      final initialStatus = widget.isInvited ? 'pending' : 'standby';
+
+      final result = await ExhibitionsService.registerForExhibition(
+        exhibitionId: widget.exhibition['id'].toString(),
+        craftsmanId: craftsmanId,
+        craftCategory: craftCategory,
+        boothId: boothId,
+        boothPrice: boothPrice,
+        hasPaid: boothPrice > 0, // only true if payment was processed
+        paymentReference: paymentRef,
+        // Additional field: status can be set via a separate patch, but register only sets confirmed/standby.
+        // We'll override by calling updateRegistrationStatus after registration.
+      );
+
+      if (result != null) {
+        // If we need to set a custom status (pending), patch it
+        if (widget.isInvited) {
+          final registrationId = result['registration']?['id']?.toString();
+          if (registrationId != null) {
+            await ExhibitionsService.updateRegistrationStatus(
+              widget.exhibition['id'].toString(),
+              registrationId,
+              'pending', // or 'standby' if you prefer
+            );
+          }
+        }
+        setState(() => _currentStep = 2);
+      } else {
+        throw Exception('Registration failed');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t(
+                'فشل التسجيل، حاول مجدداً', 'Registration failed, try again')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+
+    if (mounted) setState(() => _isSubmitting = false);
+  }
+
+  void _processPayment() async {
+    setState(() => _isSubmitting = true);
+
+    if (_selectedBoothIndex < 0 || _selectedBoothIndex >= _booths.length) {
+      setState(() => _isSubmitting = false);
+      return;
+    }
+
+    final selectedBooth = _booths[_selectedBoothIndex];
+    final boothId = selectedBooth['id'].toString();
+    final boothPrice = (selectedBooth['price'] ?? 0).toDouble();
+
+    // If boothPrice is 0, skip payment and register directly
+    if (boothPrice == 0) {
+      await _registerForExhibition(selectedBooth);
+      setState(() => _isSubmitting = false);
+      return;
+    }
+
+    String craftsmanId;
+    if (widget.craftsmanId != null && widget.craftsmanId!.isNotEmpty) {
+      craftsmanId = widget.craftsmanId!;
+    } else {
+      final appState = context.read<AppState>();
+      craftsmanId = appState.userId ?? '';
+    }
+
+    if (craftsmanId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t('لم يتم التعرف على الحرفي، يرجى تسجيل الدخول',
+              'Craftsman not identified, please log in')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() => _isSubmitting = false);
+      return;
+    }
+
+    try {
+      final paymentRef = await PaymentService.payExhibitionBooth(
+        exhibitionId: widget.exhibition['id'].toString(),
+        boothPrice: boothPrice,
+        boothId: boothId,
+        darkMode: widget.isDarkMode,
+      );
+
+      final craftsList = widget.exhibition['crafts'];
+      String? craftCategory;
+      if (craftsList is List && craftsList.isNotEmpty) {
+        craftCategory = craftsList.first.toString();
+      }
+
+      final result = await ExhibitionsService.registerForExhibition(
+        exhibitionId: widget.exhibition['id'].toString(),
+        craftsmanId: craftsmanId,
+        craftCategory: craftCategory,
+        boothId: boothId,
+        boothPrice: boothPrice,
+        hasPaid: true,
+        paymentReference: paymentRef,
+      );
+
+      if (result != null) {
+        setState(() => _currentStep = 2);
+      } else {
+        throw Exception('Registration failed');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('فشل الدفع أو التسجيل، حاول مجدداً',
+                'Payment or registration failed, try again')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+
+    if (mounted) setState(() => _isSubmitting = false);
   }
 }
