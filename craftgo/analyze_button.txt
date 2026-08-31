@@ -1,0 +1,196 @@
+﻿Analyzing craftgo...                                            
+
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\app_state.dart:94:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\app_state.dart:111:5 - avoid_print
+warning - Unused import: '../services/session_service.dart'. Try removing the import directive - lib\core\craftsman_shell.dart:10:8 - unused_import
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\core\craftsman_shell.dart:74:7 - curly_braces_in_flow_control_structures
+warning - The value of the local variable 'isArabic' isn't used. Try removing the variable or using it - lib\core\exhibition_owner_shell.dart:19:11 - unused_local_variable
+warning - The value of the local variable 'isDarkMode' isn't used. Try removing the variable or using it - lib\core\exhibition_owner_shell.dart:20:11 - unused_local_variable
+warning - The value of the local variable 'bg' isn't used. Try removing the variable or using it - lib\core\exhibition_owner_shell.dart:170:11 - unused_local_variable
+warning - The value of the local variable 'accent' isn't used. Try removing the variable or using it - lib\core\exhibition_owner_shell.dart:175:11 - unused_local_variable
+warning - The declaration '_showLogoutDialog' isn't referenced. Try removing the declaration of '_showLogoutDialog' - lib\core\main_shell.dart:230:8 - unused_element
+warning - The declaration '_Placeholder' isn't referenced. Try removing the declaration of '_Placeholder' - lib\core\main_shell.dart:688:7 - unused_element
+warning - The declaration '_ProfilePlaceholder' isn't referenced. Try removing the declaration of '_ProfilePlaceholder' - lib\core\main_shell.dart:734:7 - unused_element
+   info - The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive - lib\screens\admin\admin_delivery_verification.dart:1:8 - unnecessary_import
+warning - The value of the local variable 'cardBorder' isn't used. Try removing the variable or using it - lib\screens\admin\admin_delivery_verification.dart:18:11 - unused_local_variable
+warning - Unused import: '../../services/api_service.dart'. Try removing the import directive - lib\screens\admin\admin_exhibition_screen.dart:5:8 - unused_import
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\admin\admin_reports_screen.dart:542:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\admin\admin_reports_screen.dart:544:7 - curly_braces_in_flow_control_structures
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\artisan\add_product_screen.dart:396:21 - deprecated_member_use
+warning - The value of the local variable 'templateTitle' isn't used. Try removing the variable or using it - lib\screens\artisan\artisan_response_screen.dart:69:11 - unused_local_variable
+   info - Unnecessary use of 'toList' in a spread. Try removing the invocation of 'toList' - lib\screens\artisan\artisan_response_screen.dart:308:22 - unnecessary_to_list_in_spreads
+warning - Unused import: '../exhibitions/explore_exhibitions_screen.dart'. Try removing the import directive - lib\screens\artisan\craftsman_events_screen.dart:3:8 - unused_import
+warning - Unused import: 'craftsman_exhibitions_screen.dart'. Try removing the import directive - lib\screens\artisan\craftsman_events_screen.dart:4:8 - unused_import
+warning - The value of the local variable 'isInvited' isn't used. Try removing the variable or using it - lib\screens\artisan\craftsman_events_screen.dart:256:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_exhibition_detail_screen.dart:1628:41 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_exhibition_detail_screen.dart:1634:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_exhibition_detail_screen.dart:1649:50 - use_build_context_synchronously
+warning - Unused import: '../../services/ai_service.dart'. Try removing the import directive - lib\screens\artisan\craftsman_exhibitions_screen.dart:669:8 - unused_import
+warning - Unused import: '../hire_order/create_job_screen.dart'. Try removing the import directive - lib\screens\artisan\craftsman_offers_screen.dart:364:8 - unused_import
+warning - The value of the field '_loadingProducts' isn't used. Try removing the field, or using it - lib\screens\artisan\craftsman_offers_screen.dart:389:8 - unused_field
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\artisan\craftsman_offers_screen.dart:819:19 - deprecated_member_use
+warning - Unused import: '../customer/chat_detail_screen.dart'. Try removing the import directive - lib\screens\artisan\craftsman_orders_screen.dart:8:8 - unused_import
+warning - The member 'notifyListeners' can only be used within 'package:flutter/src/foundation/change_notifier.dart' or a test - lib\screens\artisan\craftsman_orders_screen.dart:258:30 - invalid_use_of_visible_for_testing_member
+warning - The member 'notifyListeners' can only be used within instance members of subclasses of 'ChangeNotifier' - lib\screens\artisan\craftsman_orders_screen.dart:258:30 - invalid_use_of_protected_member
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\artisan\craftsman_orders_screen.dart:760:17 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\artisan\craftsman_orders_screen.dart:761:17 - deprecated_member_use
+warning - The declaration '_addPortfolioItem' isn't referenced. Try removing the declaration of '_addPortfolioItem' - lib\screens\artisan\craftsman_profile_screen.dart:148:16 - unused_element
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\screens\artisan\craftsman_profile_screen.dart:174:7 - avoid_print
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:188:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:201:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:208:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:226:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:245:28 - use_build_context_synchronously
+   info - The local variable '_selectedImage' starts with an underscore. Try renaming the variable to not start with an underscore - lib\screens\artisan\craftsman_profile_screen.dart:1401:12 - no_leading_underscores_for_local_identifiers
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:1533:31 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\craftsman_profile_screen.dart:1538:42 - use_build_context_synchronously
+warning - The declaration '_buildImagePickerButton' isn't referenced. Try removing the declaration of '_buildImagePickerButton' - lib\screens\artisan\craftsman_profile_screen.dart:1584:10 - unused_element
+warning - The value of the field '_loadingStories' isn't used. Try removing the field, or using it - lib\screens\artisan\craftsman_stories_screen.dart:38:8 - unused_field
+warning - Unused import: 'package:intl/intl.dart'. Try removing the import directive - lib\screens\artisan\exhibition_registration_screen.dart:289:8 - unused_import
+warning - The value of the field '_isSubmitting' isn't used. Try removing the field, or using it - lib\screens\artisan\exhibition_registration_screen.dart:314:8 - unused_field
+warning - The value of the local variable 'isAvailable' isn't used. Try removing the variable or using it - lib\screens\artisan\exhibition_registration_screen.dart:372:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\artisan\exhibition_registration_screen.dart:865:28 - use_build_context_synchronously
+   info - Unnecessary braces in a string interpolation. Try removing the braces - lib\screens\custom_order\browse_templates_screen.dart:56:44 - unnecessary_brace_in_string_interps
+warning - The value of the field '_fieldTypes' isn't used. Try removing the field, or using it - lib\screens\custom_order\create_edit_template_screen.dart:54:35 - unused_field
+warning - The '!' will have no effect because the receiver can't be null. Try removing the '!' operator - lib\screens\custom_order\create_edit_template_screen.dart:228:21 - unnecessary_non_null_assertion
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\custom_order\create_edit_template_screen.dart:374:19 - deprecated_member_use
+   info - Statements in a for should be enclosed in a block. Try wrapping the statement in a block - lib\screens\custom_order\custom_order_form_screen.dart:35:42 - curly_braces_in_flow_control_structures
+   info - Use interpolation to compose strings and values. Try using string interpolation to build the composite string - lib\screens\custom_order\custom_order_form_screen.dart:372:11 - prefer_interpolation_to_compose_strings
+   info - The local variable '_addColor' starts with an underscore. Try renaming the variable to not start with an underscore - lib\screens\custom_order\custom_order_form_screen.dart:443:10 - no_leading_underscores_for_local_identifiers
+   info - 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion. Try replacing the use of the deprecated member with the replacement - lib\screens\custom_order\custom_order_form_screen.dart:456:37 - deprecated_member_use
+warning - The '!' will have no effect because the receiver can't be null. Try removing the '!' operator - lib\screens\custom_order\custom_order_form_screen.dart:722:31 - unnecessary_non_null_assertion
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\custom_order\custom_order_form_screen.dart:816:13 - deprecated_member_use
+warning - The declaration '_seedMockData' isn't referenced. Try removing the declaration of '_seedMockData' - lib\screens\custom_order\custom_order_provider.dart:123:8 - unused_element
+   info - 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion. Try replacing the use of the deprecated member with the replacement - lib\screens\custom_order\review_send_screen.dart:164:42 - deprecated_member_use
+warning - The value of the field '_selectedDay' isn't used. Try removing the field, or using it - lib\screens\customer\artisan_profile_page.dart:38:12 - unused_field
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\client_dashboard.dart:311:51 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\client_dashboard.dart:312:42 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\client_dashboard.dart:334:51 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\client_dashboard.dart:335:42 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\client_dashboard.dart:357:51 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\client_dashboard.dart:358:42 - curly_braces_in_flow_control_structures
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\customer\client_dashboard.dart:406:31 - deprecated_member_use
+warning - The declaration '_showComments' isn't referenced. Try removing the declaration of '_showComments' - lib\screens\customer\client_dashboard.dart:1177:8 - unused_element
+warning - The declaration '_buildStoryCircle' isn't referenced. Try removing the declaration of '_buildStoryCircle' - lib\screens\customer\client_dashboard.dart:1688:10 - unused_element
+warning - The declaration '_buildLiveStoryCircle' isn't referenced. Try removing the declaration of '_buildLiveStoryCircle' - lib\screens\customer\client_dashboard.dart:1738:10 - unused_element
+warning - The declaration '_showVoiceAssistant' isn't referenced. Try removing the declaration of '_showVoiceAssistant' - lib\screens\customer\client_dashboard.dart:1881:8 - unused_element
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\customer\client_profile.dart:739:19 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\customer\client_profile.dart:780:19 - deprecated_member_use
+warning - The declaration '_topBarButton' isn't referenced. Try removing the declaration of '_topBarButton' - lib\screens\customer\client_settings.dart:1354:10 - unused_element
+warning - The declaration '_recipientTranslations' isn't referenced. Try removing the declaration of '_recipientTranslations' - lib\screens\customer\gift_quiz_screen.dart:35:27 - unused_element
+warning - The declaration '_occasionTranslations' isn't referenced. Try removing the declaration of '_occasionTranslations' - lib\screens\customer\gift_quiz_screen.dart:44:27 - unused_element
+warning - The declaration '_budgetTranslations' isn't referenced. Try removing the declaration of '_budgetTranslations' - lib\screens\customer\gift_quiz_screen.dart:53:27 - unused_element
+warning - The declaration '_styleTranslations' isn't referenced. Try removing the declaration of '_styleTranslations' - lib\screens\customer\gift_quiz_screen.dart:62:27 - unused_element
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\gift_quiz_screen.dart:636:44 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\customer\gift_quiz_screen.dart:637:12 - curly_braces_in_flow_control_structures
+   info - Unnecessary use of 'toList' in a spread. Try removing the invocation of 'toList' - lib\screens\customer\gift_quiz_screen.dart:1083:18 - unnecessary_to_list_in_spreads
+   info - The import of '../hire_order/hire_order_provider.dart' is unnecessary because all of the used elements are also provided by the import of '../hire_order/hire_order_provider.dart'. Try removing the import directive - lib\screens\customer\my_orders_screen.dart:9:8 - unnecessary_import
+warning - The declaration '_artisanName' isn't referenced. Try removing the declaration of '_artisanName' - lib\screens\customer\order_detail_screen.dart:118:14 - unused_element
+warning - The declaration '_totalPrice' isn't referenced. Try removing the declaration of '_totalPrice' - lib\screens\customer\order_detail_screen.dart:123:14 - unused_element
+   info - Unnecessary braces in a string interpolation. Try removing the braces - lib\screens\customer\order_detail_screen.dart:751:28 - unnecessary_brace_in_string_interps
+warning - Two keys in a map literal shouldn't be equal. Change or remove the duplicate key - lib\screens\customer\order_detail_screen.dart:1227:7 - equal_keys_in_map
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check. Guard a 'State.context' use with a 'mounted' check on the State, and other BuildContext use with a 'mounted' check on the BuildContext - lib\screens\delivery\delivery_login_screen.dart:247:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check. Guard a 'State.context' use with a 'mounted' check on the State, and other BuildContext use with a 'mounted' check on the BuildContext - lib\screens\delivery\delivery_login_screen.dart:259:35 - use_build_context_synchronously
+   info - The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive - lib\screens\delivery\delivery_order_detail_screen.dart:1:8 - unnecessary_import
+warning - The value of the local variable 'isDarkMode' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_add_screen.dart:346:11 - unused_local_variable
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\exhibitions\exhibition_add_screen.dart:585:21 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\exhibitions\exhibition_add_screen.dart:1590:11 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\exhibitions\exhibition_capacity_screen.dart:139:22 - use_build_context_synchronously
+warning - The value of the local variable 'appState' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:175:11 - unused_local_variable
+warning - The value of the local variable 'border' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:216:11 - unused_local_variable
+warning - The value of the local variable 'isArabic' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:260:11 - unused_local_variable
+warning - The value of the local variable 'text' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:262:11 - unused_local_variable
+warning - The value of the local variable 'dim' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:263:11 - unused_local_variable
+warning - The value of the local variable 'isArabic' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:348:11 - unused_local_variable
+warning - The value of the local variable 'isArabic' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:383:11 - unused_local_variable
+warning - The value of the local variable 'text' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:385:11 - unused_local_variable
+warning - The value of the local variable 'dim' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:386:11 - unused_local_variable
+warning - The value of the local variable 'border' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:387:11 - unused_local_variable
+warning - The value of the local variable 'surface' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:388:11 - unused_local_variable
+warning - The value of the local variable 'dim' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:552:11 - unused_local_variable
+warning - The value of the local variable 'isArabic' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_capacity_screen.dart:553:11 - unused_local_variable
+warning - The value of the local variable 'border' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_owner_dashboard.dart:61:11 - unused_local_variable
+warning - The value of the local variable 'accent' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_owner_dashboard.dart:62:11 - unused_local_variable
+warning - The value of the local variable 'appState' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_owner_login_screen.dart:715:11 - unused_local_variable
+warning - Unused import: 'package:intl/intl.dart'. Try removing the import directive - lib\screens\exhibitions\exhibition_registration_screen.dart:286:8 - unused_import
+warning - The value of the field '_isSubmitting' isn't used. Try removing the field, or using it - lib\screens\exhibitions\exhibition_registration_screen.dart:311:8 - unused_field
+warning - The value of the local variable 'isAvailable' isn't used. Try removing the variable or using it - lib\screens\exhibitions\exhibition_registration_screen.dart:361:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\exhibitions\exhibition_registration_screen.dart:816:28 - use_build_context_synchronously
+   info - The private field _isGeneratingAI could be 'final'. Try making the field 'final' - lib\screens\exhibitions\my_exhibitions_screen.dart:22:8 - prefer_final_fields
+warning - The value of the field '_isGeneratingAI' isn't used. Try removing the field, or using it - lib\screens\exhibitions\my_exhibitions_screen.dart:22:8 - unused_field
+warning - The value of the local variable 'border' isn't used. Try removing the variable or using it - lib\screens\exhibitions\my_exhibitions_screen.dart:223:11 - unused_local_variable
+warning - Unused import: 'package:provider/provider.dart'. Try removing the import directive - lib\screens\hire_order\create_job_screen.dart:4:8 - unused_import
+   info - The private field _materials could be 'final'. Try making the field 'final' - lib\screens\hire_order\create_job_screen.dart:42:22 - prefer_final_fields
+   info - The private field _tools could be 'final'. Try making the field 'final' - lib\screens\hire_order\create_job_screen.dart:45:16 - prefer_final_fields
+warning - The value of the local variable 'fullAddress' isn't used. Try removing the variable or using it - lib\screens\hire_order\create_job_screen.dart:633:11 - unused_local_variable
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\admin_service.dart:13:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\admin_service.dart:26:7 - avoid_print
+   info - The private field _userInteractions could be 'final'. Try making the field 'final' - lib\services\ai_recommendation_service.dart:8:27 - prefer_final_fields
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\ai_recommendation_service.dart:120:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\ai_service.dart:23:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\ai_service.dart:37:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\ai_service.dart:57:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\ai_service.dart:82:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\ai_service.dart:106:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\auth_service.dart:13:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\auth_service.dart:25:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\auth_service.dart:76:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\auth_service.dart:104:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\auth_service.dart:118:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\chat_service.dart:20:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\chat_service.dart:30:34 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\chat_service.dart:59:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\chat_service.dart:73:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\chat_service.dart:87:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\cloudinary_service.dart:57:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:17:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:32:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:48:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:62:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:77:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:87:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:112:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\craftsman_service.dart:128:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\exhibitions_service.dart:57:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\exhibitions_service.dart:90:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\session_service.dart:33:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\session_service.dart:34:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\session_service.dart:45:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\session_service.dart:46:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\session_service.dart:72:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\session_service.dart:100:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\upload_service.dart:64:7 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\services\upload_service.dart:69:7 - avoid_print
+   info - The private field _selectedClays could be 'final'. Try making the field 'final' - lib\widgets\craftsman_registration_screen.dart:71:16 - prefer_final_fields
+warning - The value of the field '_idImageUrl' isn't used. Try removing the field, or using it - lib\widgets\craftsman_registration_screen.dart:94:11 - unused_field
+warning - The declaration '_startAIVerification' isn't referenced. Try removing the declaration of '_startAIVerification' - lib\widgets\craftsman_registration_screen.dart:1752:8 - unused_element
+warning - Unused import: 'package:google_fonts/google_fonts.dart'. Try removing the import directive - lib\widgets\customer_login_screen.dart:2:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\widgets\customer_login_screen.dart:72:28 - use_build_context_synchronously
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\widgets\customer_login_screen.dart:83:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\widgets\customer_login_screen.dart:84:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\widgets\customer_login_screen.dart:89:5 - avoid_print
+   info - Don't invoke 'print' in production code. Try using a logging framework - lib\widgets\customer_login_screen.dart:90:5 - avoid_print
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\widgets\customer_login_screen.dart:98:25 - use_build_context_synchronously
+warning - The value of the field '_mapController' isn't used. Try removing the field, or using it - lib\widgets\location_picker_screen.dart:29:28 - unused_field
+warning - Unused import: '../../core/main_shell.dart'. Try removing the import directive - lib\widgets\login_role_selection.dart:6:8 - unused_import
+warning - Unused import: '../../core/craftsman_shell.dart'. Try removing the import directive - lib\widgets\login_role_selection.dart:7:8 - unused_import
+warning - Unused import: '../../core/admin_shell.dart'. Try removing the import directive - lib\widgets\login_role_selection.dart:8:8 - unused_import
+warning - Unused import: '../../core/exhibition_owner_shell.dart'. Try removing the import directive - lib\widgets\login_role_selection.dart:9:8 - unused_import
+warning - The value of the local variable 'accent' isn't used. Try removing the variable or using it - lib\widgets\login_role_selection.dart:43:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\widgets\login_screen.dart:321:52 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\widgets\login_screen.dart:332:39 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\widgets\login_screen.dart:341:39 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check. Guard a 'State.context' use with a 'mounted' check on the State, and other BuildContext use with a 'mounted' check on the BuildContext - lib\widgets\login_screen.dart:349:56 - use_build_context_synchronously
+warning - Unused import: '../../core/main_shell.dart'. Try removing the import directive - lib\widgets\role_selection_screen.dart:7:8 - unused_import
+warning - Unused import: '../services/api_service.dart'. Try removing the import directive - lib\widgets\role_selection_screen.dart:11:8 - unused_import
+warning - The value of the local variable 'topIconColor' isn't used. Try removing the variable or using it - lib\widgets\role_selection_screen.dart:153:11 - unused_local_variable
+warning - The value of the local variable 'topButtonBackground' isn't used. Try removing the variable or using it - lib\widgets\role_selection_screen.dart:154:11 - unused_local_variable
+warning - The value of the local variable 'chipBorderColor' isn't used. Try removing the variable or using it - lib\widgets\role_selection_screen.dart:156:11 - unused_local_variable
+
+flutter : 186 issues found. (ran in 7.4s)
+At line:1 char:93
++ ... ct System.Net.WebProxy($env:HTTP_PROXY); flutter analyze 2>&1 | Out-F ...
++                                              ~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (186 issues found. (ran in 7.4s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
