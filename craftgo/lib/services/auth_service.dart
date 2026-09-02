@@ -53,6 +53,8 @@ class AuthService {
     bool trustedHands = false,
     Map<String, dynamic>? idVerificationDetails,
     List<String>? portfolioImageUrls,
+    String? driverLicenseUrl,
+    String? vehicleType,
   }) async {
     try {
       final requestBody = <String, dynamic>{
@@ -72,6 +74,10 @@ class AuthService {
           'idVerificationDetails': idVerificationDetails,
         if (portfolioImageUrls != null)
           'portfolioImageUrls': portfolioImageUrls,
+        if (driverLicenseUrl != null)
+          'driverLicenseUrl': driverLicenseUrl,
+        if (vehicleType != null)
+          'vehicleType': vehicleType,
       };
 
       debugPrint('========== SIGNUP REQUEST ==========');

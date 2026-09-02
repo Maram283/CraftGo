@@ -1,4 +1,4 @@
-﻿// admin_exhibition_screen.dart
+// admin_exhibition_screen.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/exhibitions_service.dart';
@@ -167,21 +167,33 @@ class _AdminExhibitionScreenState extends State<AdminExhibitionScreen>
                       ],
                     ),
                   )
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildDirectoryTab(),
-                      _buildApprovalsTab(),
-                      _buildInsightsTab(),
-                      _buildRulesTab(),
-                    ],
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isDesktop = constraints.maxWidth > 900;
+                      return Center(
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxWidth: isDesktop ? 1200 : double.infinity,
+                          ),
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildDirectoryTab(isDesktop),
+                              _buildApprovalsTab(isDesktop),
+                              _buildInsightsTab(isDesktop),
+                              _buildRulesTab(isDesktop),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
       ),
     );
   }
 
   // ─── Directory Tab ──────────────────────────────────────────────────────
-  Widget _buildDirectoryTab() {
+  Widget _buildDirectoryTab(bool isDesktop) {
     final filtered = _allExhibitions.where((e) {
       final name = (e['name'] ?? '').toString().toLowerCase();
       final nameEn = (e['nameEn'] ?? '').toString().toLowerCase();
@@ -266,14 +278,30 @@ class _AdminExhibitionScreenState extends State<AdminExhibitionScreen>
                     ],
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final ex = filtered[index];
-                    return _buildExhibitionCard(ex);
-                  },
-                ),
+              : isDesktop
+                  ? GridView.builder(
+                      padding: const EdgeInsets.all(12),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        mainAxisExtent: 280,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final ex = filtered[index];
+                        return _buildExhibitionCard(ex);
+                      },
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final ex = filtered[index];
+                        return _buildExhibitionCard(ex);
+                      },
+                    ),
         ),
       ],
     );
@@ -647,7 +675,7 @@ class _AdminExhibitionScreenState extends State<AdminExhibitionScreen>
   }
 
   // ─── Approvals Tab ──────────────────────────────────────────────────────
-  Widget _buildApprovalsTab() {
+  Widget _buildApprovalsTab([bool isDesktop = false]) {
     if (_pendingExhibitions.isEmpty) {
       return Center(
         child: Column(
@@ -1187,7 +1215,7 @@ class _AdminExhibitionScreenState extends State<AdminExhibitionScreen>
   // ──────────────────────────────────────────────────────────────────────
   // TAB 3: INSIGHTS (unchanged)
   // ──────────────────────────────────────────────────────────────────────
-  Widget _buildInsightsTab() {
+  Widget _buildInsightsTab([bool isDesktop = false]) {
     final totalCapacity = _analytics?['totalCapacity'] ?? 0;
     final totalArtisans = _analytics?['totalArtisans'] ?? 0;
     final occupancy = _analytics?['occupancy'] ?? 0.0;
@@ -1537,7 +1565,7 @@ class _AdminExhibitionScreenState extends State<AdminExhibitionScreen>
   // ──────────────────────────────────────────────────────────────────────
   // TAB 4: RULES & FEATURED SPOTLIGHT (unchanged)
   // ──────────────────────────────────────────────────────────────────────
-  Widget _buildRulesTab() {
+  Widget _buildRulesTab([bool isDesktop = false]) {
     final featured =
         _allExhibitions.where((e) => e['featured'] == true).toList();
 

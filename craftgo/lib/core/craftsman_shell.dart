@@ -784,146 +784,324 @@ class _CraftsmanShellState extends State<CraftsmanShell> {
     );
   }
 
+  IconData _getDesktopIcon(int index, bool selected) {
+    switch (index) {
+      case 0:
+        return selected ? Icons.home_filled : Icons.home_outlined;
+      case 1:
+        return selected ? Icons.storefront : Icons.storefront_outlined;
+      case 2:
+        return selected ? Icons.receipt_long : Icons.receipt_long_outlined;
+      case 3:
+        return selected ? Icons.chat_bubble_rounded : Icons.chat_bubble_outline_rounded;
+      case 4:
+        return selected ? Icons.person_rounded : Icons.person_outline_rounded;
+      default:
+        return Icons.circle;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: _isDarkMode
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
-        child: Scaffold(
-          backgroundColor: bg,
-          appBar: AppBar(
-            backgroundColor: surface,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            automaticallyImplyLeading: false,
-            titleSpacing: 0,
-            leadingWidth: 96,
-            title: Text(
-              'CraftGo',
-              style: GoogleFonts.playfairDisplay(
-                color: accent,
-                fontWeight: FontWeight.bold,
-                fontSize: 22,
-              ),
-            ),
-            centerTitle: true,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6.0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _topBarButton(
-                    icon: Icons.language,
-                    label: _isArabic ? 'EN' : 'عربي',
-                    onTap: _toggleLanguage,
-                    color: text,
-                    bg: surface,
-                    border: border,
-                  ),
-                  const SizedBox(width: 4),
-                  _topBarButton(
-                    icon: _isDarkMode
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                    label: '',
-                    onTap: _toggleTheme,
-                    color: text,
-                    bg: surface,
-                    border: border,
-                  ),
-                ],
-              ),
-            ),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Divider(height: 1, color: border),
-            ),
-          ),
-          body: Column(
-            children: [
-              _buildStatusBanner(),
-              Expanded(
-                child: IndexedStack(
-                  index: _currentIndex,
-                  children: _pages,
+    Widget buildMobileLayout() {
+      return Directionality(
+        textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _isDarkMode
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: bg,
+            appBar: AppBar(
+              backgroundColor: surface,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              automaticallyImplyLeading: false,
+              titleSpacing: 0,
+              leadingWidth: 96,
+              title: Text(
+                'CraftGo',
+                style: GoogleFonts.playfairDisplay(
+                  color: accent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
                 ),
               ),
-            ],
-          ),
-          bottomNavigationBar: Theme(
-            data: Theme.of(context).copyWith(
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: surface,
-                border: Border(top: BorderSide(color: border)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
+              centerTitle: true,
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _topBarButton(
+                      icon: Icons.language,
+                      label: _isArabic ? 'EN' : 'عربي',
+                      onTap: _toggleLanguage,
+                      color: text,
+                      bg: surface,
+                      border: border,
+                    ),
+                    const SizedBox(width: 4),
+                    _topBarButton(
+                      icon: _isDarkMode
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      label: '',
+                      onTap: _toggleTheme,
+                      color: text,
+                      bg: surface,
+                      border: border,
+                    ),
+                  ],
+                ),
               ),
-              child: BottomNavigationBar(
-                currentIndex: _currentIndex,
-                onTap: _onTabTapped,
-                backgroundColor: surface,
-                type: BottomNavigationBarType.fixed,
-                selectedItemColor: accent,
-                unselectedItemColor: unselected,
-                selectedFontSize: 12,
-                unselectedFontSize: 11,
-                selectedLabelStyle:
-                    GoogleFonts.cairo(fontWeight: FontWeight.bold),
-                unselectedLabelStyle:
-                    GoogleFonts.cairo(fontWeight: FontWeight.normal),
-                items: [
-                  BottomNavigationBarItem(
-                    icon: const Icon(Icons.home_outlined, size: 24),
-                    activeIcon: const Icon(Icons.home_filled, size: 26),
-                    label: _titles[0],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, color: border),
+              ),
+            ),
+            body: Column(
+              children: [
+                _buildStatusBanner(),
+                Expanded(
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: _pages,
                   ),
-                  BottomNavigationBarItem(
-                    icon: _navIcon(
-                      Icons.storefront_outlined,
-                      locked: _isLocked,
+                ),
+              ],
+            ),
+            bottomNavigationBar: Theme(
+              data: Theme.of(context).copyWith(
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: surface,
+                  border: Border(top: BorderSide(color: border)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -4),
                     ),
-                    activeIcon: const Icon(Icons.storefront, size: 26),
-                    label: _titles[1],
-                  ),
-                  BottomNavigationBarItem(
-                    icon: _navIcon(
-                      Icons.receipt_long_outlined,
-                      locked: _isLocked,
+                  ],
+                ),
+                child: BottomNavigationBar(
+                  currentIndex: _currentIndex,
+                  onTap: _onTabTapped,
+                  backgroundColor: surface,
+                  type: BottomNavigationBarType.fixed,
+                  selectedItemColor: accent,
+                  unselectedItemColor: unselected,
+                  selectedFontSize: 12,
+                  unselectedFontSize: 11,
+                  selectedLabelStyle:
+                      GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                  unselectedLabelStyle:
+                      GoogleFonts.cairo(fontWeight: FontWeight.normal),
+                  items: [
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.home_outlined, size: 24),
+                      activeIcon: const Icon(Icons.home_filled, size: 26),
+                      label: _titles[0],
                     ),
-                    activeIcon: const Icon(Icons.receipt_long, size: 26),
-                    label: _titles[2],
-                  ),
-                  BottomNavigationBarItem(
-                    icon: _navIcon(
-                      Icons.chat_bubble_outline_rounded,
-                      locked: _isLocked,
+                    BottomNavigationBarItem(
+                      icon: _navIcon(
+                        Icons.storefront_outlined,
+                        locked: _isLocked,
+                      ),
+                      activeIcon: const Icon(Icons.storefront, size: 26),
+                      label: _titles[1],
                     ),
-                    activeIcon: const Icon(Icons.chat_bubble_rounded, size: 26),
-                    label: _titles[3],
-                  ),
-                  BottomNavigationBarItem(
-                    icon: const Icon(Icons.person_outline_rounded, size: 24),
-                    activeIcon: const Icon(Icons.person_rounded, size: 26),
-                    label: _titles[4],
-                  ),
-                ],
+                    BottomNavigationBarItem(
+                      icon: _navIcon(
+                        Icons.receipt_long_outlined,
+                        locked: _isLocked,
+                      ),
+                      activeIcon: const Icon(Icons.receipt_long, size: 26),
+                      label: _titles[2],
+                    ),
+                    BottomNavigationBarItem(
+                      icon: _navIcon(
+                        Icons.chat_bubble_outline_rounded,
+                        locked: _isLocked,
+                      ),
+                      activeIcon: const Icon(Icons.chat_bubble_rounded, size: 26),
+                      label: _titles[3],
+                    ),
+                    BottomNavigationBarItem(
+                      icon: const Icon(Icons.person_outline_rounded, size: 24),
+                      activeIcon: const Icon(Icons.person_rounded, size: 26),
+                      label: _titles[4],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
+      );
+    }
+
+    Widget buildDesktopLayout() {
+      return Directionality(
+        textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _isDarkMode
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: bg,
+            body: Row(
+              children: [
+                // Sidebar Navigation
+                Container(
+                  width: 240,
+                  decoration: BoxDecoration(
+                    color: surface,
+                    border: Border(
+                      right: _isArabic
+                          ? BorderSide.none
+                          : BorderSide(color: border),
+                      left: _isArabic
+                          ? BorderSide(color: border)
+                          : BorderSide.none,
+                    ),
+                  ),
+                  child: SafeArea(
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 20),
+                        Text(
+                          'CraftGo',
+                          style: GoogleFonts.playfairDisplay(
+                            color: accent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 26,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                                color: accent.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(
+                            _isArabic ? 'لوحة الحرفي' : 'Craftsman Hub',
+                            style: GoogleFonts.cairo(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: accent,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Divider(height: 1, color: border),
+                        const SizedBox(height: 12),
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            itemCount: _titles.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 4),
+                            itemBuilder: (context, index) {
+                              final selected = _currentIndex == index;
+                              final isItemLocked =
+                                  (index == 1 || index == 2 || index == 3) &&
+                                      _isLocked;
+                              return ListTile(
+                                leading: _navIcon(
+                                  _getDesktopIcon(index, selected),
+                                  locked: isItemLocked,
+                                ),
+                                title: Text(
+                                  _titles[index],
+                                  style: GoogleFonts.cairo(
+                                    color: selected ? accent : text,
+                                    fontWeight: selected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                selected: selected,
+                                selectedTileColor:
+                                    accent.withValues(alpha: 0.12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                onTap: () => _onTabTapped(index),
+                              );
+                            },
+                          ),
+                        ),
+                        Divider(height: 1, color: border),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _topBarButton(
+                                icon: Icons.language,
+                                label: _isArabic ? 'EN' : 'عربي',
+                                onTap: _toggleLanguage,
+                                color: text,
+                                bg: bg,
+                                border: border,
+                              ),
+                              _topBarButton(
+                                icon: _isDarkMode
+                                    ? Icons.light_mode_outlined
+                                    : Icons.dark_mode_outlined,
+                                label: '',
+                                onTap: _toggleTheme,
+                                color: text,
+                                bg: bg,
+                                border: border,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Main Content Pane
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildStatusBanner(),
+                      Expanded(
+                        child: IndexedStack(
+                          index: _currentIndex,
+                          children: _pages,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth > 900) {
+          return buildDesktopLayout();
+        } else {
+          return buildMobileLayout();
+        }
+      },
     );
   }
 

@@ -37,6 +37,8 @@ class UploadService {
         mediaType = MediaType('image', 'webp');
       } else if (extension == 'gif') {
         mediaType = MediaType('image', 'gif');
+      } else if (extension == 'pdf') {
+        mediaType = MediaType('application', 'pdf');
       } else {
         mediaType = MediaType('image', 'jpeg');
       }

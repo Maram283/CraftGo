@@ -702,8 +702,16 @@ class _ExhibitionDetailScreenState extends State<ExhibitionDetailScreen>
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
-        body: CustomScrollView(
-          slivers: [
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth > 900;
+            return Center(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxWidth: isDesktop ? 1100 : double.infinity,
+                ),
+                child: CustomScrollView(
+                  slivers: [
             SliverAppBar(
               expandedHeight: 220,
               pinned: true,
@@ -1062,7 +1070,11 @@ class _ExhibitionDetailScreenState extends State<ExhibitionDetailScreen>
         ),
       ),
     );
-  }
+  },
+),
+),
+);
+}
 
   // ─── Booth Layout ────────────────────────────────────
   Widget _buildBoothLayout(

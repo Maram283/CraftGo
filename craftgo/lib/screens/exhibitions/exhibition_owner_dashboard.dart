@@ -817,122 +817,313 @@ class _ExhibitionOwnerDashboardState extends State<ExhibitionOwnerDashboard>
         body: RefreshIndicator(
           color: accent,
           onRefresh: _loadDashboardData,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isLoading)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: LinearProgressIndicator(
-                      color: accent,
-                      backgroundColor: accentLight.withValues(alpha: 0.3),
-                      minHeight: 3,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop = constraints.maxWidth > 900;
 
-                // ── Header ──────────────────────────────────────────────
-                Text(
-                  t('مرحباً، ${widget.ownerName}',
-                      'Welcome, ${widget.ownerName}'),
-                  style: GoogleFonts.cairo(
-                    color: text,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  t('إدارة معارضك ومتابعة الطلبات',
-                      'Manage your exhibitions and requests'),
-                  style: GoogleFonts.cairo(color: dim, fontSize: 14),
-                ),
-                const SizedBox(height: 24),
+                if (isDesktop) {
+                  return Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_isLoading)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: LinearProgressIndicator(
+                                  color: accent,
+                                  backgroundColor:
+                                      accentLight.withValues(alpha: 0.3),
+                                  minHeight: 3,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
 
-                // ── Stats Row ────────────────────────────────────────────
-                Row(
-                  children: [
-                    _buildStatCard(
-                      icon: Icons.event,
-                      number: '$exhibitionCount',
-                      label: t('معارض', 'Exhibitions'),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildStatCard(
-                      icon: Icons.people,
-                      number: '$_totalCraftsmen',
-                      label: t('حرفيون', 'Artisans'),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildStatCard(
-                      icon: Icons.hourglass_empty,
-                      number: '${_pendingRequests.length}',
-                      label: t('طلبات', 'Requests'),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildStatCard(
-                      icon: Icons.favorite,
-                      number: '$totalInterested',
-                      label: t('مهتمون', 'Interested'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
+                            // Hero Header & Quick Actions Desktop Container
+                            Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: surface,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(color: border),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            t('مرحباً، ${widget.ownerName}',
+                                                'Welcome, ${widget.ownerName}'),
+                                            style: GoogleFonts.cairo(
+                                              color: text,
+                                              fontSize: 26,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            t('إدارة معارضك ومتابعة الطلبات',
+                                                'Manage your exhibitions and requests'),
+                                            style: GoogleFonts.cairo(
+                                                color: dim, fontSize: 14),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
+                                  // Stats Row
+                                  Row(
+                                    children: [
+                                      _buildStatCard(
+                                        icon: Icons.event,
+                                        number: '$exhibitionCount',
+                                        label: t('معارض', 'Exhibitions'),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      _buildStatCard(
+                                        icon: Icons.people,
+                                        number: '$_totalCraftsmen',
+                                        label: t('حرفيون', 'Artisans'),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      _buildStatCard(
+                                        icon: Icons.hourglass_empty,
+                                        number: '${_pendingRequests.length}',
+                                        label: t('طلبات', 'Requests'),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      _buildStatCard(
+                                        icon: Icons.favorite,
+                                        number: '$totalInterested',
+                                        label: t('مهتمون', 'Interested'),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
+                                  // Quick Actions
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildActionButton(
+                                          icon: Icons.add,
+                                          label:
+                                              t('معرض جديد', 'New Exhibition'),
+                                          onTap: _addExhibition,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _buildActionButton(
+                                          icon: Icons.search,
+                                          label: t('حرفيون', 'Craftsmen'),
+                                          onTap: _manageCraftsmen,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _buildActionButton(
+                                          icon: Icons.star,
+                                          label: t('مفضّلون', 'Starred'),
+                                          onTap: _showStarredArtisans,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 28),
 
-                // ── Quick Actions ──────────────────────────────────────
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildActionButton(
-                        icon: Icons.add,
-                        label: t('معرض جديد', 'New Exhibition'),
-                        onTap: _addExhibition,
+                            // Revenue Overview Card
+                            _buildEarningsCard(),
+                            const SizedBox(height: 28),
+
+                            // 2-Column Desktop Grid: Recent Exhibitions & Pending Requests
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 6,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t('معارضي الأخيرة',
+                                            'Recent Exhibitions'),
+                                        style: GoogleFonts.cairo(
+                                          color: text,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _buildRecentExhibitions(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  flex: 6,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _buildRequestsSection(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 40),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildActionButton(
-                        icon: Icons.search,
-                        label: t('حرفيون', 'Craftsmen'),
-                        onTap: _manageCraftsmen,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildActionButton(
-                        icon: Icons.star,
-                        label: t('مفضّلون', 'Starred'),
-                        onTap: _showStarredArtisans,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
+                  );
+                }
 
-                // ── Revenue & Earnings Overview Card ───────────────────
-                _buildEarningsCard(),
-                const SizedBox(height: 32),
+                // Mobile Layout (< 600px / mobile screen)
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_isLoading)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: LinearProgressIndicator(
+                            color: accent,
+                            backgroundColor: accentLight.withValues(alpha: 0.3),
+                            minHeight: 3,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
 
-                // ── Recent Exhibitions ─────────────────────────────────
-                Text(
-                  t('معارضي الأخيرة', 'Recent Exhibitions'),
-                  style: GoogleFonts.cairo(
-                    color: text,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                      // Header
+                      Text(
+                        t('مرحباً، ${widget.ownerName}',
+                            'Welcome, ${widget.ownerName}'),
+                        style: GoogleFonts.cairo(
+                          color: text,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        t('إدارة معارضك ومتابعة الطلبات',
+                            'Manage your exhibitions and requests'),
+                        style: GoogleFonts.cairo(color: dim, fontSize: 14),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Stats Row
+                      Row(
+                        children: [
+                          _buildStatCard(
+                            icon: Icons.event,
+                            number: '$exhibitionCount',
+                            label: t('معارض', 'Exhibitions'),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStatCard(
+                            icon: Icons.people,
+                            number: '$_totalCraftsmen',
+                            label: t('حرفيون', 'Artisans'),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStatCard(
+                            icon: Icons.hourglass_empty,
+                            number: '${_pendingRequests.length}',
+                            label: t('طلبات', 'Requests'),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStatCard(
+                            icon: Icons.favorite,
+                            number: '$totalInterested',
+                            label: t('مهتمون', 'Interested'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Quick Actions
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildActionButton(
+                              icon: Icons.add,
+                              label: t('معرض جديد', 'New Exhibition'),
+                              onTap: _addExhibition,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildActionButton(
+                              icon: Icons.search,
+                              label: t('حرفيون', 'Craftsmen'),
+                              onTap: _manageCraftsmen,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildActionButton(
+                              icon: Icons.star,
+                              label: t('مفضّلون', 'Starred'),
+                              onTap: _showStarredArtisans,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Revenue Overview
+                      _buildEarningsCard(),
+                      const SizedBox(height: 32),
+
+                      // Recent Exhibitions
+                      Text(
+                        t('معارضي الأخيرة', 'Recent Exhibitions'),
+                        style: GoogleFonts.cairo(
+                          color: text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildRecentExhibitions(),
+                      const SizedBox(height: 32),
+
+                      // Pending Requests
+                      _buildRequestsSection(),
+                      const SizedBox(height: 40),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                _buildRecentExhibitions(),
-                const SizedBox(height: 32),
-
-                // ── Pending Requests ──────────────────────────────────
-                _buildRequestsSection(),
-                const SizedBox(height: 40),
-              ],
+                );
+              },
             ),
           ),
         ),

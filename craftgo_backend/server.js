@@ -394,10 +394,13 @@ io.on(
             );
           }
 
-          if (
-            chat.customerId !== socket.userId &&
-            chat.craftsmanId !== socket.userId
-          ) {
+          const isParticipant =
+            String(chat.participant1Id) === String(socket.userId) ||
+            String(chat.participant2Id) === String(socket.userId) ||
+            String(chat.customerId) === String(socket.userId) ||
+            String(chat.craftsmanId) === String(socket.userId);
+
+          if (!isParticipant) {
             return socket.emit(
               'error', {
                 message: 'Access denied to this chat.'
@@ -552,6 +555,52 @@ async function ensureDbColumns() {
     }
   } catch (err) {
     console.error('ensureDbColumns DeliveryOrders check:', err.message);
+  }
+
+  try {
+    const queryInterface = sequelize.getQueryInterface();
+    const chatTableInfo = await queryInterface.describeTable('Chats');
+    if (!chatTableInfo.participant1Id || chatTableInfo.customerId) {
+      console.log('Migrating Chats table structure...');
+      await sequelize.query('PRAGMA foreign_keys = OFF;');
+      await sequelize.query('ALTER TABLE Chats RENAME TO Chats_old;');
+      await Chat.sync({ force: true });
+      await sequelize.query(`
+        INSERT INTO Chats (id, participant1Id, participant1Role, participant2Id, participant2Role, orderId, lastMessage, createdAt, updatedAt)
+        SELECT 
+          id, 
+          COALESCE(participant1Id, customerId) AS participant1Id,
+          COALESCE(participant1Role, 'customer') AS participant1Role,
+          COALESCE(participant2Id, craftsmanId) AS participant2Id,
+          COALESCE(participant2Role, 'craftsman') AS participant2Role,
+          orderId, 
+          lastMessage, 
+          createdAt, 
+          updatedAt
+        FROM Chats_old;
+      `);
+      await sequelize.query('DROP TABLE Chats_old;');
+      await sequelize.query('PRAGMA foreign_keys = ON;');
+      console.log('Chats table structure successfully migrated');
+    }
+  } catch (err) {
+    console.error('ensureDbColumns Chats check:', err.message);
+  }
+
+  try {
+    const [msgsSql] = await sequelize.query("SELECT sql FROM sqlite_master WHERE name='Messages';");
+    if (msgsSql && msgsSql[0] && msgsSql[0].sql && msgsSql[0].sql.includes('Chats_old')) {
+      console.log('Fixing Messages foreign key reference...');
+      await sequelize.query('PRAGMA foreign_keys = OFF;');
+      await sequelize.query('ALTER TABLE Messages RENAME TO Messages_old;');
+      await Message.sync({ force: true });
+      await sequelize.query('INSERT INTO Messages SELECT * FROM Messages_old;');
+      await sequelize.query('DROP TABLE Messages_old;');
+      await sequelize.query('PRAGMA foreign_keys = ON;');
+      console.log('Messages table foreign keys successfully fixed');
+    }
+  } catch (err) {
+    console.error('ensureDbColumns Messages check:', err.message);
   }
 }
 

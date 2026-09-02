@@ -244,6 +244,371 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    Widget buildFormCard() {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: surface.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: accentGold.withValues(alpha: 0.25),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Admin ID
+                _buildLabel(t('رمز معرف الإدارة', 'Admin Staff ID')),
+                const SizedBox(height: 8),
+                _buildField(
+                  controller: _adminIdController,
+                  hint: t('أدخل رمز الإدارة', 'Enter admin ID'),
+                  icon: Icons.badge_outlined,
+                  enabled: !_showOtp,
+                ),
+                const SizedBox(height: 16),
+
+                // Email
+                _buildLabel(t('البريد المهني', 'Work Email')),
+                const SizedBox(height: 8),
+                _buildField(
+                  controller: _emailController,
+                  hint: t('admin@craftgo.com', 'admin@craftgo.com'),
+                  icon: Icons.alternate_email,
+                  keyboardType: TextInputType.emailAddress,
+                  enabled: !_showOtp,
+                ),
+                const SizedBox(height: 16),
+
+                // Password
+                _buildLabel(t('كلمة المرور', 'Password')),
+                const SizedBox(height: 8),
+                _buildPasswordField(
+                  controller: _passwordController,
+                  enabled: !_showOtp,
+                ),
+                const SizedBox(height: 24),
+
+                // AI Security result banner
+                if (_aiSecurityMessage.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _aiSecurityColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _aiSecurityColor.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(_aiSecurityIcon,
+                            color: _aiSecurityColor, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _aiSecurityMessage,
+                            style: GoogleFonts.cairo(
+                              color: _aiSecurityColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // OTP field
+                if (_showOtp) ...[
+                  _buildLabel(t('رمز التحقق (OTP)', 'Two-Factor OTP')),
+                  const SizedBox(height: 4),
+                  Text(
+                    _otpDestination.isEmpty
+                        ? t(
+                            'تم إرسال رمز الأمان إلى البريد المخصص للإدارة.',
+                            'The security code was sent to the admin mailbox.',
+                          )
+                        : t(
+                            'تم إرسال الرمز إلى: $_otpDestination',
+                            'Code sent to: $_otpDestination',
+                          ),
+                    style: GoogleFonts.cairo(
+                      color: accentGold,
+                      fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildField(
+                    controller: _otpController,
+                    hint: t('أدخل رمز التحقق المكون من 6 أرقام',
+                        'Enter 6-digit OTP'),
+                    icon: Icons.security,
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 24),
+                ],
+
+                // Action button
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _isVerifying
+                        ? null
+                        : (_showOtp ? _verifyOtp : _verifyCredentials),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          _otpVerified ? Colors.green : accentGold,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: _isVerifying
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                t('جاري التحقق الآمن...',
+                                    'Verifying securely...'),
+                                style: GoogleFonts.cairo(
+                                  color: isDarkMode
+                                      ? Colors.black
+                                      : Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          )
+                        : _otpVerified
+                            ? Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.check_circle,
+                                      color: Colors.white),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    t('تم التحقق! جاري الدخول...',
+                                        'Verified! Redirecting...'),
+                                    style: GoogleFonts.cairo(
+                                      color: isDarkMode
+                                          ? Colors.black
+                                          : Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                _showOtp
+                                    ? t('تحقق من الرمز', 'Verify OTP')
+                                    : t('تحقق من الهوية', 'Verify Identity'),
+                                style: GoogleFonts.cairo(
+                                  color: isDarkMode
+                                      ? Colors.black
+                                      : Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget buildSecurityStatsRow() {
+      return Row(
+        children: [
+          Expanded(
+            child: _buildStatCard(
+              Icons.lock_outline,
+              t('256-bit', '256-bit'),
+              t('تشفير', 'Encryption'),
+              accentGold,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildStatCard(
+              Icons.shield_outlined,
+              t('صفر', 'Zero'),
+              t('خروقات', 'Breaches'),
+              accentGold,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildStatCard(
+              Icons.psychology_outlined,
+              t('ذكاء اصطناعي', 'AI'),
+              t('مراقبة', 'Monitoring'),
+              accentGold,
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget buildTopBar() {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _topBtn(
+            icon: isArabic ? Icons.arrow_forward_ios : Icons.arrow_back_ios,
+            onTap: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const LoginRoleSelectionScreen(),
+                ),
+              );
+            },
+          ),
+          Row(
+            children: [
+              _topBtn(
+                icon: Icons.language,
+                label: isArabic ? 'EN' : 'عربي',
+                onTap: () => setState(() {
+                  isArabic = !isArabic;
+                  widget.onToggleLanguage();
+                }),
+              ),
+              const SizedBox(width: 8),
+              _topBtn(
+                icon: isDarkMode
+                    ? Icons.light_mode_outlined
+                    : Icons.dark_mode_outlined,
+                onTap: () => setState(() {
+                  isDarkMode = !isDarkMode;
+                  widget.onToggleTheme();
+                }),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    Widget buildDesktopLayout() {
+      return Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 1050),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+          child: Row(
+            children: [
+              // Left Column: Security Showcase & Portal Info
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    right: isArabic ? 0 : 32,
+                    left: isArabic ? 32 : 0,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimatedBuilder(
+                        animation: _pulseAnim,
+                        builder: (context, child) => Transform.scale(
+                          scale: _pulseAnim.value * 0.97,
+                          child: Container(
+                            width: 100,
+                            height: 100,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: isDarkMode
+                                    ? [goldBright, goldDark]
+                                    : [goldDark, navyLight],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: accentGold.withValues(alpha: 0.4),
+                                  blurRadius: 30,
+                                  spreadRadius: 4,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.shield_outlined,
+                              color: Colors.white,
+                              size: 50,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        t('بوابة إدارة CraftGo', 'CraftGo Admin Portal'),
+                        style: GoogleFonts.cairo(
+                          color: primaryText,
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        t('دخول آمن محمي بالذكاء الاصطناعي ومراقب على مدار الساعة',
+                            'AI-Secured & Monitored Access Control'),
+                        style: GoogleFonts.cairo(
+                          color: accentGold,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      buildSecurityStatsRow(),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Right Column: Form Card
+              Expanded(
+                flex: 5,
+                child: buildFormCard(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
@@ -309,352 +674,91 @@ class _AdminLoginScreenState extends State<AdminLoginScreen>
               ),
             ),
             SafeArea(
-              child: SingleChildScrollView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: Column(
-                  children: [
-                    // Top bar
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _topBtn(
-                          icon: isArabic
-                              ? Icons.arrow_forward_ios
-                              : Icons.arrow_back_ios,
-                          onTap: () {
-                            // Navigate back to LoginRoleSelectionScreen
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const LoginRoleSelectionScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        Row(
-                          children: [
-                            _topBtn(
-                              icon: Icons.language,
-                              label: isArabic ? 'EN' : 'عربي',
-                              onTap: () => setState(() {
-                                isArabic = !isArabic;
-                                widget.onToggleLanguage();
-                              }),
-                            ),
-                            const SizedBox(width: 8),
-                            _topBtn(
-                              icon: isDarkMode
-                                  ? Icons.light_mode_outlined
-                                  : Icons.dark_mode_outlined,
-                              onTap: () => setState(() {
-                                isDarkMode = !isDarkMode;
-                                widget.onToggleTheme();
-                              }),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-
-                    // Shield logo with glow (no emoji)
-                    AnimatedBuilder(
-                      animation: _pulseAnim,
-                      builder: (context, child) => Transform.scale(
-                        scale: _pulseAnim.value * 0.97,
-                        child: Container(
-                          width: 96,
-                          height: 96,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: isDarkMode
-                                  ? [goldBright, goldDark]
-                                  : [goldDark, navyLight],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accentGold.withValues(alpha: 0.4),
-                                blurRadius: 30,
-                                spreadRadius: 4,
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.shield_outlined,
-                            color: Colors.white,
-                            size: 46,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    Text(
-                      t('بوابة إدارة CraftGo', 'CraftGo Admin Portal'),
-                      style: GoogleFonts.cairo(
-                        color: primaryText,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    // Centered subtitle
-                    Text(
-                      t('دخول آمن محمي بالذكاء الاصطناعي', 'AI-Secured Access'),
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.cairo(
-                        color: accentGold,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 36),
-
-                    // Form Card
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                        child: Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: surface.withValues(alpha: 0.85),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: accentGold.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Admin ID
-                              _buildLabel(
-                                  t('رمز معرّف الإدارة', 'Admin Staff ID')),
-                              const SizedBox(height: 8),
-                              _buildField(
-                                controller: _adminIdController,
-                                hint: t('أدخل رمز الإدارة', 'Enter admin ID'),
-                                icon: Icons.badge_outlined,
-                                enabled: !_showOtp,
-                              ),
-                              const SizedBox(height: 16),
-
-                              // Email
-                              _buildLabel(t('البريد المهني', 'Work Email')),
-                              const SizedBox(height: 8),
-                              _buildField(
-                                controller: _emailController,
-                                hint:
-                                    t('admin@craftgo.com', 'admin@craftgo.com'),
-                                icon: Icons.alternate_email,
-                                keyboardType: TextInputType.emailAddress,
-                                enabled: !_showOtp,
-                              ),
-                              const SizedBox(height: 16),
-
-                              // Password
-                              _buildLabel(t('كلمة المرور', 'Password')),
-                              const SizedBox(height: 8),
-                              _buildPasswordField(
-                                controller: _passwordController,
-                                enabled: !_showOtp,
-                              ),
-                              const SizedBox(height: 24),
-
-                              // AI Security result banner
-                              if (_aiSecurityMessage.isNotEmpty) ...[
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        _aiSecurityColor.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: _aiSecurityColor.withValues(
-                                          alpha: 0.4),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 24, vertical: 16),
+                    child: buildTopBar(),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth > 900) {
+                          return buildDesktopLayout();
+                        } else {
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 24, vertical: 16),
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 12),
+                                AnimatedBuilder(
+                                  animation: _pulseAnim,
+                                  builder: (context, child) => Transform.scale(
+                                    scale: _pulseAnim.value * 0.97,
+                                    child: Container(
+                                      width: 96,
+                                      height: 96,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: isDarkMode
+                                              ? [goldBright, goldDark]
+                                              : [goldDark, navyLight],
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: accentGold.withValues(
+                                                alpha: 0.4),
+                                            blurRadius: 30,
+                                            spreadRadius: 4,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.shield_outlined,
+                                        color: Colors.white,
+                                        size: 46,
+                                      ),
                                     ),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Icon(_aiSecurityIcon,
-                                          color: _aiSecurityColor, size: 18),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          _aiSecurityMessage,
-                                          style: GoogleFonts.cairo(
-                                            color: _aiSecurityColor,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                ),
+                                const SizedBox(height: 20),
+                                Text(
+                                  t('بوابة إدارة CraftGo',
+                                      'CraftGo Admin Portal'),
+                                  style: GoogleFonts.cairo(
+                                    color: primaryText,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const SizedBox(height: 16),
-                              ],
-
-                              // OTP field
-                              if (_showOtp) ...[
-                                _buildLabel(
-                                    t('رمز التحقق (OTP)', 'Two-Factor OTP')),
                                 const SizedBox(height: 4),
                                 Text(
-                                  _otpDestination.isEmpty
-                                      ? t(
-                                          'تم إرسال رمز الأمان إلى البريد المخصص للإدارة.',
-                                          'The security code was sent to the admin mailbox.',
-                                        )
-                                      : t(
-                                          'تم إرسال الرمز إلى: $_otpDestination',
-                                          'Code sent to: $_otpDestination',
-                                        ),
+                                  t('دخول آمن محمي بالذكاء الاصطناعي',
+                                      'AI-Secured Access'),
+                                  textAlign: TextAlign.center,
                                   style: GoogleFonts.cairo(
                                     color: accentGold,
-                                    fontSize: 11,
+                                    fontSize: 13,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
-                                _buildField(
-                                  controller: _otpController,
-                                  hint: t('أدخل رمز التحقق المكون من 6 أرقام',
-                                      'Enter 6-digit OTP'),
-                                  icon: Icons.security,
-                                  keyboardType: TextInputType.number,
-                                ),
+                                const SizedBox(height: 36),
+                                buildFormCard(),
                                 const SizedBox(height: 24),
+                                buildSecurityStatsRow(),
+                                const SizedBox(height: 32),
                               ],
-
-                              // Action button
-                              SizedBox(
-                                width: double.infinity,
-                                height: 54,
-                                child: ElevatedButton(
-                                  onPressed: _isVerifying
-                                      ? null
-                                      : (_showOtp
-                                          ? _verifyOtp
-                                          : _verifyCredentials),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _otpVerified
-                                        ? Colors.green
-                                        : accentGold,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    elevation: 0,
-                                  ),
-                                  child: _isVerifying
-                                      ? Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            const SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            Text(
-                                              t('جاري التحقق الآمن...',
-                                                  'Verifying securely...'),
-                                              style: GoogleFonts.cairo(
-                                                color: isDarkMode
-                                                    ? Colors.black
-                                                    : Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ],
-                                        )
-                                      : _otpVerified
-                                          ? Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                const Icon(Icons.check_circle,
-                                                    color: Colors.white),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  t('تم التحقق! جاري الدخول...',
-                                                      'Verified! Redirecting...'),
-                                                  style: GoogleFonts.cairo(
-                                                    color: isDarkMode
-                                                        ? Colors.black
-                                                        : Colors.white,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            )
-                                          : Text(
-                                              _showOtp
-                                                  ? t('تحقق من الرمز',
-                                                      'Verify OTP')
-                                                  : t('تحقق من الهوية',
-                                                      'Verify Identity'),
-                                              style: GoogleFonts.cairo(
-                                                color: isDarkMode
-                                                    ? Colors.black
-                                                    : Colors.white,
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                            ),
+                          );
+                        }
+                      },
                     ),
-                    const SizedBox(height: 24),
-
-                    // Security stats (simplified, gold/navy)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            Icons.lock_outline,
-                            t('256-bit', '256-bit'),
-                            t('تشفير', 'Encryption'),
-                            accentGold,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildStatCard(
-                            Icons.shield_outlined,
-                            t('صفر', 'Zero'),
-                            t('خروقات', 'Breaches'),
-                            accentGold,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildStatCard(
-                            Icons.psychology_outlined,
-                            t('ذكاء اصطناعي', 'AI'),
-                            t('مراقبة', 'Monitoring'),
-                            accentGold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

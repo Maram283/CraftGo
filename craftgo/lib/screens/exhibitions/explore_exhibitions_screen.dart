@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
@@ -143,299 +143,304 @@ class _ExploreExhibitionsScreenState extends State<ExploreExhibitionsScreen> {
         body: RefreshIndicator(
           color: accent,
           onRefresh: _loadExhibitions,
-          child: _isLoading
-              ? Center(child: CircularProgressIndicator(color: accent))
-              : _error.isNotEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth > 900;
+              return Center(
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: isDesktop ? 1100 : double.infinity,
+                  ),
+                  child: _isLoading
+                      ? Center(
+                          child: CircularProgressIndicator(color: accent))
+                      : _error.isNotEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.error_outline,
+                                      size: 48, color: Colors.red),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    t('حدث خطأ', 'Something went wrong',
+                                        appState),
+                                    style: GoogleFonts.cairo(
+                                        color: text, fontSize: 16),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _error,
+                                    style: GoogleFonts.cairo(
+                                        color: dim, fontSize: 13),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ElevatedButton(
+                                    onPressed: _loadExhibitions,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: accent,
+                                      foregroundColor: Colors.black,
+                                    ),
+                                    child: Text(t(
+                                        'إعادة المحاولة', 'Retry', appState)),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _exhibitions.isEmpty
+                              ? Center(
+                                  child: Column(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.event_busy,
+                                          size: 60, color: dim),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        t('لا توجد معارض حالياً',
+                                            'No exhibitions right now',
+                                            appState),
+                                        style: GoogleFonts.cairo(
+                                            color: dim, fontSize: 16),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : isDesktop
+                                  ? GridView.builder(
+                                      padding: const EdgeInsets.all(20),
+                                      gridDelegate:
+                                          const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        crossAxisSpacing: 20,
+                                        mainAxisSpacing: 20,
+                                        mainAxisExtent: 220,
+                                      ),
+                                      itemCount: _exhibitions.length,
+                                      itemBuilder: (context, index) {
+                                        final ex = _exhibitions[index];
+                                        return _buildExhibitionCard(
+                                            ex, appState);
+                                      },
+                                    )
+                                  : ListView.builder(
+                                      padding: const EdgeInsets.all(16),
+                                      itemCount: _exhibitions.length,
+                                      itemBuilder: (context, index) {
+                                        final ex = _exhibitions[index];
+                                        return _buildExhibitionCard(
+                                            ex, appState);
+                                      },
+                                    ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExhibitionCard(Map<String, dynamic> ex, AppState appState) {
+    final isArabic = appState.isArabic;
+    final isDarkMode = appState.isDarkMode;
+    final text = isDarkMode ? Colors.white : Colors.black87;
+    final dim = isDarkMode ? Colors.white70 : Colors.black54;
+    final surface = isDarkMode ? const Color(0xFF1C2431) : Colors.white;
+    final border = isDarkMode
+        ? Colors.white.withValues(alpha: 0.1)
+        : Colors.black.withValues(alpha: 0.1);
+    final accent = const Color(0xFFD4A017);
+    final isFull = ex['isFull'] ?? false;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Header with status
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isFull
+                  ? Colors.amber.withValues(alpha: 0.05)
+                  : Colors.green.withValues(alpha: 0.05),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
+              border: Border(bottom: BorderSide(color: border)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      isFull
+                          ? Icons.hourglass_empty
+                          : Icons.check_circle_outline,
+                      color: isFull ? Colors.amber.shade700 : Colors.green,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      isFull
+                          ? t('ممتلئ - متاح للاحتياط',
+                              'Full - Standby Available', appState)
+                          : t('متاح للتسجيل الأساسي',
+                              'Available for Registration', appState),
+                      style: GoogleFonts.cairo(
+                        color: isFull ? Colors.amber.shade700 : Colors.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isFull
+                        ? Colors.amber.withValues(alpha: 0.2)
+                        : Colors.green.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    isFull
+                        ? t('احتياط متاح', 'Standby Open', appState)
+                        : t('مقاعد متاحة', 'Seats Available', appState),
+                    style: GoogleFonts.cairo(
+                      color: isFull
+                          ? Colors.amber.shade700
+                          : Colors.green.shade700,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Content
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(Icons.event, color: accent, size: 30),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isArabic ? (ex['name'] ?? '') : (ex['nameEn'] ?? ''),
+                        style: GoogleFonts.cairo(
+                          color: text,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
                         children: [
-                          Icon(Icons.error_outline,
-                              size: 48, color: Colors.red),
-                          const SizedBox(height: 12),
+                          Icon(Icons.calendar_month, color: dim, size: 12),
+                          const SizedBox(width: 4),
                           Text(
-                            t('حدث خطأ', 'Something went wrong', appState),
-                            style: GoogleFonts.cairo(color: text, fontSize: 16),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _error,
-                            style: GoogleFonts.cairo(color: dim, fontSize: 13),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: _loadExhibitions,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: accent,
-                              foregroundColor: Colors.black,
-                            ),
-                            child: Text(t('إعادة المحاولة', 'Retry', appState)),
+                            ex['startDate'] != null
+                                ? ex['startDate'].toString().substring(0, 10)
+                                : t('لم يحدد بعد', 'TBD', appState),
+                            style: GoogleFonts.cairo(color: dim, fontSize: 11),
                           ),
                         ],
                       ),
-                    )
-                  : _exhibitions.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.event_busy, size: 60, color: dim),
-                              const SizedBox(height: 12),
-                              Text(
-                                t('لا توجد معارض حالياً',
-                                    'No exhibitions right now', appState),
-                                style:
-                                    GoogleFonts.cairo(color: dim, fontSize: 16),
-                              ),
-                            ],
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on, color: dim, size: 12),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              isArabic
+                                  ? (ex['location'] ?? '')
+                                  : (ex['locationEn'] ?? ''),
+                              style:
+                                  GoogleFonts.cairo(color: dim, fontSize: 11),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _exhibitions.length,
-                          itemBuilder: (context, index) {
-                            final ex = _exhibitions[index];
-                            final isFull = ex['isFull'] ?? false;
-
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              decoration: BoxDecoration(
-                                color: surface,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: border),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                children: [
-                                  // Header with status
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: isFull
-                                          ? Colors.amber.withValues(alpha: 0.05)
-                                          : Colors.green
-                                              .withValues(alpha: 0.05),
-                                      borderRadius: const BorderRadius.vertical(
-                                          top: Radius.circular(20)),
-                                      border: Border(
-                                          bottom: BorderSide(color: border)),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              isFull
-                                                  ? Icons.hourglass_empty
-                                                  : Icons.check_circle_outline,
-                                              color: isFull
-                                                  ? Colors.amber.shade700
-                                                  : Colors.green,
-                                              size: 16,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              isFull
-                                                  ? t(
-                                                      'ممتلئ - متاح للاحتياط',
-                                                      'Full - Standby Available',
-                                                      appState)
-                                                  : t(
-                                                      'متاح للتسجيل الأساسي',
-                                                      'Available for Registration',
-                                                      appState),
-                                              style: GoogleFonts.cairo(
-                                                color: isFull
-                                                    ? Colors.amber.shade700
-                                                    : Colors.green,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: isFull
-                                                ? Colors.amber
-                                                    .withValues(alpha: 0.2)
-                                                : Colors.green
-                                                    .withValues(alpha: 0.2),
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            isFull
-                                                ? t('احتياط متاح',
-                                                    'Standby Open', appState)
-                                                : t(
-                                                    'مقاعد متاحة',
-                                                    'Seats Available',
-                                                    appState),
-                                            style: GoogleFonts.cairo(
-                                              color: isFull
-                                                  ? Colors.amber.shade700
-                                                  : Colors.green.shade700,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  // Content
-                                  Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          width: 60,
-                                          height: 60,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                accent.withValues(alpha: 0.1),
-                                            borderRadius:
-                                                BorderRadius.circular(16),
-                                          ),
-                                          child: Icon(Icons.event,
-                                              color: accent, size: 30),
-                                        ),
-                                        const SizedBox(width: 16),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                isArabic
-                                                    ? ex['name']
-                                                    : ex['nameEn'],
-                                                style: GoogleFonts.cairo(
-                                                  color: text,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 15,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 6),
-                                              Row(
-                                                children: [
-                                                  Icon(Icons.calendar_month,
-                                                      color: dim, size: 12),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    ex['startDate'] != null
-                                                        ? ex['startDate']
-                                                            .toString()
-                                                            .substring(0, 10)
-                                                        : t('لم يحدد بعد',
-                                                            'TBD', appState),
-                                                    style: GoogleFonts.cairo(
-                                                        color: dim,
-                                                        fontSize: 11),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Row(
-                                                children: [
-                                                  Icon(Icons.location_on,
-                                                      color: dim, size: 12),
-                                                  const SizedBox(width: 4),
-                                                  Expanded(
-                                                    child: Text(
-                                                      isArabic
-                                                          ? ex['location']
-                                                          : ex['locationEn'],
-                                                      style: GoogleFonts.cairo(
-                                                          color: dim,
-                                                          fontSize: 11),
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  // Action Button
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        16, 0, 16, 16),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  ExhibitionRegistrationScreen(
-                                                isArabic: isArabic,
-                                                isDarkMode: isDarkMode,
-                                                exhibition: ex,
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: isFull
-                                              ? Colors.amber
-                                                  .withValues(alpha: 0.1)
-                                              : accent,
-                                          foregroundColor: isFull
-                                              ? Colors.amber.shade700
-                                              : Colors.black,
-                                          elevation: 0,
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            side: isFull
-                                                ? BorderSide(
-                                                    color:
-                                                        Colors.amber.shade700)
-                                                : BorderSide.none,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          isFull
-                                              ? t('تسجيل في قائمة الاحتياط',
-                                                  'Join Standby List', appState)
-                                              : t(
-                                                  'تسجيل كحرفي أساسي',
-                                                  'Register as Main Craftsman',
-                                                  appState),
-                                          style: GoogleFonts.cairo(
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-        ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Action Button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ExhibitionRegistrationScreen(
+                        isArabic: isArabic,
+                        isDarkMode: isDarkMode,
+                        exhibition: ex,
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor:
+                      isFull ? Colors.amber.withValues(alpha: 0.1) : accent,
+                  foregroundColor:
+                      isFull ? Colors.amber.shade700 : Colors.black,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: isFull
+                        ? BorderSide(color: Colors.amber.shade700)
+                        : BorderSide.none,
+                  ),
+                ),
+                child: Text(
+                  isFull
+                      ? t('تسجيل في قائمة الاحتياط', 'Join Standby List',
+                          appState)
+                      : t('تسجيل كحرفي أساسي', 'Register as Main Craftsman',
+                          appState),
+                  style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

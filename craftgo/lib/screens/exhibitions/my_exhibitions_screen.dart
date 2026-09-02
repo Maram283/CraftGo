@@ -250,113 +250,135 @@ class _MyExhibitionsScreenState extends State<MyExhibitionsScreen> {
             ),
           ],
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: TextField(
-                onChanged: (value) => setState(() => _searchQuery = value),
-                style: TextStyle(color: text),
-                decoration: InputDecoration(
-                  hintText:
-                      t('ابحث عن معرض...', 'Search exhibitions...', appState),
-                  hintStyle: TextStyle(color: dim),
-                  prefixIcon: Icon(Icons.search, color: dim),
-                  filled: true,
-                  fillColor: surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth > 900;
+            return Center(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxWidth: isDesktop ? 1100 : double.infinity,
+                ),
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: TextField(
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
+                        style: TextStyle(color: text),
+                        decoration: InputDecoration(
+                          hintText: t('ابحث عن معرض...',
+                              'Search exhibitions...', appState),
+                          hintStyle: TextStyle(color: dim),
+                          prefixIcon: Icon(Icons.search, color: dim),
+                          filled: true,
+                          fillColor: surface,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          _buildTab(0, t('الكل', 'All', appState), appState),
+                          _buildTab(1, t('نشط', 'Active', appState), appState),
+                          _buildTab(2, t('قادم', 'Upcoming', appState), appState),
+                          _buildTab(3, t('منتهي', 'Past', appState), appState),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: _isLoading
+                          ? Center(
+                              child: CircularProgressIndicator(color: accent))
+                          : _error.isNotEmpty
+                              ? Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.error_outline,
+                                          size: 48, color: Colors.red),
+                                      const SizedBox(height: 12),
+                                      Text(_error,
+                                          style: GoogleFonts.cairo(color: dim),
+                                          textAlign: TextAlign.center),
+                                      const SizedBox(height: 16),
+                                      ElevatedButton(
+                                        onPressed: _loadExhibitions,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: accent,
+                                          foregroundColor: Colors.black,
+                                        ),
+                                        child: Text(t(
+                                            'إعادة المحاولة',
+                                            'Retry',
+                                            appState)),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : filteredList.isEmpty
+                                  ? Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.museum_outlined,
+                                              size: 60,
+                                              color:
+                                                  dim.withValues(alpha: 0.4)),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            t(
+                                                'لا توجد معارض',
+                                                'No exhibitions found',
+                                                appState),
+                                            style: GoogleFonts.cairo(
+                                                color: text,
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            t(
+                                                'اضغط زر + لإضافة معرض جديد',
+                                                'Tap + to add your first exhibition',
+                                                appState),
+                                            style: GoogleFonts.cairo(
+                                                color: dim, fontSize: 14),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : GridView.builder(
+                                      padding: const EdgeInsets.all(16),
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: isDesktop ? 3 : 2,
+                                        crossAxisSpacing: 16,
+                                        mainAxisSpacing: 16,
+                                        childAspectRatio:
+                                            isDesktop ? 0.85 : 0.68,
+                                      ),
+                                      itemCount: filteredList.length,
+                                      itemBuilder: (context, index) {
+                                        final ex = filteredList[index];
+                                        return _buildExhibitionCard(
+                                            ex, appState);
+                                      },
+                                    ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  _buildTab(0, t('الكل', 'All', appState), appState),
-                  _buildTab(1, t('نشط', 'Active', appState), appState),
-                  _buildTab(2, t('قادم', 'Upcoming', appState), appState),
-                  _buildTab(3, t('منتهي', 'Past', appState), appState),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: _isLoading
-                  ? Center(child: CircularProgressIndicator(color: accent))
-                  : _error.isNotEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.error_outline,
-                                  size: 48, color: Colors.red),
-                              const SizedBox(height: 12),
-                              Text(_error,
-                                  style: GoogleFonts.cairo(color: dim),
-                                  textAlign: TextAlign.center),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                onPressed: _loadExhibitions,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: accent,
-                                  foregroundColor: Colors.black,
-                                ),
-                                child: Text(
-                                    t('إعادة المحاولة', 'Retry', appState)),
-                              ),
-                            ],
-                          ),
-                        )
-                      : filteredList.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.museum_outlined,
-                                      size: 60,
-                                      color: dim.withValues(alpha: 0.4)),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    t('لا توجد معارض', 'No exhibitions found',
-                                        appState),
-                                    style: GoogleFonts.cairo(
-                                        color: text,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    t(
-                                        'اضغط زر + لإضافة معرض جديد',
-                                        'Tap + to add your first exhibition',
-                                        appState),
-                                    style: GoogleFonts.cairo(
-                                        color: dim, fontSize: 14),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : GridView.builder(
-                              padding: const EdgeInsets.all(16),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 16,
-                                mainAxisSpacing: 16,
-                                childAspectRatio: 0.68,
-                              ),
-                              itemCount: filteredList.length,
-                              itemBuilder: (context, index) {
-                                final ex = filteredList[index];
-                                return _buildExhibitionCard(ex, appState);
-                              },
-                            ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

@@ -414,206 +414,258 @@ class _CommunityExhibitionsScreenState extends State<CommunityExhibitionsScreen>
       textDirection: appState.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
-        body: Column(
-          children: [
-            // ── Hero banner ──────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: heroColors,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth > 900;
+            return Center(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxWidth: isDesktop ? 1100 : double.infinity,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.explore,
-                                color: Color(0xFFD4A017), size: 22),
+                child: Column(
+                  children: [
+                    // ── Hero banner ──────────────────────────────────────────────
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: heroColors,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: isDesktop
+                            ? const BorderRadius.vertical(
+                                bottom: Radius.circular(24))
+                            : null,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black
+                                .withValues(alpha: isDark ? 0.3 : 0.06),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
                           ),
-                          const SizedBox(width: 12),
-                          Column(
+                        ],
+                      ),
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                t('مجتمع المعارض', 'Exhibition Community'),
-                                style: GoogleFonts.cairo(
-                                  color: heroTextColor,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                t('اكتشف، شارك، وتواصل',
-                                    'Discover - Connect - Attend'),
-                                style: GoogleFonts.cairo(
-                                  color: heroSubtextColor,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: heroSearchBg,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: heroSearchBorder),
-                        ),
-                        child: TextField(
-                          style: TextStyle(color: heroTextColor),
-                          decoration: InputDecoration(
-                            hintText:
-                                t('ابحث عن معرض...', 'Search exhibitions...'),
-                            hintStyle: TextStyle(
-                              color: heroSubtextColor,
-                              fontSize: 14,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.search,
-                              color: heroSubtextColor,
-                              size: 20,
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                          ),
-                          onChanged: (v) => setState(() => _search = v),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TabBar(
-                        controller: _tabController,
-                        indicatorColor: accent,
-                        indicatorWeight: 3,
-                        labelColor: accent,
-                        unselectedLabelColor: heroSubtextColor,
-                        labelStyle: GoogleFonts.cairo(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                        unselectedLabelStyle: GoogleFonts.cairo(fontSize: 13),
-                        tabs: [
-                          Tab(text: t('نشطة', 'Active')),
-                          Tab(text: t('قادمة', 'Upcoming')),
-                          Tab(text: t('منتهية', 'Past')),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // ── Body ─────────────────────────────────────────────────────
-            Expanded(
-              child: Container(
-                color: bg,
-                child: _isLoading
-                    ? Center(child: CircularProgressIndicator(color: accent))
-                    : _error.isNotEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.error_outline,
-                                    size: 48, color: Colors.red),
-                                const SizedBox(height: 12),
-                                Text(
-                                  t('حدث خطأ', 'Something went wrong'),
-                                  style: GoogleFonts.cairo(
-                                      color: textColor, fontSize: 16),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  _error,
-                                  style: GoogleFonts.cairo(
-                                      color: dim, fontSize: 13),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 16),
-                                ElevatedButton(
-                                  onPressed: _loadExhibitions,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: accent,
-                                    foregroundColor: Colors.black,
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(Icons.explore,
+                                        color: Color(0xFFD4A017), size: 22),
                                   ),
-                                  child: Text(t('إعادة المحاولة', 'Retry')),
-                                ),
-                              ],
-                            ),
-                          )
-                        : TabBarView(
-                            controller: _tabController,
-                            children: List.generate(3, (tabIdx) {
-                              final items = _filterByTab(_exhibitions, tabIdx);
-                              if (items.isEmpty) {
-                                return Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
+                                  const SizedBox(width: 12),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Icon(Icons.event_busy,
-                                          size: 60, color: dim),
-                                      const SizedBox(height: 12),
                                       Text(
-                                        t('لا توجد معارض حالياً',
-                                            'No exhibitions right now'),
+                                        t('مجتمع المعارض',
+                                            'Exhibition Community'),
                                         style: GoogleFonts.cairo(
-                                            color: dim, fontSize: 15),
+                                          color: heroTextColor,
+                                          fontSize: isDesktop ? 24 : 20,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        t('اكتشف، شارك، وتواصل',
+                                            'Discover - Connect - Attend'),
+                                        style: GoogleFonts.cairo(
+                                          color: heroSubtextColor,
+                                          fontSize: 12,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                );
-                              }
-                              return ListView.builder(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                                itemCount: items.length,
-                                itemBuilder: (context, i) =>
-                                    _ExhibitionCommunityCard(
-                                  exhibition: items[i],
-                                  appState: appState,
-                                  surface: surface,
-                                  textColor: textColor,
-                                  dim: dim,
-                                  border: border,
-                                  accent: accent,
-                                  statusColor:
-                                      _statusColor(items[i]['status'] ?? ''),
-                                  statusLabel:
-                                      _statusLabel(items[i]['status'] ?? ''),
-                                  formatDate: _formatDate,
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: heroSearchBg,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: heroSearchBorder),
                                 ),
-                              );
-                            }),
+                                child: TextField(
+                                  style: TextStyle(color: heroTextColor),
+                                  decoration: InputDecoration(
+                                    hintText: t('ابحث عن معرض...',
+                                        'Search exhibitions...'),
+                                    hintStyle: TextStyle(
+                                      color: heroSubtextColor,
+                                      fontSize: 14,
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.search,
+                                      color: heroSubtextColor,
+                                      size: 20,
+                                    ),
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 14,
+                                    ),
+                                  ),
+                                  onChanged: (v) => setState(() => _search = v),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TabBar(
+                                controller: _tabController,
+                                indicatorColor: accent,
+                                indicatorWeight: 3,
+                                labelColor: accent,
+                                unselectedLabelColor: heroSubtextColor,
+                                labelStyle: GoogleFonts.cairo(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                                unselectedLabelStyle:
+                                    GoogleFonts.cairo(fontSize: 13),
+                                tabs: [
+                                  Tab(text: t('نشطة', 'Active')),
+                                  Tab(text: t('قادمة', 'Upcoming')),
+                                  Tab(text: t('منتهية', 'Past')),
+                                ],
+                              ),
+                            ],
                           ),
+                        ),
+                      ),
+                    ),
+
+                    // ── Body ─────────────────────────────────────────────────────
+                    Expanded(
+                      child: Container(
+                        color: bg,
+                        child: _isLoading
+                            ? Center(
+                                child: CircularProgressIndicator(color: accent))
+                            : _error.isNotEmpty
+                                ? Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(Icons.error_outline,
+                                            size: 48, color: Colors.red),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          t('حدث خطأ', 'Something went wrong'),
+                                          style: GoogleFonts.cairo(
+                                              color: textColor, fontSize: 16),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          _error,
+                                          style: GoogleFonts.cairo(
+                                              color: dim, fontSize: 13),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        ElevatedButton(
+                                          onPressed: _loadExhibitions,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: accent,
+                                            foregroundColor: Colors.black,
+                                          ),
+                                          child: Text(
+                                              t('إعادة المحاولة', 'Retry')),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : TabBarView(
+                                    controller: _tabController,
+                                    children: List.generate(3, (tabIdx) {
+                                      final items =
+                                          _filterByTab(_exhibitions, tabIdx);
+                                      if (items.isEmpty) {
+                                        return Center(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.event_busy,
+                                                  size: 60, color: dim),
+                                              const SizedBox(height: 12),
+                                              Text(
+                                                t('لا توجد معارض حالياً',
+                                                    'No exhibitions right now'),
+                                                style: GoogleFonts.cairo(
+                                                    color: dim, fontSize: 15),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }
+                                      return isDesktop
+                                          ? GridView.builder(
+                                              padding: const EdgeInsets.all(20),
+                                              gridDelegate:
+                                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: 2,
+                                                crossAxisSpacing: 20,
+                                                mainAxisSpacing: 20,
+                                                childAspectRatio: 0.85,
+                                              ),
+                                              itemCount: items.length,
+                                              itemBuilder: (context, i) =>
+                                                  _ExhibitionCommunityCard(
+                                                exhibition: items[i],
+                                                appState: appState,
+                                                surface: surface,
+                                                textColor: textColor,
+                                                dim: dim,
+                                                border: border,
+                                                accent: accent,
+                                                statusColor: _statusColor(
+                                                    items[i]['status'] ?? ''),
+                                                statusLabel: _statusLabel(
+                                                    items[i]['status'] ?? ''),
+                                                formatDate: _formatDate,
+                                              ),
+                                            )
+                                          : ListView.builder(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      16, 16, 16, 24),
+                                              itemCount: items.length,
+                                              itemBuilder: (context, i) =>
+                                                  _ExhibitionCommunityCard(
+                                                exhibition: items[i],
+                                                appState: appState,
+                                                surface: surface,
+                                                textColor: textColor,
+                                                dim: dim,
+                                                border: border,
+                                                accent: accent,
+                                                statusColor: _statusColor(
+                                                    items[i]['status'] ?? ''),
+                                                statusLabel: _statusLabel(
+                                                    items[i]['status'] ?? ''),
+                                                formatDate: _formatDate,
+                                              ),
+                                            );
+                                    }),
+                                  ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

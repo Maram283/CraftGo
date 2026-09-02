@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'product_details_page.dart';
 import 'artisan_profile_page.dart';
@@ -51,6 +52,11 @@ class _ClientDashboardState extends State<ClientDashboard> {
 
   // ---- Products section state ----
   int productTabIndex = 0;
+
+  // ---- Search state ----
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  String _searchQuery = '';
 
   // ---- Real Data State ----
   List<dynamic> _realCraftsmen = [];
@@ -161,6 +167,7 @@ class _ClientDashboardState extends State<ClientDashboard> {
       final result = await CustomerService.fetchProductsWithState(
         category: categoryQuery,
         sort: sortBy == 'rating' ? sortQuery : sortBy,
+        search: _searchQuery.trim().isEmpty ? null : _searchQuery.trim(),
         materials: materialFilters.toList(),
         crafts: craftFilters.toList(),
         minPrice: priceRange.start,
@@ -191,8 +198,20 @@ class _ClientDashboardState extends State<ClientDashboard> {
     }
   }
 
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 450), () {
+      if (_searchQuery != query) {
+        setState(() => _searchQuery = query);
+        _fetchProducts();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _searchController.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
@@ -1095,36 +1114,37 @@ class _ClientDashboardState extends State<ClientDashboard> {
                                   Border.all(color: cardBorderColor, width: 1),
                             ),
                             child: TextField(
+                              controller: _searchController,
                               style: TextStyle(color: primaryTextColor),
                               decoration: InputDecoration(
                                 hintText: isArabic
-                                    ? "ابحث عن حرفة أو حرفي..."
-                                    : "Search for a craft or craftsman...",
+                                    ? "ابحث عن منتج أو حرفي..."
+                                    : "Search products or craftsmen...",
                                 hintStyle: TextStyle(
                                     color: secondaryTextColor.withValues(
                                         alpha: 0.5)),
                                 prefixIcon: Icon(Icons.search,
                                     color: secondaryTextColor),
-                                // visual search removed — not implemented
-                                suffixIcon: null,
+                                suffixIcon: _searchQuery.isNotEmpty
+                                    ? IconButton(
+                                        icon: Icon(Icons.close,
+                                            color: secondaryTextColor,
+                                            size: 18),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _onSearchChanged('');
+                                        },
+                                      )
+                                    : null,
                                 border: InputBorder.none,
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 14),
                               ),
+                              onChanged: _onSearchChanged,
                               onSubmitted: (query) {
-                                if (query.trim().isNotEmpty) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => SearchResultsScreen(
-                                        query: query.trim(),
-                                        isArabic: isArabic,
-                                        isDarkMode: isDarkMode,
-                                        isGuest: widget.isGuest,
-                                      ),
-                                    ),
-                                  );
-                                }
+                                _searchDebounce?.cancel();
+                                setState(() => _searchQuery = query);
+                                _fetchProducts();
                               },
                             ),
                           ),
@@ -1708,36 +1728,55 @@ class _ClientDashboardState extends State<ClientDashboard> {
                         ),
                       )
                     else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.68,
-                        ),
-                        itemCount: filteredProducts.length,
-                        itemBuilder: (context, index) {
-                          final raw = filteredProducts[index];
-                          final product = raw is Map
-                              ? Map<String, dynamic>.from(raw)
-                              : <String, dynamic>{};
-
-                          return GestureDetector(
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ProductDetailsPage(
-                                  product: product,
-                                  isArabic: isArabic,
-                                  isDarkMode: isDarkMode,
-                                  isGuest: widget.isGuest,
-                                ),
-                              ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth;
+                          // Responsive: more columns on wider screens
+                          final int crossAxisCount = width >= 1200
+                              ? 5
+                              : width >= 900
+                                  ? 4
+                                  : width >= 600
+                                      ? 3
+                                      : 2;
+                          // Adjust aspect ratio slightly for more columns
+                          final double aspectRatio = crossAxisCount >= 4
+                              ? 0.72
+                              : crossAxisCount == 3
+                                  ? 0.70
+                                  : 0.68;
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: aspectRatio,
                             ),
-                            child: _buildSmallProductCard(product),
+                            itemCount: filteredProducts.length,
+                            itemBuilder: (context, index) {
+                              final raw = filteredProducts[index];
+                              final product = raw is Map
+                                  ? Map<String, dynamic>.from(raw)
+                                  : <String, dynamic>{};
+
+                              return GestureDetector(
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ProductDetailsPage(
+                                      product: product,
+                                      isArabic: isArabic,
+                                      isDarkMode: isDarkMode,
+                                      isGuest: widget.isGuest,
+                                    ),
+                                  ),
+                                ),
+                                child: _buildSmallProductCard(product),
+                              );
+                            },
                           );
                         },
                       ),

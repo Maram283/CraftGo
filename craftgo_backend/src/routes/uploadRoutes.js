@@ -21,12 +21,12 @@ const storage = multer.diskStorage({
   }
 });
 
-// File filter (images only)
+// File filter (images & PDFs)
 const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/')) {
+  if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
     cb(null, true);
   } else {
-    cb(new Error('Only images are allowed!'), false);
+    cb(new Error('Only images and PDF documents are allowed!'), false);
   }
 };
 

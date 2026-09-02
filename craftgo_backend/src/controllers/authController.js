@@ -1,5 +1,7 @@
 const User = require('../models/User');
 const ArtisanProfile = require('../models/ArtisanProfile');
+const DeliveryProfile = require('../models/DeliveryProfile');
+const DeliveryVehicle = require('../models/DeliveryVehicle');
 const sequelize = require('../config/database');
 
 const Role = require('../models/Role');
@@ -37,7 +39,12 @@ exports.signup = async (req, res) => {
       trustedHands,
       idVerificationDetails,
       portfolioImageUrls,
+      driverLicenseUrl,
+      idCardUrl,
+      vehicleType,
     } = req.body;
+
+    const licenseDocUrl = driverLicenseUrl || idCardUrl || null;
 
     // ─────────────────────────────────────────────
     // Validate roles
@@ -100,12 +107,7 @@ exports.signup = async (req, res) => {
         });
       }
 
-      // Important:
-      // Save portfolio for BOTH:
-      // 1) temporary OTP users
-      // 2) completely new users
       if (cleanPortfolioUrls.length > 0) {
-        // Prevent duplicate portfolio samples if signup is retried
         await PortfolioItem.destroy({
           where: {
             artisanProfileId: artisanProfile.id,
@@ -115,13 +117,10 @@ exports.signup = async (req, res) => {
         await PortfolioItem.bulkCreate(
           cleanPortfolioUrls.map((url, index) => ({
             artisanProfileId: artisanProfile.id,
-
             titleAr: `نموذج عمل ${index + 1}`,
             titleEn: `Portfolio Sample ${index + 1}`,
-
             descriptionAr: 'تم الرفع أثناء التسجيل',
             descriptionEn: 'Uploaded during registration',
-
             imageUrl: url,
           })),
         );
@@ -130,8 +129,48 @@ exports.signup = async (req, res) => {
       return artisanProfile;
     };
 
+    // Helper: creates/updates delivery profile & vehicle
+    const saveDeliveryProfile = async (userId) => {
+      let deliveryProfile = await DeliveryProfile.findOne({
+        where: { driverId: userId },
+      });
+
+      const profileData = {
+        idCardUrl: licenseDocUrl,
+        permitUrl: licenseDocUrl,
+        isVerified: false,
+        verificationStatus: 'pending',
+      };
+
+      if (deliveryProfile) {
+        await deliveryProfile.update(profileData);
+      } else {
+        deliveryProfile = await DeliveryProfile.create({
+          driverId: userId,
+          ...profileData,
+        });
+      }
+
+      if (vehicleType) {
+        let vehicle = await DeliveryVehicle.findOne({ where: { driverId: userId } });
+        if (vehicle) {
+          await vehicle.update({ type: vehicleType, vehicleName: vehicleType });
+        } else {
+          await DeliveryVehicle.create({
+            driverId: userId,
+            type: vehicleType,
+            vehicleName: vehicleType,
+            make: vehicleType,
+            model: 'Standard',
+          });
+        }
+      }
+
+      return deliveryProfile;
+    };
+
     // ─────────────────────────────────────────────
-    // Check if OTP already created a pending user
+    // Check if user already exists
     // ─────────────────────────────────────────────
     let user = await User.findOne({
       where: {
@@ -141,60 +180,83 @@ exports.signup = async (req, res) => {
 
     if (user) {
       if (user.name !== 'pending') {
-        return res.status(400).json({
-          error: 'Email is already in use',
+        // If user already exists (registered as customer/artisan) and wants to add delivery role
+        if (roles.includes('delivery')) {
+          const isPassValid = await bcrypt.compare(password, user.password);
+          if (!isPassValid) {
+            return res.status(400).json({
+              error: 'كلمة المرور غير صحيحة للحساب المستجّل سابقاً',
+            });
+          }
+          // Attach delivery role
+          for (const roleObj of foundRoles) {
+            await UserRole.findOrCreate({
+              where: {
+                userId: user.id,
+                roleId: roleObj.id,
+              },
+            });
+          }
+          await saveDeliveryProfile(user.id);
+          if (roles.includes('artisan')) {
+            await saveArtisanProfile(user.id);
+          }
+        } else {
+          return res.status(400).json({
+            error: 'Email is already in use',
+          });
+        }
+      } else {
+        // Convert OTP temporary account into real account
+        await user.update({
+          name: name || 'Delivery Representative',
+          password: hashedPassword,
+          city: city || user.city,
+          phone: phone || user.phone,
+          otpCode: null,
+          otpExpiresAt: null,
         });
-      }
 
-      // Convert OTP temporary account into real account
-      await user.update({
-        name,
-        password: hashedPassword,
-        city,
-        phone,
-        otpCode: null,
-        otpExpiresAt: null,
-      });
+        for (const roleObj of foundRoles) {
+          await UserRole.findOrCreate({
+            where: {
+              userId: user.id,
+              roleId: roleObj.id,
+            },
+          });
+        }
 
-      // Reset roles
-      await UserRole.destroy({
-        where: {
-          userId: user.id,
-        },
-      });
-
-      await UserRole.bulkCreate(
-        foundRoles.map((role) => ({
-          userId: user.id,
-          roleId: role.id,
-        })),
-      );
-
-      // THIS WAS THE MISSING PART
-      if (roles.includes('artisan')) {
-        await saveArtisanProfile(user.id);
+        if (roles.includes('artisan')) {
+          await saveArtisanProfile(user.id);
+        }
+        if (roles.includes('delivery')) {
+          await saveDeliveryProfile(user.id);
+        }
       }
     } else {
-      // ─────────────────────────────────────────────
       // Completely new user
-      // ─────────────────────────────────────────────
       user = await User.create({
-        name,
+        name: name || 'Delivery Driver',
         email,
         password: hashedPassword,
         city,
         phone,
       });
 
-      await UserRole.bulkCreate(
-        foundRoles.map((role) => ({
-          userId: user.id,
-          roleId: role.id,
-        })),
-      );
+      for (const roleObj of foundRoles) {
+        await UserRole.findOrCreate({
+          where: {
+            userId: user.id,
+            roleId: roleObj.id,
+          },
+        });
+      }
 
       if (roles.includes('artisan')) {
         await saveArtisanProfile(user.id);
+      }
+      if (roles.includes('delivery')) {
+        await saveDeliveryProfile(user.id);
       }
     }
 

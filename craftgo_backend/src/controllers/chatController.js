@@ -127,11 +127,41 @@ exports.createOrGetChat = async (req, res) => {
       ],
     });
 
-    res.status(201).json(full);
+    const formatted = _formatChat(full.toJSON(), userId);
+    res.status(201).json(formatted);
   } catch (err) {
     _handleError(res, err);
   }
 };
+
+function _formatChat(c, userId) {
+  const p1 = c.participant1;
+  const p2 = c.participant2;
+
+  let otherUser = null;
+  if (p1 && String(p1.id) === String(userId)) {
+    otherUser = p2;
+  } else if (p2 && String(p2.id) === String(userId)) {
+    otherUser = p1;
+  } else {
+    otherUser = p2 || p1;
+  }
+
+  const customerObj = c.participant1Role === 'customer' ? p1 : (c.participant2Role === 'customer' ? p2 : null);
+  const craftsmanObj = c.participant1Role === 'craftsman' ? p1 : (c.participant2Role === 'craftsman' ? p2 : null);
+
+  return {
+    ...c,
+    otherUser,
+    otherUserName: otherUser?.name ?? '',
+    avatar: otherUser?.profileImage ?? null,
+    name: otherUser?.name ?? '',
+    customer: customerObj,
+    craftsman: craftsmanObj,
+    Customer: customerObj,
+    Craftsman: craftsmanObj,
+  };
+}
 
 // ─── GET /api/chats ──────────────────────────────────────────────────────────
 // Return all chats where req.user is participant1 or participant2.
@@ -200,20 +230,12 @@ exports.getMyChats = async (req, res) => {
           });
         }
 
-        return {
-          id: c.id,
-          participant1Id: c.participant1Id,
-          participant1Role: c.participant1Role,
-          participant2Id: c.participant2Id,
-          participant2Role: c.participant2Role,
-          orderId: c.orderId,
-          participant1: c.participant1,
-          participant2: c.participant2,
+        return _formatChat({
+          ...c,
           order: orderData,
           lastMessage: lastMsg,
           unreadCount,
-          updatedAt: c.updatedAt,
-        };
+        }, userId);
       })
     );
 

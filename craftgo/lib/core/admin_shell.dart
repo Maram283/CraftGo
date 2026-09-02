@@ -91,121 +91,307 @@ class _AdminShellState extends State<AdminShell> {
       Icons.gavel_rounded,
     ];
 
-    return Directionality(
-      textDirection: direction,
-      child: Scaffold(
-        backgroundColor: backgroundColor,
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(70),
-          child: ClipRRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Container(
-                color: backgroundColor.withValues(alpha: 0.85),
-                padding: const EdgeInsets.only(top: 10, left: 20, right: 20),
-                child: SafeArea(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Logout button
-                      _topBarButton(
-                        icon: Icons.logout_rounded,
-                        label: isArabic ? 'خروج' : 'Logout',
-                        onTap: () =>
-                            _showLogoutDialog(context, isArabic, isDarkMode),
-                        color: Colors.red,
-                        bg: surface,
-                        border: Colors.black12,
-                      ),
-                      // App Title
-                      Text(
-                        "CraftGo",
-                        style: GoogleFonts.playfairDisplay(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: _gold,
+    Widget buildMobileLayout() {
+      return Directionality(
+        textDirection: direction,
+        child: Scaffold(
+          backgroundColor: backgroundColor,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(70),
+            child: ClipRRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Container(
+                  color: backgroundColor.withValues(alpha: 0.85),
+                  padding: const EdgeInsets.only(top: 10, left: 20, right: 20),
+                  child: SafeArea(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Logout button
+                        _topBarButton(
+                          icon: Icons.logout_rounded,
+                          label: isArabic ? 'خروج' : 'Logout',
+                          onTap: () =>
+                              _showLogoutDialog(context, isArabic, isDarkMode),
+                          color: Colors.red,
+                          bg: surface,
+                          border: Colors.black12,
                         ),
-                      ),
-                      // Language & Theme Toggles
-                      Row(
-                        children: [
-                          _topBarButton(
-                            icon: Icons.language,
-                            label: isArabic ? "EN" : "عربي",
-                            onTap: () => appState.toggleLanguage(),
-                            color: primaryTextColor,
-                            bg: surface,
-                            border: Colors.black12,
+                        // App Title
+                        Text(
+                          "CraftGo",
+                          style: GoogleFonts.playfairDisplay(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: _gold,
                           ),
-                          const SizedBox(width: 8),
-                          _topBarButton(
-                            icon: isDarkMode
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
-                            label: "",
-                            onTap: () => appState.toggleTheme(),
-                            color: primaryTextColor,
-                            bg: surface,
-                            border: Colors.black12,
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        // Language & Theme Toggles
+                        Row(
+                          children: [
+                            _topBarButton(
+                              icon: Icons.language,
+                              label: isArabic ? "EN" : "عربي",
+                              onTap: () => appState.toggleLanguage(),
+                              color: primaryTextColor,
+                              bg: surface,
+                              border: Colors.black12,
+                            ),
+                            const SizedBox(width: 8),
+                            _topBarButton(
+                              icon: isDarkMode
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              label: "",
+                              onTap: () => appState.toggleTheme(),
+                              color: primaryTextColor,
+                              bg: surface,
+                              border: Colors.black12,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        body: IndexedStack(
-          index: _currentIndex,
-          children: screens,
-        ),
-        bottomNavigationBar: Theme(
-          data: Theme.of(context).copyWith(
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: screens,
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, -5),
+          bottomNavigationBar: Theme(
+            data: Theme.of(context).copyWith(
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: _currentIndex,
+                onTap: (idx) => setState(() => _currentIndex = idx),
+                backgroundColor: backgroundColor,
+                elevation: 0,
+                type: BottomNavigationBarType.fixed,
+                selectedItemColor: _gold,
+                unselectedItemColor: secondaryTextColor,
+                selectedLabelStyle: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11,
+                  fontFamily: isArabic ? 'Cairo' : null,
                 ),
-              ],
-            ),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: (idx) => setState(() => _currentIndex = idx),
-              backgroundColor: backgroundColor,
-              elevation: 0,
-              type: BottomNavigationBarType.fixed,
-              selectedItemColor: _gold,
-              unselectedItemColor: secondaryTextColor,
-              selectedLabelStyle: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 11,
-                fontFamily: isArabic ? 'Cairo' : null,
+                unselectedLabelStyle: TextStyle(
+                  fontWeight: FontWeight.normal,
+                  fontSize: 10,
+                  fontFamily: isArabic ? 'Cairo' : null,
+                ),
+                items: List.generate(6, (i) {
+                  return BottomNavigationBarItem(
+                    icon: Icon(icons[i], size: 22),
+                    activeIcon: Icon(activeIcons[i], size: 24),
+                    label: labels[i],
+                  );
+                }),
               ),
-              unselectedLabelStyle: TextStyle(
-                fontWeight: FontWeight.normal,
-                fontSize: 10,
-                fontFamily: isArabic ? 'Cairo' : null,
-              ),
-              items: List.generate(6, (i) {
-                return BottomNavigationBarItem(
-                  icon: Icon(icons[i], size: 22),
-                  activeIcon: Icon(activeIcons[i], size: 24),
-                  label: labels[i],
-                );
-              }),
             ),
           ),
         ),
-      ),
+      );
+    }
+
+    Widget buildDesktopLayout() {
+      return Directionality(
+        textDirection: direction,
+        child: Scaffold(
+          backgroundColor: backgroundColor,
+          body: Row(
+            children: [
+              // Sidebar Navigation
+              Container(
+                width: 240,
+                decoration: BoxDecoration(
+                  color: surface,
+                  border: Border(
+                    right: isArabic
+                        ? BorderSide.none
+                        : BorderSide(
+                            color: isDarkMode ? Colors.white12 : Colors.black12),
+                    left: isArabic
+                        ? BorderSide(
+                            color: isDarkMode ? Colors.white12 : Colors.black12)
+                        : BorderSide.none,
+                  ),
+                ),
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 20),
+                      Text(
+                        "CraftGo",
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          color: _gold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _gold.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: _gold.withValues(alpha: 0.3)),
+                        ),
+                        child: Text(
+                          isArabic ? 'لوحة الإدارة' : 'Admin Panel',
+                          style: GoogleFonts.cairo(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: _gold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Divider(
+                          height: 1,
+                          color: isDarkMode ? Colors.white12 : Colors.black12),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: labels.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 4),
+                          itemBuilder: (context, index) {
+                            final selected = _currentIndex == index;
+                            return ListTile(
+                              leading: Icon(
+                                selected ? activeIcons[index] : icons[index],
+                                color: selected ? _gold : secondaryTextColor,
+                                size: 22,
+                              ),
+                              title: Text(
+                                labels[index],
+                                style: GoogleFonts.cairo(
+                                  color: selected ? _gold : primaryTextColor,
+                                  fontWeight: selected
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              selected: selected,
+                              selectedTileColor:
+                                  _gold.withValues(alpha: 0.12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              onTap: () =>
+                                  setState(() => _currentIndex = index),
+                            );
+                          },
+                        ),
+                      ),
+                      Divider(
+                          height: 1,
+                          color: isDarkMode ? Colors.white12 : Colors.black12),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _topBarButton(
+                                  icon: Icons.language,
+                                  label: isArabic ? "EN" : "عربي",
+                                  onTap: () => appState.toggleLanguage(),
+                                  color: primaryTextColor,
+                                  bg: backgroundColor,
+                                  border: Colors.black12,
+                                ),
+                                _topBarButton(
+                                  icon: isDarkMode
+                                      ? Icons.light_mode_outlined
+                                      : Icons.dark_mode_outlined,
+                                  label: "",
+                                  onTap: () => appState.toggleTheme(),
+                                  color: primaryTextColor,
+                                  bg: backgroundColor,
+                                  border: Colors.black12,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.redAccent,
+                                  side: BorderSide(
+                                      color: Colors.redAccent
+                                          .withValues(alpha: 0.3)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                ),
+                                icon: const Icon(Icons.logout_rounded,
+                                    size: 16),
+                                label: Text(
+                                  isArabic ? 'تسجيل الخروج' : 'Logout',
+                                  style: GoogleFonts.cairo(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                onPressed: () => _showLogoutDialog(
+                                    context, isArabic, isDarkMode),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Main Body
+              Expanded(
+                child: IndexedStack(
+                  index: _currentIndex,
+                  children: screens,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth > 900) {
+          return buildDesktopLayout();
+        } else {
+          return buildMobileLayout();
+        }
+      },
     );
   }
 

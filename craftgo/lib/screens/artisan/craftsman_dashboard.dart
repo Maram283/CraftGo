@@ -2605,263 +2605,368 @@ class _CraftsmanDashboardState extends State<CraftsmanDashboard>
         child: SafeArea(
           child: FadeTransition(
             opacity: _fadeIn,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (widget.isPending) ...[
-                    GestureDetector(
-                      onTap: _showPendingActionSheet,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.30),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop = constraints.maxWidth > 900;
+
+                // ── Pending banner (shared) ─────────────────────────────────
+                final pendingBanner = widget.isPending
+                    ? GestureDetector(
+                        onTap: _showPendingActionSheet,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.30),
+                            ),
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.visibility_outlined, color: accent),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                t(
-                                  'أنت الآن في وضع الاستكشاف. يمكنك مشاهدة الواجهات، وسيُفتح التفاعل بعد تفعيل الحساب.',
-                                  'You are in preview mode. You can explore the screens, and actions will unlock after account approval.',
-                                ),
-                                style: GoogleFonts.cairo(
-                                  color: primaryTextColor,
-                                  fontSize: 12.5,
-                                  height: 1.5,
-                                  fontWeight: FontWeight.w600,
+                          child: Row(
+                            children: [
+                              Icon(Icons.visibility_outlined, color: accent),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  t(
+                                    'أنت الآن في وضع الاستكشاف. يمكنك مشاهدة الواجهات، وسيُفتح التفاعل بعد تفعيل الحساب.',
+                                    'You are in preview mode. You can explore the screens, and actions will unlock after account approval.',
+                                  ),
+                                  style: GoogleFonts.cairo(
+                                    color: primaryTextColor,
+                                    fontSize: 12.5,
+                                    height: 1.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(Icons.lock_outline, color: accent, size: 20),
-                          ],
+                              const SizedBox(width: 8),
+                              Icon(Icons.lock_outline, color: accent, size: 20),
+                            ],
+                          ),
                         ),
+                      )
+                    : const SizedBox.shrink();
+
+                // ── Profile header ───────────────────────────────────────────
+                final profileHeader = Row(
+                  children: [
+                    Container(
+                      width: isDesktop ? 90 : 70,
+                      height: isDesktop ? 90 : 70,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: accent, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: accent.withValues(alpha: 0.2),
+                            blurRadius: 15,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: CircleAvatar(
+                        backgroundColor: const Color(0xFF1C2431),
+                        backgroundImage: ((_profile?['profileImage'] ?? '')
+                                .toString()
+                                .trim()
+                                .isNotEmpty)
+                            ? NetworkImage(
+                                (_profile!['profileImage']).toString())
+                            : null,
+                        child: ((_profile?['profileImage'] ?? '')
+                                .toString()
+                                .trim()
+                                .isEmpty)
+                            ? const Icon(
+                                Icons.person,
+                                color: Color(0xFFD4A017),
+                                size: 32,
+                              )
+                            : null,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  Row(
-                    children: [
-                      Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: accent, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.2),
-                              blurRadius: 15,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                        child: CircleAvatar(
-                          backgroundColor: const Color(0xFF1C2431),
-                          backgroundImage: ((_profile?['profileImage'] ?? '')
-                                  .toString()
-                                  .trim()
-                                  .isNotEmpty)
-                              ? NetworkImage(
-                                  (_profile!['profileImage']).toString())
-                              : null,
-                          child: ((_profile?['profileImage'] ?? '')
-                                  .toString()
-                                  .trim()
-                                  .isEmpty)
-                              ? const Icon(
-                                  Icons.person,
-                                  color: Color(0xFFD4A017),
-                                  size: 32,
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  context.watch<AppState>().userName ??
+                                      widget.name,
+                                  style: TextStyle(
+                                    color: primaryTextColor,
+                                    fontSize: isDesktop ? 24 : 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (widget.city.isNotEmpty) ...[
+                            const SizedBox(height: 4),
                             Row(
                               children: [
-                                Flexible(
-                                  child: Text(
-                                    context.watch<AppState>().userName ??
-                                        widget.name,
+                                Icon(Icons.location_on_outlined,
+                                    size: 14, color: secondaryTextColor),
+                                const SizedBox(width: 4),
+                                Text(widget.city,
                                     style: TextStyle(
-                                      color: primaryTextColor,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                                        color: secondaryTextColor,
+                                        fontSize: 12)),
+                              ],
+                            ),
+                          ],
+                          if (!widget.isPending &&
+                              widget.experience.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Icon(Icons.workspace_premium_outlined,
+                                    size: 14, color: secondaryTextColor),
+                                const SizedBox(width: 4),
+                                Text(
+                                  localizeNumber(widget.experience),
+                                  style: TextStyle(
+                                      color: secondaryTextColor, fontSize: 12),
                                 ),
                               ],
                             ),
-                            if (widget.city.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Icon(Icons.location_on_outlined,
-                                      size: 14, color: secondaryTextColor),
-                                  const SizedBox(width: 4),
-                                  Text(widget.city,
-                                      style: TextStyle(
-                                          color: secondaryTextColor,
-                                          fontSize: 12)),
-                                ],
-                              ),
-                            ],
-                            if (!widget.isPending &&
-                                widget.experience.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Icon(Icons.workspace_premium_outlined,
-                                      size: 14, color: secondaryTextColor),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    localizeNumber(widget.experience),
-                                    style: TextStyle(
-                                        color: secondaryTextColor,
-                                        fontSize: 12),
-                                  ),
-                                ],
-                              ),
-                            ],
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                    color: accent.withValues(alpha: 0.4),
-                                    width: 1),
-                              ),
-                              child: Text(
-                                activeCategory,
-                                style: TextStyle(
-                                    color: accent,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ),
                           ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  if (_isLoadingProfile)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: cardBorderColor, width: 1.5),
-                        color: surfaceColor,
-                      ),
-                      child: Center(
-                        child: CircularProgressIndicator(color: accent),
-                      ),
-                    )
-                  else if (_profileError != null)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border:
-                            Border.all(color: Colors.red.shade300, width: 1),
-                        color: surfaceColor,
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.error_outline, color: Colors.red),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              t('تعذر تحميل بيانات الملف الشخصي',
-                                  'Failed to load profile data'),
-                              style: TextStyle(
-                                  color: primaryTextColor, fontSize: 13),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                  color: accent.withValues(alpha: 0.4),
+                                  width: 1),
                             ),
-                          ),
-                          TextButton(
-                            onPressed: _fetchCraftsmanProfile,
-                            child: Text(t('إعادة المحاولة', 'Retry'),
-                                style: TextStyle(color: accent)),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: cardBorderColor, width: 1.5),
-                        color: surfaceColor,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildStatItem(
-                            t("الأرباح", "Earnings"),
-                            _earningsText,
-                            Icons.account_balance_wallet_outlined,
-                          ),
-                          _buildStatDivider(),
-                          _buildStatItem(
-                            t("التقييم", "Rating"),
-                            _ratingText,
-                            Icons.star_outline,
-                          ),
-                          _buildStatDivider(),
-                          _buildStatItem(
-                            t("مكتمل", "Completed"),
-                            _completedText,
-                            Icons.done_all_outlined,
-                          ),
-                          _buildStatDivider(),
-                          _buildStatItem(
-                            t("مشاهدات", "Views"),
-                            _viewsText,
-                            Icons.remove_red_eye_outlined,
+                            child: Text(
+                              activeCategory,
+                              style: TextStyle(
+                                  color: accent,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  const SizedBox(height: 24),
-                  _buildAiInsightsCard(),
-                  const SizedBox(height: 24),
-                  _buildStoriesSection(),
-                  const SizedBox(height: 24),
-                  _buildMapSection(),
-                  const SizedBox(height: 24),
-                  _buildCalendar(),
-                  const SizedBox(height: 24),
-                  _buildEventsSection(),
-                  const SizedBox(height: 24),
-                ],
-              ),
+                  ],
+                );
+
+                // ── Stats card ───────────────────────────────────────────────
+                final statsCard = _isLoadingProfile
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border:
+                              Border.all(color: cardBorderColor, width: 1.5),
+                          color: surfaceColor,
+                        ),
+                        child: Center(
+                          child: CircularProgressIndicator(color: accent),
+                        ),
+                      )
+                    : _profileError != null
+                        ? Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                  color: Colors.red.shade300, width: 1),
+                              color: surfaceColor,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    color: Colors.red),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    t('تعذر تحميل بيانات الملف الشخصي',
+                                        'Failed to load profile data'),
+                                    style: TextStyle(
+                                        color: primaryTextColor, fontSize: 13),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _fetchCraftsmanProfile,
+                                  child: Text(t('إعادة المحاولة', 'Retry'),
+                                      style: TextStyle(color: accent)),
+                                ),
+                              ],
+                            ),
+                          )
+                        : Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border:
+                                  Border.all(color: cardBorderColor, width: 1.5),
+                              color: surfaceColor,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _buildStatItem(
+                                  t("الأرباح", "Earnings"),
+                                  _earningsText,
+                                  Icons.account_balance_wallet_outlined,
+                                ),
+                                _buildStatDivider(),
+                                _buildStatItem(
+                                  t("التقييم", "Rating"),
+                                  _ratingText,
+                                  Icons.star_outline,
+                                ),
+                                _buildStatDivider(),
+                                _buildStatItem(
+                                  t("مكتمل", "Completed"),
+                                  _completedText,
+                                  Icons.done_all_outlined,
+                                ),
+                                _buildStatDivider(),
+                                _buildStatItem(
+                                  t("مشاهدات", "Views"),
+                                  _viewsText,
+                                  Icons.remove_red_eye_outlined,
+                                ),
+                              ],
+                            ),
+                          );
+
+                if (isDesktop) {
+                  // ── Desktop 2-column layout (Max Width 1100px) ───────────────
+                  return Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (widget.isPending) ...[
+                              pendingBanner,
+                              const SizedBox(height: 20),
+                            ],
+                            // Desktop Hero Profile Card
+                            Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: surfaceColor,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                    color: cardBorderColor, width: 1.5),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  profileHeader,
+                                  const SizedBox(height: 24),
+                                  const Divider(height: 1),
+                                  const SizedBox(height: 20),
+                                  statsCard,
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 28),
+                            // Stories row
+                            _buildStoriesSection(),
+                            const SizedBox(height: 28),
+                            // 2-column Grid: AI Insights | Map Section
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 6,
+                                  child: _buildAiInsightsCard(),
+                                ),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  flex: 6,
+                                  child: _buildMapSection(),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 28),
+                            // 2-column Grid: Calendar | Events Section
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 6,
+                                  child: _buildCalendar(),
+                                ),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  flex: 6,
+                                  child: _buildEventsSection(),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 32),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                } else {
+                  // ── Mobile single-column layout (width < 600px / mobile) ───
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.isPending) ...[
+                          pendingBanner,
+                          const SizedBox(height: 16),
+                        ],
+                        profileHeader,
+                        const SizedBox(height: 24),
+                        statsCard,
+                        const SizedBox(height: 24),
+                        _buildAiInsightsCard(),
+                        const SizedBox(height: 24),
+                        _buildStoriesSection(),
+                        const SizedBox(height: 24),
+                        _buildMapSection(),
+                        const SizedBox(height: 24),
+                        _buildCalendar(),
+                        const SizedBox(height: 24),
+                        _buildEventsSection(),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  );
+                }
+              },
             ),
           ),
         ),
       ),
     );
   }
+
 
   Widget _buildAiInsightsCard() {
     final data = _aiInsights;

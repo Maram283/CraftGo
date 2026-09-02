@@ -111,91 +111,153 @@ class LoginRoleSelectionScreen extends StatelessWidget {
             },
           ),
         ),
-        body: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t('مرحباً ${appState.userName}!',
-                    'Welcome ${appState.userName}!'),
-                style: GoogleFonts.cairo(
-                  color: text,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth > 900;
+            return Center(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxWidth: isDesktop ? 800 : double.infinity,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                t(
-                  'اختر الدور الذي تريد استخدامه الآن. يمكنك التبديل لاحقاً.',
-                  'Choose the role you want to use now. You can switch later.',
-                ),
-                style: TextStyle(color: dim, fontSize: 14),
-              ),
-              const SizedBox(height: 24),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: filteredRoleKeys.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final role = filteredRoleKeys[index];
-                    final data = roleData[role]!;
-                    return _LoginRoleCard(
-                      icon: data['icon'],
-                      title: data['title'],
-                      description: data['description'],
-                      isSelected: appState.activeRole == role,
-                      isArabic: isArabic,
-                      onTap: () {
-                        if (role == 'admin') {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => AdminLoginScreen(
-                                isArabic: isArabic,
-                                isDarkMode: isDarkMode,
-                                onToggleLanguage: () =>
-                                    appState.toggleLanguage(),
-                                onToggleTheme: () => appState.toggleTheme(),
-                              ),
-                            ),
-                          );
-                        } else {
-                          appState.setActiveRole(role);
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => appState.getShellForActiveRole(),
-                            ),
-                            (route) => false,
-                          );
-                        }
-                      },
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () {
-                  appState.logout();
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const OnboardingScreen(),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('مرحباً ${appState.userName}!',
+                          'Welcome ${appState.userName}!'),
+                      style: GoogleFonts.cairo(
+                        color: text,
+                        fontSize: isDesktop ? 26 : 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    (route) => false,
-                  );
-                },
-                child: Text(
-                  t('تسجيل الخروج', 'Logout'),
-                  style: const TextStyle(color: Colors.redAccent),
+                    const SizedBox(height: 4),
+                    Text(
+                      t(
+                        'اختر الدور الذي تريد استخدامه الآن. يمكنك التبديل لاحقاً.',
+                        'Choose the role you want to use now. You can switch later.',
+                      ),
+                      style: TextStyle(color: dim, fontSize: 14),
+                    ),
+                    const SizedBox(height: 24),
+                    Expanded(
+                      child: isDesktop
+                          ? GridView.builder(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                childAspectRatio: 2.3,
+                              ),
+                              itemCount: filteredRoleKeys.length,
+                              itemBuilder: (context, index) {
+                                final role = filteredRoleKeys[index];
+                                final data = roleData[role]!;
+                                return _LoginRoleCard(
+                                  icon: data['icon'],
+                                  title: data['title'],
+                                  description: data['description'],
+                                  isSelected: appState.activeRole == role,
+                                  isArabic: isArabic,
+                                  onTap: () {
+                                    if (role == 'admin') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => AdminLoginScreen(
+                                            isArabic: isArabic,
+                                            isDarkMode: isDarkMode,
+                                            onToggleLanguage: () =>
+                                                appState.toggleLanguage(),
+                                            onToggleTheme: () =>
+                                                appState.toggleTheme(),
+                                          ),
+                                        ),
+                                      );
+                                    } else {
+                                      appState.setActiveRole(role);
+                                      Navigator.pushAndRemoveUntil(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              appState.getShellForActiveRole(),
+                                        ),
+                                        (route) => false,
+                                      );
+                                    }
+                                  },
+                                );
+                              },
+                            )
+                          : ListView.separated(
+                              itemCount: filteredRoleKeys.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                final role = filteredRoleKeys[index];
+                                final data = roleData[role]!;
+                                return _LoginRoleCard(
+                                  icon: data['icon'],
+                                  title: data['title'],
+                                  description: data['description'],
+                                  isSelected: appState.activeRole == role,
+                                  isArabic: isArabic,
+                                  onTap: () {
+                                    if (role == 'admin') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => AdminLoginScreen(
+                                            isArabic: isArabic,
+                                            isDarkMode: isDarkMode,
+                                            onToggleLanguage: () =>
+                                                appState.toggleLanguage(),
+                                            onToggleTheme: () =>
+                                                appState.toggleTheme(),
+                                          ),
+                                        ),
+                                      );
+                                    } else {
+                                      appState.setActiveRole(role);
+                                      Navigator.pushAndRemoveUntil(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              appState.getShellForActiveRole(),
+                                        ),
+                                        (route) => false,
+                                      );
+                                    }
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () {
+                        appState.logout();
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const OnboardingScreen(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      child: Text(
+                        t('تسجيل الخروج', 'Logout'),
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

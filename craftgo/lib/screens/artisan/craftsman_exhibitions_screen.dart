@@ -1,4 +1,4 @@
-﻿// lib/features/artisan/screens/craftsman_exhibitions_screen.dart
+// lib/features/artisan/screens/craftsman_exhibitions_screen.dart
 
 import 'dart:convert';
 
@@ -84,35 +84,44 @@ class _CraftsmanExhibitionsScreenState
           ),
           centerTitle: true,
         ),
-        body: _isLoading
-            ? Center(child: CircularProgressIndicator(color: accent))
-            : _registrations.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.event_busy, color: dim, size: 64),
-                        const SizedBox(height: 16),
-                        Text(
-                          t('لا توجد معارض مسجلة', 'No registered exhibitions'),
-                          style: GoogleFonts.cairo(
-                              color: dim,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          t('استكشف المعارض وسجل في المناسب منها',
-                              'Explore exhibitions and register for the ones that suit you'),
-                          style: TextStyle(color: dim, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _registrations.length,
-                    itemBuilder: (context, index) {
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth > 900;
+            return Center(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxWidth: isDesktop ? 1100 : double.infinity,
+                ),
+                child: _isLoading
+                    ? Center(child: CircularProgressIndicator(color: accent))
+                    : _registrations.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.event_busy, color: dim, size: 64),
+                                const SizedBox(height: 16),
+                                Text(
+                                  t('لا توجد معارض مسجلة',
+                                      'No registered exhibitions'),
+                                  style: GoogleFonts.cairo(
+                                      color: dim,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  t('استكشف المعارض وسجل في المناسب منها',
+                                      'Explore exhibitions and register for the ones that suit you'),
+                                  style: TextStyle(color: dim, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: _registrations.length,
+                            itemBuilder: (context, index) {
                       final reg = _registrations[index];
                       final ex = reg['Exhibition'] as Map<String, dynamic>;
                       final status = reg['status'];
@@ -401,6 +410,10 @@ class _CraftsmanExhibitionsScreenState
                       );
                     },
                   ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

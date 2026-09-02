@@ -70,114 +70,282 @@ class _ExhibitionOwnerShellContentState
         ? appState.userName!
         : widget.ownerName;
 
-    return Directionality(
-      textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        backgroundColor: bg,
-        appBar: AppBar(
-          backgroundColor: surface,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          automaticallyImplyLeading: false,
-          titleSpacing: 0,
-          leadingWidth: 96,
-          title: Text(
-            'CraftGo',
-            style: GoogleFonts.playfairDisplay(
-              color: accent,
-              fontWeight: FontWeight.bold,
-              fontSize: 22,
+    final navTitles = [
+      t('الرئيسية', 'Home'),
+      t('المعارض', 'Exhibitions'),
+      t('الحرفيون', 'Artisans'),
+      t('المجتمع', 'Community'),
+      t('الملف الشخصي', 'Profile'),
+    ];
+
+    final navIcons = [
+      Icons.home_outlined,
+      Icons.museum_outlined,
+      Icons.people_outline,
+      Icons.explore_outlined,
+      Icons.person_outline,
+    ];
+
+    final navActiveIcons = [
+      Icons.home,
+      Icons.museum,
+      Icons.people,
+      Icons.explore,
+      Icons.person,
+    ];
+
+    Widget buildMobileLayout() {
+      return Directionality(
+        textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          backgroundColor: bg,
+          appBar: AppBar(
+            backgroundColor: surface,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            automaticallyImplyLeading: false,
+            titleSpacing: 0,
+            leadingWidth: 96,
+            title: Text(
+              'CraftGo',
+              style: GoogleFonts.playfairDisplay(
+                color: accent,
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
+              ),
+            ),
+            centerTitle: true,
+            leading: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _topBarButton(
+                    icon: Icons.language,
+                    label: widget.isArabic ? 'EN' : 'عربي',
+                    onTap: () => appState.toggleLanguage(),
+                    color: text,
+                    bg: surface,
+                    border: Colors.black12,
+                  ),
+                  const SizedBox(width: 4),
+                  _topBarButton(
+                    icon: widget.isDarkMode
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    label: '',
+                    onTap: () => appState.toggleTheme(),
+                    color: text,
+                    bg: surface,
+                    border: Colors.black12,
+                  ),
+                ],
+              ),
+            ),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Divider(height: 1, color: Colors.black12),
             ),
           ),
-          centerTitle: true,
-          leading: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6.0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _topBarButton(
-                  icon: Icons.language,
-                  label: widget.isArabic ? 'EN' : 'عربي',
-                  onTap: () => appState.toggleLanguage(),
-                  color: text,
-                  bg: surface,
-                  border: Colors.black12,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: [
+              ExhibitionOwnerDashboard(
+                ownerName: currentOwnerName,
+              ),
+              const MyExhibitionsScreen(),
+              CraftsmenBrowseScreen(
+                exhibitions: appState.exhibitions,
+              ),
+              const CommunityExhibitionsScreen(),
+              _OwnerProfileTab(
+                onProfileUpdated: () {
+                  setState(() {});
+                },
+              ),
+            ],
+          ),
+          bottomNavigationBar: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) => setState(() => _currentIndex = index),
+            backgroundColor: surface,
+            selectedItemColor: accent,
+            unselectedItemColor: dim,
+            type: BottomNavigationBarType.fixed,
+            selectedLabelStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+            unselectedLabelStyle: GoogleFonts.cairo(),
+            items: List.generate(5, (i) {
+              return BottomNavigationBarItem(
+                icon: Icon(navIcons[i]),
+                activeIcon: Icon(navActiveIcons[i]),
+                label: navTitles[i],
+              );
+            }),
+          ),
+        ),
+      );
+    }
+
+    Widget buildDesktopLayout() {
+      return Directionality(
+        textDirection: widget.isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          backgroundColor: bg,
+          body: Row(
+            children: [
+              // Sidebar Navigation
+              Container(
+                width: 240,
+                decoration: BoxDecoration(
+                  color: surface,
+                  border: Border(
+                    right: widget.isArabic
+                        ? BorderSide.none
+                        : BorderSide(color: Colors.black12),
+                    left: widget.isArabic
+                        ? BorderSide(color: Colors.black12)
+                        : BorderSide.none,
+                  ),
                 ),
-                const SizedBox(width: 4),
-                _topBarButton(
-                  icon: widget.isDarkMode
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
-                  label: '',
-                  onTap: () => appState.toggleTheme(),
-                  color: text,
-                  bg: surface,
-                  border: Colors.black12,
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 20),
+                      Text(
+                        'CraftGo',
+                        style: GoogleFonts.playfairDisplay(
+                          color: accent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 26,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: accent.withValues(alpha: 0.3)),
+                        ),
+                        child: Text(
+                          t('منظم المعارض', 'Exhibition Portal'),
+                          style: GoogleFonts.cairo(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Divider(height: 1, color: Colors.black12),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: navTitles.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 4),
+                          itemBuilder: (context, index) {
+                            final selected = _currentIndex == index;
+                            return ListTile(
+                              leading: Icon(
+                                selected
+                                    ? navActiveIcons[index]
+                                    : navIcons[index],
+                                color: selected ? accent : dim,
+                                size: 22,
+                              ),
+                              title: Text(
+                                navTitles[index],
+                                style: GoogleFonts.cairo(
+                                  color: selected ? accent : text,
+                                  fontWeight: selected
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              selected: selected,
+                              selectedTileColor:
+                                  accent.withValues(alpha: 0.12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              onTap: () =>
+                                  setState(() => _currentIndex = index),
+                            );
+                          },
+                        ),
+                      ),
+                      Divider(height: 1, color: Colors.black12),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _topBarButton(
+                              icon: Icons.language,
+                              label: widget.isArabic ? 'EN' : 'عربي',
+                              onTap: () => appState.toggleLanguage(),
+                              color: text,
+                              bg: bg,
+                              border: Colors.black12,
+                            ),
+                            _topBarButton(
+                              icon: widget.isDarkMode
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              label: '',
+                              onTap: () => appState.toggleTheme(),
+                              color: text,
+                              bg: bg,
+                              border: Colors.black12,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+
+              // Main Content Pane
+              Expanded(
+                child: IndexedStack(
+                  index: _currentIndex,
+                  children: [
+                    ExhibitionOwnerDashboard(
+                      ownerName: currentOwnerName,
+                    ),
+                    const MyExhibitionsScreen(),
+                    CraftsmenBrowseScreen(
+                      exhibitions: appState.exhibitions,
+                    ),
+                    const CommunityExhibitionsScreen(),
+                    _OwnerProfileTab(
+                      onProfileUpdated: () {
+                        setState(() {});
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: Colors.black12),
-          ),
         ),
-        body: IndexedStack(
-          index: _currentIndex,
-          children: [
-            ExhibitionOwnerDashboard(
-              ownerName: currentOwnerName,
-            ),
-            const MyExhibitionsScreen(),
-            CraftsmenBrowseScreen(
-              exhibitions: appState.exhibitions,
-            ),
-            const CommunityExhibitionsScreen(),
-            _OwnerProfileTab(
-              onProfileUpdated: () {
-                setState(() {});
-              },
-            ),
-          ],
-        ),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          backgroundColor: surface,
-          selectedItemColor: accent,
-          unselectedItemColor: dim,
-          type: BottomNavigationBarType.fixed,
-          selectedLabelStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold),
-          unselectedLabelStyle: GoogleFonts.cairo(),
-          items: [
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.home_outlined),
-              activeIcon: const Icon(Icons.home),
-              label: t('الرئيسية', 'Home'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.museum_outlined),
-              activeIcon: const Icon(Icons.museum),
-              label: t('المعارض', 'Exhibitions'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.people_outline),
-              activeIcon: const Icon(Icons.people),
-              label: t('الحرفيون', 'Artisans'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.explore_outlined),
-              activeIcon: const Icon(Icons.explore),
-              label: t('المجتمع', 'Community'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.person_outline),
-              activeIcon: const Icon(Icons.person),
-              label: t('الملف الشخصي', 'Profile'),
-            ),
-          ],
-        ),
-      ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth > 900) {
+          return buildDesktopLayout();
+        } else {
+          return buildMobileLayout();
+        }
+      },
     );
   }
 

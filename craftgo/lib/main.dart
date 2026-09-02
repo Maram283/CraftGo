@@ -9,7 +9,6 @@ import 'screens/custom_order/custom_order_provider.dart';
 import 'screens/hire_order/hire_order_provider.dart';
 import 'app_state.dart';
 import 'widgets/customer_login_screen.dart';
-import 'screens/customer/client_dashboard.dart';
 import 'services/session_service.dart';
 
 void main() async {
@@ -270,7 +269,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final topBg = topButtonBackground(appState);
     final topIcon = topIconColor(appState);
     final chipBorder = chipBorderColor(appState);
-    final cardBorder = cardBorderColor(appState);
     final title = titleText(appState);
     final description = descriptionText(appState);
     final loginLabel = loginText(appState);
@@ -286,363 +284,653 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       child: Scaffold(
         backgroundColor: bg,
         body: SafeArea(
-          child: Center(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 430),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // ── Top Bar ──────────────────────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        _topBarButton(
-                          icon: Icons.language,
-                          label: isArabic ? "EN" : "عربي",
-                          bg: topBg,
-                          iconColor: topIcon,
-                          borderColor: topBorder,
-                          onTap: () => appState.toggleLanguage(),
-                        ),
-                        const SizedBox(width: 10),
-                        _topBarButton(
-                          icon: isDarkMode
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                          label: "",
-                          bg: topBg,
-                          iconColor: topIcon,
-                          borderColor: topBorder,
-                          onTap: () => appState.toggleTheme(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // ── Logo ──────────────────────────────────────────
-                    AnimatedBuilder(
-                      animation: _shimmerController,
-                      builder: (context, child) {
-                        final dx = _shimmerController.value;
-                        return ShaderMask(
-                          blendMode: BlendMode.srcIn,
-                          shaderCallback: (bounds) {
-                            return LinearGradient(
-                              colors: shimmerColors,
-                              stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
-                              begin: Alignment(-1.0 + dx * 3, -0.3),
-                              end: Alignment(1.0 + dx * 3, 0.3),
-                              tileMode: TileMode.clamp,
-                            ).createShader(bounds);
-                          },
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            height: 120,
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ── Title ──────────────────────────────────────────
-                    Text(
-                      title,
-                      textDirection:
-                          isArabic ? TextDirection.rtl : TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.elMessiri(
-                        color: isDarkMode ? goldBright : goldDark,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // ── Description ────────────────────────────────────
-                    Text(
-                      description,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: secondaryText,
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // ── Animated Carousel ─────────────────────────────
-                    Semantics(
-                      label: isArabic
-                          ? 'معرض أعمال الحرفيين من فخار ومجوهرات وسلال وغيرها'
-                          : 'Showcase of craftsmen works',
-                      child: SizedBox(
-                        height: 240,
-                        child: PageView.builder(
-                          controller: _carouselController,
-                          physics: const BouncingScrollPhysics(),
-                          onPageChanged: (i) {
-                            setState(() =>
-                                _carouselPage = i % _carouselImages.length);
-                          },
-                          itemBuilder: (context, index) {
-                            final imageIndex = index % _carouselImages.length;
-                            return AnimatedBuilder(
-                              animation: _carouselController,
-                              builder: (context, child) {
-                                double page = _carouselController.hasClients
-                                    ? (_carouselController.page ??
-                                        index.toDouble())
-                                    : index.toDouble();
-                                double delta =
-                                    (index - page).abs().clamp(0.0, 1.0);
-                                double scale = 1.0 - (delta * 0.18);
-                                double opacity = 1.0 - (delta * 0.45);
-                                double translateY = delta * 22;
-                                return Transform(
-                                  transform: Matrix4.identity()
-                                    ..setEntry(3, 2, 0.001)
-                                    ..scale(scale)
-                                    ..translate(0.0, translateY),
-                                  alignment: Alignment.center,
-                                  child: Opacity(
-                                    opacity: opacity.clamp(0.0, 1.0),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 10),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(28),
-                                    border: Border.all(
-                                      color: isDarkMode
-                                          ? goldBright.withValues(alpha: 0.55)
-                                          : goldDark.withValues(alpha: 0.45),
-                                      width: 2,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              if (width > 900) {
+                // ── Desktop Layout (> 900px) ──────────────────────────────
+                return Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(
+                        children: [
+                          // Top Bar (Desktop)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: topBg,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: topBorder),
                                     ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: isDarkMode
-                                            ? goldBright.withValues(alpha: 0.22)
-                                            : navy.withValues(alpha: 0.18),
-                                        blurRadius: 24,
-                                        spreadRadius: 2,
-                                        offset: const Offset(0, 8),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(26),
-                                    child: Stack(
-                                      fit: StackFit.expand,
+                                    child: Row(
                                       children: [
-                                        Image.asset(
-                                          _carouselImages[imageIndex],
-                                          fit: BoxFit.cover,
-                                        ),
-                                        // Gradient label overlay
-                                        Positioned(
-                                          bottom: 0,
-                                          left: 0,
-                                          right: 0,
-                                          child: Container(
-                                            padding: const EdgeInsets.fromLTRB(
-                                                16, 24, 16, 14),
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                colors: [
-                                                  Colors.transparent,
-                                                  Colors.black
-                                                      .withValues(alpha: 0.72),
-                                                ],
-                                              ),
-                                            ),
-                                            child: Text(
-                                              isArabic
-                                                  ? _carouselImages[imageIndex]
-                                                          .contains('plate')
-                                                      ? 'السيراميك والأطباق'
-                                                      : _carouselImages[
-                                                                  imageIndex]
-                                                              .contains(
-                                                                  'pottery')
-                                                          ? 'الفخار'
-                                                          : _carouselImages[
-                                                                      imageIndex]
-                                                                  .contains(
-                                                                      'jewelry')
-                                                              ? 'المجوهرات'
-                                                              : _carouselImages[
-                                                                          imageIndex]
-                                                                      .contains(
-                                                                          'basket')
-                                                                  ? 'السلال المنسوجة'
-                                                                  : 'الكروشيه والمنسوجات'
-                                                  : _carouselLabels[imageIndex],
-                                              style: GoogleFonts.elMessiri(
-                                                color: goldBrightLight,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w600,
-                                                shadows: [
-                                                  const Shadow(
-                                                    color: Colors.black,
-                                                    blurRadius: 8,
-                                                  )
-                                                ],
-                                              ),
-                                              textAlign: TextAlign.center,
-                                            ),
+                                        Icon(Icons.auto_awesome, size: 16, color: isDarkMode ? goldBright : goldDark),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          isArabic ? "منصة الحرف اليدوية الأصيلة" : "Authentic Handcraft Platform",
+                                          style: GoogleFonts.cairo(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: secondaryText,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  _topBarButton(
+                                    icon: Icons.language,
+                                    label: isArabic ? "EN" : "عربي",
+                                    bg: topBg,
+                                    iconColor: topIcon,
+                                    borderColor: topBorder,
+                                    onTap: () => appState.toggleLanguage(),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  _topBarButton(
+                                    icon: isDarkMode
+                                        ? Icons.light_mode_outlined
+                                        : Icons.dark_mode_outlined,
+                                    label: "",
+                                    bg: topBg,
+                                    iconColor: topIcon,
+                                    borderColor: topBorder,
+                                    onTap: () => appState.toggleTheme(),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 28),
+
+                          // Main Desktop Split Content
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              // Left Column: Logo, Titles, Description, Chips & CTAs
+                              Expanded(
+                                flex: 5,
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: isArabic ? 0 : 28,
+                                    left: isArabic ? 28 : 0,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _buildShimmerLogo(shimmerColors, height: 110),
+                                      const SizedBox(height: 20),
+                                      Text(
+                                        title,
+                                        textDirection: direction,
+                                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
+                                        style: GoogleFonts.elMessiri(
+                                          color: isDarkMode ? goldBright : goldDark,
+                                          fontSize: 36,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.25,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Text(
+                                        description,
+                                        textAlign: isArabic ? TextAlign.right : TextAlign.left,
+                                        style: TextStyle(
+                                          color: secondaryText,
+                                          fontSize: 15,
+                                          height: 1.7,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 24),
+                                      Wrap(
+                                        spacing: 10,
+                                        runSpacing: 10,
+                                        children: [
+                                          _featureChip(
+                                            icon: Icons.lightbulb_outline,
+                                            text: isArabic ? "طلبات ذكية بالـ AI" : "AI Smart Orders",
+                                            chipBg: topBg,
+                                            borderColor: chipBorder,
+                                            textColor: primaryText,
+                                            iconColor: chipIcon,
+                                          ),
+                                          _featureChip(
+                                            icon: Icons.balance,
+                                            text: isArabic ? "عروض تنافسية" : "Competitive Bids",
+                                            chipBg: topBg,
+                                            borderColor: chipBorder,
+                                            textColor: primaryText,
+                                            iconColor: chipIcon,
+                                          ),
+                                          _featureChip(
+                                            icon: Icons.shield_outlined,
+                                            text: isArabic ? "ضمان دفع آمن" : "Secure Escrow",
+                                            chipBg: topBg,
+                                            borderColor: chipBorder,
+                                            textColor: primaryText,
+                                            iconColor: chipIcon,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 32),
+
+                                      // Actions
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            flex: 6,
+                                            child: AnimatedStartButton(
+                                              text: guestLabel,
+                                              gradient: signUpGrad,
+                                              glowColor: isDarkMode ? goldBright : navy,
+                                              textColor: signUpTextColor,
+                                              onPressed: () => _navigateAsGuest(context),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            flex: 5,
+                                            child: SizedBox(
+                                              height: 48,
+                                              child: OutlinedButton(
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor: primaryText,
+                                                  side: BorderSide(
+                                                    color: isDarkMode ? goldBright : navy,
+                                                    width: 1.5,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(24),
+                                                  ),
+                                                ),
+                                                onPressed: () => _navigateToLogin(context),
+                                                child: Text(
+                                                  loginLabel,
+                                                  style: GoogleFonts.cairo(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 14),
+
+                                      Align(
+                                        alignment: isArabic ? Alignment.centerRight : Alignment.centerLeft,
+                                        child: TextButton.icon(
+                                          onPressed: () => _navigateToSignUp(context),
+                                          icon: Icon(Icons.person_add_outlined, size: 18, color: secondaryText),
+                                          label: Text(
+                                            isArabic
+                                                ? "إنشاء حساب / اختيار نوع الحساب"
+                                                : "Create Account / Select Role",
+                                            style: GoogleFonts.cairo(
+                                              color: secondaryText,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              decoration: TextDecoration.underline,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            );
-                          },
-                        ),
+
+                              // Right Column: Showcase Card Frame
+                              Expanded(
+                                flex: 5,
+                                child: Container(
+                                  padding: const EdgeInsets.all(22),
+                                  decoration: BoxDecoration(
+                                    color: isDarkMode ? const Color(0xFF141E2E) : Colors.white,
+                                    borderRadius: BorderRadius.circular(28),
+                                    border: Border.all(
+                                      color: isDarkMode
+                                          ? goldBright.withValues(alpha: 0.35)
+                                          : goldDark.withValues(alpha: 0.25),
+                                      width: 1.5,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: isDarkMode
+                                            ? goldBright.withValues(alpha: 0.12)
+                                            : Colors.black.withValues(alpha: 0.08),
+                                        blurRadius: 30,
+                                        spreadRadius: 2,
+                                        offset: const Offset(0, 12),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: topBg,
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(color: chipBorder),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.palette_outlined, size: 16, color: chipIcon),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              isArabic ? "معرض أعمال الحرفيين المميزة" : "Featured Craftsmen Showcase",
+                                              style: GoogleFonts.elMessiri(
+                                                color: primaryText,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 18),
+
+                                      _buildCarousel(
+                                        height: 330,
+                                        isDarkMode: isDarkMode,
+                                        isArabic: isArabic,
+                                      ),
+                                      const SizedBox(height: 16),
+
+                                      _buildDotIndicators(isDarkMode: isDarkMode),
+                                      const SizedBox(height: 16),
+
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          _badgeTag(
+                                            icon: Icons.verified_outlined,
+                                            label: isArabic ? "صناع موثوقون" : "Verified Artisans",
+                                            chipIcon: chipIcon,
+                                            secondaryText: secondaryText,
+                                          ),
+                                          const SizedBox(width: 16),
+                                          _badgeTag(
+                                            icon: Icons.brush_outlined,
+                                            label: isArabic ? "صناعة يدوية 100%" : "100% Handmade",
+                                            chipIcon: chipIcon,
+                                            secondaryText: secondaryText,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
+                  ),
+                );
+              }
 
-                    // ── Dot Indicators ──────────────────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_carouselImages.length, (i) {
-                        final active = i == _carouselPage;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 350),
-                          curve: Curves.easeInOut,
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          width: active ? 22 : 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(4),
-                            color: active
-                                ? (isDarkMode ? goldBright : goldDark)
-                                : (isDarkMode
-                                    ? Colors.white30
-                                    : Colors.black26),
-                            boxShadow: active
-                                ? [
-                                    BoxShadow(
-                                      color: isDarkMode
-                                          ? goldBright.withValues(alpha: 0.5)
-                                          : goldDark.withValues(alpha: 0.4),
-                                      blurRadius: 8,
-                                      spreadRadius: 1,
-                                    )
-                                  ]
-                                : [],
+              if (width >= 600) {
+                // ── Tablet Layout (600px - 900px) ─────────────────────────
+                return Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              _topBarButton(
+                                icon: Icons.language,
+                                label: isArabic ? "EN" : "عربي",
+                                bg: topBg,
+                                iconColor: topIcon,
+                                borderColor: topBorder,
+                                onTap: () => appState.toggleLanguage(),
+                              ),
+                              const SizedBox(width: 10),
+                              _topBarButton(
+                                icon: isDarkMode
+                                    ? Icons.light_mode_outlined
+                                    : Icons.dark_mode_outlined,
+                                label: "",
+                                bg: topBg,
+                                iconColor: topIcon,
+                                borderColor: topBorder,
+                                onTap: () => appState.toggleTheme(),
+                              ),
+                            ],
                           ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 20),
+                          const SizedBox(height: 12),
 
-                    // ── Feature Chips ──────────────────────────────────
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
+                          _buildShimmerLogo(shimmerColors, height: 120),
+                          const SizedBox(height: 16),
+
+                          Text(
+                            title,
+                            textDirection: direction,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.elMessiri(
+                              color: isDarkMode ? goldBright : goldDark,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+
+                          Text(
+                            description,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: secondaryText,
+                              fontSize: 14,
+                              height: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+
+                          _buildCarousel(
+                            height: 280,
+                            isDarkMode: isDarkMode,
+                            isArabic: isArabic,
+                          ),
+                          const SizedBox(height: 12),
+
+                          _buildDotIndicators(isDarkMode: isDarkMode),
+                          const SizedBox(height: 20),
+
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              _featureChip(
+                                icon: Icons.lightbulb_outline,
+                                text: isArabic ? "طلبات ذكية بالـ AI" : "AI Smart Orders",
+                                chipBg: topBg,
+                                borderColor: chipBorder,
+                                textColor: primaryText,
+                                iconColor: chipIcon,
+                              ),
+                              _featureChip(
+                                icon: Icons.balance,
+                                text: isArabic ? "عروض تنافسية" : "Competitive Bids",
+                                chipBg: topBg,
+                                borderColor: chipBorder,
+                                textColor: primaryText,
+                                iconColor: chipIcon,
+                              ),
+                              _featureChip(
+                                icon: Icons.shield_outlined,
+                                text: isArabic ? "ضمان دفع آمن" : "Secure Escrow",
+                                chipBg: topBg,
+                                borderColor: chipBorder,
+                                textColor: primaryText,
+                                iconColor: chipIcon,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 28),
+
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 6,
+                                child: AnimatedStartButton(
+                                  text: guestLabel,
+                                  gradient: signUpGrad,
+                                  glowColor: isDarkMode ? goldBright : navy,
+                                  textColor: signUpTextColor,
+                                  onPressed: () => _navigateAsGuest(context),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 5,
+                                child: SizedBox(
+                                  height: 48,
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: primaryText,
+                                      side: BorderSide(
+                                          color: isDarkMode ? goldBright : navy,
+                                          width: 1.5),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(24),
+                                      ),
+                                    ),
+                                    onPressed: () => _navigateToLogin(context),
+                                    child: Text(
+                                      loginLabel,
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          TextButton.icon(
+                            onPressed: () => _navigateToSignUp(context),
+                            icon: Icon(Icons.person_add_outlined,
+                                size: 18, color: secondaryText),
+                            label: Text(
+                              isArabic
+                                  ? "إنشاء حساب / اختيار نوع الحساب"
+                                  : "Create Account / Select Role",
+                              style: GoogleFonts.cairo(
+                                color: secondaryText,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              // ── Mobile Layout (< 600px) ────────────────────────────────
+              // Kept EXACT mobile layout as before
+              return Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 430),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        _featureChip(
-                          icon: Icons.lightbulb_outline,
-                          text: isArabic
-                              ? "طلبات ذكية بالـ AI"
-                              : "AI Smart Orders",
-                          chipBg: topBg,
-                          borderColor: chipBorder,
-                          textColor: primaryText,
-                          iconColor: chipIcon,
+                        // Top Bar
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            _topBarButton(
+                              icon: Icons.language,
+                              label: isArabic ? "EN" : "عربي",
+                              bg: topBg,
+                              iconColor: topIcon,
+                              borderColor: topBorder,
+                              onTap: () => appState.toggleLanguage(),
+                            ),
+                            const SizedBox(width: 10),
+                            _topBarButton(
+                              icon: isDarkMode
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              label: "",
+                              bg: topBg,
+                              iconColor: topIcon,
+                              borderColor: topBorder,
+                              onTap: () => appState.toggleTheme(),
+                            ),
+                          ],
                         ),
-                        _featureChip(
-                          icon: Icons.balance,
-                          text: isArabic ? "عروض تنافسية" : "Competitive Bids",
-                          chipBg: topBg,
-                          borderColor: chipBorder,
-                          textColor: primaryText,
-                          iconColor: chipIcon,
+                        const SizedBox(height: 8),
+
+                        // Logo
+                        _buildShimmerLogo(shimmerColors, height: 120),
+                        const SizedBox(height: 16),
+
+                        // Title
+                        Text(
+                          title,
+                          textDirection: direction,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.elMessiri(
+                            color: isDarkMode ? goldBright : goldDark,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
                         ),
-                        _featureChip(
-                          icon: Icons.shield_outlined,
-                          text: isArabic ? "ضمان دفع آمن" : "Secure Escrow",
-                          chipBg: topBg,
-                          borderColor: chipBorder,
-                          textColor: primaryText,
-                          iconColor: chipIcon,
+                        const SizedBox(height: 8),
+
+                        // Description
+                        Text(
+                          description,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: secondaryText,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
                         ),
+                        const SizedBox(height: 20),
+
+                        // Animated Carousel
+                        _buildCarousel(
+                          height: 240,
+                          isDarkMode: isDarkMode,
+                          isArabic: isArabic,
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Dot Indicators
+                        _buildDotIndicators(isDarkMode: isDarkMode),
+                        const SizedBox(height: 20),
+
+                        // Feature Chips
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _featureChip(
+                              icon: Icons.lightbulb_outline,
+                              text: isArabic ? "طلبات ذكية بالـ AI" : "AI Smart Orders",
+                              chipBg: topBg,
+                              borderColor: chipBorder,
+                              textColor: primaryText,
+                              iconColor: chipIcon,
+                            ),
+                            _featureChip(
+                              icon: Icons.balance,
+                              text: isArabic ? "عروض تنافسية" : "Competitive Bids",
+                              chipBg: topBg,
+                              borderColor: chipBorder,
+                              textColor: primaryText,
+                              iconColor: chipIcon,
+                            ),
+                            _featureChip(
+                              icon: Icons.shield_outlined,
+                              text: isArabic ? "ضمان دفع آمن" : "Secure Escrow",
+                              chipBg: topBg,
+                              borderColor: chipBorder,
+                              textColor: primaryText,
+                              iconColor: chipIcon,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 30),
+
+                        // 3 Clear Pathways
+                        AnimatedStartButton(
+                          text: guestLabel,
+                          gradient: signUpGrad,
+                          glowColor: isDarkMode ? goldBright : navy,
+                          textColor: signUpTextColor,
+                          onPressed: () => _navigateAsGuest(context),
+                        ),
+                        const SizedBox(height: 12),
+
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: primaryText,
+                              side: BorderSide(
+                                  color: isDarkMode ? goldBright : navy,
+                                  width: 1.5),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(26),
+                              ),
+                            ),
+                            onPressed: () => _navigateToLogin(context),
+                            child: Text(
+                              loginLabel,
+                              style: GoogleFonts.cairo(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+
+                        TextButton.icon(
+                          onPressed: () => _navigateToSignUp(context),
+                          icon: Icon(Icons.person_add_outlined,
+                              size: 18, color: secondaryText),
+                          label: Text(
+                            isArabic
+                                ? "إنشاء حساب / اختيار نوع الحساب"
+                                : "Create Account / Select Role",
+                            style: GoogleFonts.cairo(
+                              color: secondaryText,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                       ],
                     ),
-                    const SizedBox(height: 30),
-
-                    // ── 3 Clear Pathways ─────────────────────────────────
-                    // 1. Primary: Browse as Guest
-                    AnimatedStartButton(
-                      text: guestLabel,
-                      gradient: signUpGrad,
-                      glowColor: isDarkMode ? goldBright : navy,
-                      textColor: signUpTextColor,
-                      onPressed: () => _navigateAsGuest(context),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // 2. Secondary: Log In
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryText,
-                          side: BorderSide(
-                              color: isDarkMode ? goldBright : navy,
-                              width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(26),
-                          ),
-                        ),
-                        onPressed: () => _navigateToLogin(context),
-                        child: Text(
-                          loginLabel,
-                          style: GoogleFonts.cairo(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // 3. Text/Role Selector: Create Account
-                    TextButton.icon(
-                      onPressed: () => _navigateToSignUp(context),
-                      icon: Icon(Icons.person_add_outlined,
-                          size: 18, color: secondaryText),
-                      label: Text(
-                        isArabic
-                            ? "إنشاء حساب / اختيار نوع الحساب"
-                            : "Create Account / Select Role",
-                        style: GoogleFonts.cairo(
-                          color: secondaryText,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -650,6 +938,214 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   // ── Helper widgets ────────────────────────────────────────────────────
+
+  Widget _buildShimmerLogo(List<Color> shimmerColors, {double height = 120}) {
+    return AnimatedBuilder(
+      animation: _shimmerController,
+      builder: (context, child) {
+        final dx = _shimmerController.value;
+        return ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) {
+            return LinearGradient(
+              colors: shimmerColors,
+              stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
+              begin: Alignment(-1.0 + dx * 3, -0.3),
+              end: Alignment(1.0 + dx * 3, 0.3),
+              tileMode: TileMode.clamp,
+            ).createShader(bounds);
+          },
+          child: Image.asset(
+            'assets/images/logo.png',
+            height: height,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCarousel({
+    required double height,
+    required bool isDarkMode,
+    required bool isArabic,
+  }) {
+    return Semantics(
+      label: isArabic
+          ? 'معرض أعمال الحرفيين من فخار ومجوهرات وسلال وغيرها'
+          : 'Showcase of craftsmen works',
+      child: SizedBox(
+        height: height,
+        child: PageView.builder(
+          controller: _carouselController,
+          physics: const BouncingScrollPhysics(),
+          onPageChanged: (i) {
+            setState(() => _carouselPage = i % _carouselImages.length);
+          },
+          itemBuilder: (context, index) {
+            final imageIndex = index % _carouselImages.length;
+            return AnimatedBuilder(
+              animation: _carouselController,
+              builder: (context, child) {
+                double page = _carouselController.hasClients
+                    ? (_carouselController.page ?? index.toDouble())
+                    : index.toDouble();
+                double delta = (index - page).abs().clamp(0.0, 1.0);
+                double scale = 1.0 - (delta * 0.18);
+                double opacity = 1.0 - (delta * 0.45);
+                double translateY = delta * 22;
+                return Transform(
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.001)
+                    ..scale(scale)
+                    ..translate(0.0, translateY),
+                  alignment: Alignment.center,
+                  child: Opacity(
+                    opacity: opacity.clamp(0.0, 1.0),
+                    child: child,
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: isDarkMode
+                          ? goldBright.withValues(alpha: 0.55)
+                          : goldDark.withValues(alpha: 0.45),
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDarkMode
+                            ? goldBright.withValues(alpha: 0.22)
+                            : navy.withValues(alpha: 0.18),
+                        blurRadius: 24,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          _carouselImages[imageIndex],
+                          fit: BoxFit.cover,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(16, 24, 16, 14),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.72),
+                                ],
+                              ),
+                            ),
+                            child: Text(
+                              isArabic
+                                  ? _carouselImages[imageIndex].contains('plate')
+                                      ? 'السيراميك والأطباق'
+                                      : _carouselImages[imageIndex].contains('pottery')
+                                          ? 'الفخار'
+                                          : _carouselImages[imageIndex].contains('jewelry')
+                                              ? 'المجوهرات'
+                                              : _carouselImages[imageIndex].contains('basket')
+                                                  ? 'السلال المنسوجة'
+                                                  : 'الكروشيه والمنسوجات'
+                                  : _carouselLabels[imageIndex],
+                              style: GoogleFonts.elMessiri(
+                                color: goldBrightLight,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                shadows: [
+                                  const Shadow(
+                                    color: Colors.black,
+                                    blurRadius: 8,
+                                  )
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDotIndicators({required bool isDarkMode}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(_carouselImages.length, (i) {
+        final active = i == _carouselPage;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOut,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          width: active ? 22 : 7,
+          height: 7,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+            color: active
+                ? (isDarkMode ? goldBright : goldDark)
+                : (isDarkMode ? Colors.white30 : Colors.black26),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: isDarkMode
+                          ? goldBright.withValues(alpha: 0.5)
+                          : goldDark.withValues(alpha: 0.4),
+                      blurRadius: 8,
+                      spreadRadius: 1,
+                    )
+                  ]
+                : [],
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _badgeTag({
+    required IconData icon,
+    required String label,
+    required Color chipIcon,
+    required Color secondaryText,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: chipIcon),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: GoogleFonts.cairo(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: secondaryText,
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _topBarButton({
     required IconData icon,
@@ -686,33 +1182,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ],
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _glassCard(
-    String imagePath, {
-    required double width,
-    required double height,
-    required Color borderColor,
-  }) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Image.asset(imagePath, fit: BoxFit.cover),
       ),
     );
   }

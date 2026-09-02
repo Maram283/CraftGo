@@ -375,114 +375,54 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
     return Directionality(
       textDirection: direction,
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isDesktop = constraints.maxWidth > 900;
 
-              // Header title
-              Text(
-                widget.isArabic ? "لوحة الإشراف العام" : "Admin Overview Dashboard",
-                style: GoogleFonts.arefRuqaa(
-                  color: primaryTextColor,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                widget.isArabic ? "إدارة الطلبات والنزاعات وتوثيق الحسابات" : "Manage orders, disputes, and verifications",
-                style: TextStyle(
-                  color: secondaryTextColor,
-                  fontSize: 14.5,
-                ),
-              ),
-              const SizedBox(height: 30),
-
-              // Analytics Stats Grid (2 columns)
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: 1.4,
-                children: [
-                  _buildStatCard(
-                    title: widget.isArabic ? "ودائع الضمان" : "Escrow Deposits",
-                    value: _isLoadingPayments
-                        ? '...'
-                        : _money(_paymentTotals['held']),
-                    icon: Icons.lock_clock_outlined,
-                  ),
-                  _buildStatCard(
-                    title: widget.isArabic ? "عمولة النظام" : "Platform Income",
-                    value: _isLoadingPayments
-                        ? '...'
-                        : _money(_paymentTotals['admin']),
-                    icon: Icons.account_balance_outlined,
-                  ),
-                  _buildStatCard(
-                    title: widget.isArabic ? "حسابات الحرفيين" : "Craftsmen count",
-                    value: _isLoadingPayments
-                        ? '...'
-                        : '${_userCounts['craftsmen'] ?? 0}',
-                    icon: Icons.engineering_outlined,
-                  ),
-                  _buildStatCard(
-                    title: widget.isArabic ? "الزبائن النشطين" : "Active Clients",
-                    value: _isLoadingPayments
-                        ? '...'
-                        : '${_userCounts['activeClients'] ?? 0}',
-                    icon: Icons.people_outline,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 35),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.isArabic
-                          ? 'أحدث معاملات الضمان'
-                          : 'Recent Escrow Transactions',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.arefRuqaa(
-                        color: primaryTextColor,
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
+          Widget buildEscrowSection() {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.isArabic
+                            ? 'أحدث معاملات الضمان'
+                            : 'Recent Escrow Transactions',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.arefRuqaa(
+                          color: primaryTextColor,
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: _loadPaymentOverview,
-                    icon: const Icon(
-                      Icons.refresh,
-                      color: Color(0xFFD4A017),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: _loadPaymentOverview,
+                      icon: const Icon(
+                        Icons.refresh,
+                        color: Color(0xFFD4A017),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 15),
-              if (_isLoadingPayments)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(
-                      color: Color(0xFFD4A017),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                if (_isLoadingPayments)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(
+                        color: Color(0xFFD4A017),
+                      ),
                     ),
-                  ),
-                )
-              else if (_paymentsError != null)
-                _buildPaymentsMessage(_paymentsError!, isError: true)
-              else if (_paymentTransactions.isEmpty)
+                  )
+                else if (_paymentsError != null)
+                  _buildPaymentsMessage(_paymentsError!, isError: true)
+                else if (_paymentTransactions.isEmpty)
                   _buildPaymentsMessage(
                     widget.isArabic
                         ? 'لا توجد معاملات مالية حتى الآن.'
@@ -492,51 +432,59 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ..._paymentTransactions
                       .take(5)
                       .map(_buildPaymentTransactionCard),
-              const SizedBox(height: 35),
+              ],
+            );
+          }
 
-              // Section 1: Verification Requests
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.isArabic ? "طلبات تفعيل حسابات الحرفيين" : "Pending Artisan Accounts",
-                    style: GoogleFonts.arefRuqaa(
-                      color: primaryTextColor,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD4A017).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      "${verifications.length}",
-                      style: const TextStyle(
-                        color: Color(0xFFD4A017),
+          Widget buildVerificationsSection() {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      widget.isArabic
+                          ? "طلبات تفعيل حسابات الحرفيين"
+                          : "Pending Artisan Accounts",
+                      style: GoogleFonts.arefRuqaa(
+                        color: primaryTextColor,
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 15),
-
-              if (_isLoadingVerifications)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 28),
-                    child: CircularProgressIndicator(
-                      color: Color(0xFFD4A017),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color:
+                            const Color(0xFFD4A017).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        "${verifications.length}",
+                        style: const TextStyle(
+                          color: Color(0xFFD4A017),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
-                  ),
-                )
-              else if (_verificationError != null)
-                _buildVerificationErrorCard()
-              else if (verifications.isEmpty)
+                  ],
+                ),
+                const SizedBox(height: 15),
+                if (_isLoadingVerifications)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: CircularProgressIndicator(
+                        color: Color(0xFFD4A017),
+                      ),
+                    ),
+                  )
+                else if (_verificationError != null)
+                  _buildVerificationErrorCard()
+                else if (verifications.isEmpty)
                   _buildEmptyVerificationCard()
                 else
                   ListView.builder(
@@ -550,103 +498,250 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       );
                     },
                   ),
-              const SizedBox(height: 35),
+              ],
+            );
+          }
 
-              // Section: Pending Exhibitions (AI Analyzed)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Widget buildExhibitionsSection() {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      widget.isArabic
+                          ? "معارض بانتظار الموافقة"
+                          : "Pending Exhibitions",
+                      style: GoogleFonts.arefRuqaa(
+                        color: primaryTextColor,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.blueAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        "${_pendingExhibitions.length}",
+                        style: const TextStyle(
+                          color: Colors.blueAccent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                if (_isLoadingExhibitions)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(
+                          color: Color(0xFFD4A017)),
+                    ),
+                  )
+                else if (_pendingExhibitions.isEmpty)
+                  _buildPaymentsMessage(
+                    widget.isArabic
+                        ? 'لا توجد معارض بانتظار الموافقة حالياً.'
+                        : 'No pending exhibitions requiring approval.',
+                  )
+                else
+                  ..._pendingExhibitions.map(_buildExhibitionApprovalCard),
+              ],
+            );
+          }
+
+          Widget buildDisputesSection() {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      widget.isArabic
+                          ? "نزاعات تجارية معلقة"
+                          : "Ongoing Trade Disputes",
+                      style: GoogleFonts.arefRuqaa(
+                        color: primaryTextColor,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        "${_realDisputes.length}",
+                        style: const TextStyle(
+                          color: Colors.redAccent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                if (_isLoadingDisputes)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(
+                          color: Color(0xFFD4A017)),
+                    ),
+                  )
+                else if (_realDisputes.isEmpty)
+                  _buildPaymentsMessage(
+                    widget.isArabic
+                        ? 'لا توجد نزاعات معلقة حالياً.'
+                        : 'No active trade disputes.',
+                  )
+                else
+                  ..._realDisputes.map(_buildDisputeCard),
+              ],
+            );
+          }
+
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 36 : 24,
+                vertical: 20,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Header title
                   Text(
-                    widget.isArabic ? "معارض بانتظار الموافقة" : "Pending Exhibitions",
+                    widget.isArabic
+                        ? "لوحة الإشراف العام"
+                        : "Admin Overview Dashboard",
                     style: GoogleFonts.arefRuqaa(
                       color: primaryTextColor,
-                      fontSize: 22,
+                      fontSize: isDesktop ? 30 : 26,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.blueAccent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      "${_pendingExhibitions.length}",
-                      style: const TextStyle(
-                        color: Colors.blueAccent,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 15),
-
-              if (_isLoadingExhibitions)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(color: Color(0xFFD4A017)),
-                  ),
-                )
-              else if (_pendingExhibitions.isEmpty)
-                _buildPaymentsMessage(
-                  widget.isArabic
-                      ? 'لا توجد معارض بانتظار الموافقة حالياً.'
-                      : 'No pending exhibitions requiring approval.',
-                )
-              else
-                ..._pendingExhibitions.map(_buildExhibitionApprovalCard),
-              const SizedBox(height: 35),
-
-              // Section 2: Active Disputes
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                  const SizedBox(height: 6),
                   Text(
-                    widget.isArabic ? "نزاعات تجارية معلقة" : "Ongoing Trade Disputes",
-                    style: GoogleFonts.arefRuqaa(
-                      color: primaryTextColor,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                    widget.isArabic
+                        ? "إدارة الطلبات والنزاعات وتوثيق الحسابات"
+                        : "Manage orders, disputes, and verifications",
+                    style: TextStyle(
+                      color: secondaryTextColor,
+                      fontSize: 14.5,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.redAccent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      "${_realDisputes.length}",
-                      style: const TextStyle(
-                        color: Colors.redAccent,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                  const SizedBox(height: 30),
+
+                  // Analytics Stats Grid (4 columns on desktop, 2 on mobile)
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: isDesktop ? 4 : 2,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: isDesktop ? 1.6 : 1.4,
+                    children: [
+                      _buildStatCard(
+                        title: widget.isArabic
+                            ? "ودائع الضمان"
+                            : "Escrow Deposits",
+                        value: _isLoadingPayments
+                            ? '...'
+                            : _money(_paymentTotals['held']),
+                        icon: Icons.lock_clock_outlined,
                       ),
-                    ),
+                      _buildStatCard(
+                        title: widget.isArabic
+                            ? "عمولة النظام"
+                            : "Platform Income",
+                        value: _isLoadingPayments
+                            ? '...'
+                            : _money(_paymentTotals['admin']),
+                        icon: Icons.account_balance_outlined,
+                      ),
+                      _buildStatCard(
+                        title: widget.isArabic
+                            ? "حسابات الحرفيين"
+                            : "Craftsmen count",
+                        value: _isLoadingPayments
+                            ? '...'
+                            : '${_userCounts['craftsmen'] ?? 0}',
+                        icon: Icons.engineering_outlined,
+                      ),
+                      _buildStatCard(
+                        title: widget.isArabic
+                            ? "الزبائن النشطين"
+                            : "Active Clients",
+                        value: _isLoadingPayments
+                            ? '...'
+                            : '${_userCounts['activeClients'] ?? 0}',
+                        icon: Icons.people_outline,
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 35),
+
+                  if (isDesktop)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Left Column
+                        Expanded(
+                          flex: 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              buildEscrowSection(),
+                              const SizedBox(height: 35),
+                              buildVerificationsSection(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 32),
+
+                        // Right Column
+                        Expanded(
+                          flex: 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              buildExhibitionsSection(),
+                              const SizedBox(height: 35),
+                              buildDisputesSection(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    buildEscrowSection(),
+                    const SizedBox(height: 35),
+                    buildVerificationsSection(),
+                    const SizedBox(height: 35),
+                    buildExhibitionsSection(),
+                    const SizedBox(height: 35),
+                    buildDisputesSection(),
+                  ],
                 ],
               ),
-              const SizedBox(height: 15),
-
-              if (_isLoadingDisputes)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(color: Color(0xFFD4A017)),
-                  ),
-                )
-              else if (_realDisputes.isEmpty)
-                _buildPaymentsMessage(
-                  widget.isArabic ? 'لا توجد نزاعات معلقة حالياً.' : 'No active trade disputes.',
-                )
-              else
-                ..._realDisputes.map(_buildDisputeCard),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

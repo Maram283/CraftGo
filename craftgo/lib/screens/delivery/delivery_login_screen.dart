@@ -3,11 +3,13 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../app_state.dart';
 import '../../core/delivery_shell.dart';
 import '../../services/auth_service.dart';
 import '../../services/session_service.dart';
+import '../../services/upload_service.dart';
 import '../../theme/app_palette.dart';
 import '../../widgets/customer_login_screen.dart';
 
@@ -23,14 +25,27 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
   final TextEditingController _vehicleTypeController = TextEditingController();
+  final TextEditingController _otpController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
+
+  // OTP state
+  bool _isOtpSent = false;
+  bool _isOtpVerified = false;
+  bool _isSendingOtp = false;
+  bool _isVerifyingOtp = false;
+
+  // License document state
+  String? _licenseUrl;
+  String? _licenseFileName;
+  bool _isUploadingLicense = false;
 
   bool _idUploaded = false;
   bool _faceVerified = false;
@@ -65,9 +80,11 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
     _shimmerController.dispose();
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _vehicleTypeController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -87,10 +104,125 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
     );
   }
 
+  void _showSuccessSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.cairo(color: Colors.white),
+        ),
+        backgroundColor: Colors.green,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  // ── Send OTP ─────────────────────────────────────────────────────────────
+  Future<void> _handleSendOtp() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty ||
+        !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      _showErrorSnackBar(t('يرجى إدخال بريد إلكتروني صحيح',
+          'Please enter a valid email', context.read<AppState>()));
+      return;
+    }
+
+    setState(() => _isSendingOtp = true);
+    final success = await AuthService.sendOtp(email);
+    setState(() => _isSendingOtp = false);
+
+    if (success) {
+      setState(() => _isOtpSent = true);
+      _showSuccessSnackBar(t(
+          'تم إرسال رمز التحقق OTP إلى بريدك الإلكتروني',
+          'OTP code sent to your email',
+          context.read<AppState>()));
+    } else {
+      _showErrorSnackBar(t(
+          'فشل إرسال رمز التحقق OTP. تحقق من البريد.',
+          'Failed to send OTP code. Check your email.',
+          context.read<AppState>()));
+    }
+  }
+
+  // ── Verify OTP ───────────────────────────────────────────────────────────
+  Future<void> _handleVerifyOtp() async {
+    final email = _emailController.text.trim();
+    final otp = _otpController.text.trim();
+
+    if (otp.length < 4) {
+      _showErrorSnackBar(t('يرجى إدخال رمز التحقق المكون من 4 أرقام',
+          'Please enter 4-digit OTP', context.read<AppState>()));
+      return;
+    }
+
+    setState(() => _isVerifyingOtp = true);
+    final success = await AuthService.verifyOtp(email, otp);
+    setState(() => _isVerifyingOtp = false);
+
+    if (success) {
+      setState(() => _isOtpVerified = true);
+      _showSuccessSnackBar(t('تم تأكيد رمز OTP بنجاح!',
+          'OTP code verified successfully!', context.read<AppState>()));
+    } else {
+      _showErrorSnackBar(t('رمز التحقق OTP غير صحيح أو منتهي الصلاحية',
+          'Invalid or expired OTP code', context.read<AppState>()));
+    }
+  }
+
+  // ── Pick and Upload Driver License (Image / PDF) ─────────────────────────
+  Future<void> _pickAndUploadLicense() async {
+    final appState = context.read<AppState>();
+    try {
+      final picker = ImagePicker();
+      final XFile? file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+
+      if (file == null) return;
+
+      setState(() {
+        _isUploadingLicense = true;
+        _licenseFileName = file.name;
+      });
+
+      final uploadedUrl = await UploadService.uploadImage(file);
+
+      setState(() => _isUploadingLicense = false);
+
+      if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
+        setState(() {
+          _licenseUrl = uploadedUrl;
+          _idUploaded = true;
+        });
+        _showSuccessSnackBar(t('تم رفع رخصة القيادة بنجاح!',
+            'Driver license uploaded successfully!', appState));
+      } else {
+        _showErrorSnackBar(t('فشل رفع رخصة القيادة',
+            'Failed to upload driver license', appState));
+      }
+    } catch (e) {
+      setState(() => _isUploadingLicense = false);
+      _showErrorSnackBar(t('حدث خطأ أثناء رفع الرخصة',
+          'Error uploading driver license', appState));
+    }
+  }
+
+  // ── Complete Sign Up ──────────────────────────────────────────────────────
   Future<void> _handleSignup() async {
+    final appState = context.read<AppState>();
+
     if (!_formKey.currentState!.validate()) return;
 
-    final appState = context.read<AppState>();
+    if (!_isOtpVerified) {
+      _showErrorSnackBar(t(
+          'يرجى إكمال التحقق من البريد الإلكتروني برمز OTP أولاً',
+          'Please verify your email via OTP code first',
+          appState));
+      return;
+    }
 
     if (_passwordController.text != _confirmPasswordController.text) {
       _showErrorSnackBar(
@@ -99,18 +231,10 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
       return;
     }
 
-    if (!_idUploaded) {
+    if (_licenseUrl == null || _licenseUrl!.isEmpty) {
       _showErrorSnackBar(
-        t('يرجى رفع الهوية أو الإقامة للتحقق',
-            'Please upload your ID or residency card', appState),
-      );
-      return;
-    }
-
-    if (!_faceVerified) {
-      _showErrorSnackBar(
-        t('يرجى إكمال التحقق من الوجه', 'Please complete AI face verification',
-            appState),
+        t('يرجى رفع رخصة القيادة (صورة أو ملف PDF)',
+            'Please upload your driver license (Image or PDF file)', appState),
       );
       return;
     }
@@ -122,28 +246,44 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
       email: _emailController.text.trim(),
       password: _passwordController.text,
       roles: ['delivery'],
-      phone: '', // optional
-      city: '', // optional
-      // we don't have these fields in the signup method, but we can pass extra data
-      // if needed via a separate API call; for now we rely on the existing signup
-      // which accepts name, email, password, roles, city, phone.
+      phone: _phoneController.text.trim(),
+      driverLicenseUrl: _licenseUrl,
+      vehicleType: _vehicleTypeController.text.trim().isNotEmpty
+          ? _vehicleTypeController.text.trim()
+          : 'Car',
     );
 
     setState(() => _isLoading = false);
 
     if (user == null) {
       _showErrorSnackBar(
-        t('فشل إنشاء الحساب. قد يكون البريد مستخدماً.',
-            'Signup failed. Email might be in use.', appState),
+        t('فشل إنشاء الحساب. قد تكون كلمة المرور غير مطابقة للحساب أو البريد مستخدم.',
+            'Signup failed. Password or credentials error.', appState),
       );
       return;
     }
 
-    // Save session manually (AuthService.signup already saves, but we ensure)
-    // Also store vehicleType and verification flags somewhere (e.g. profile)
-    // For now we just proceed to shell.
     if (mounted) {
-      appState.setActiveRole('delivery');
+      final rolesList =
+          (user['roles'] as List?)?.map((e) => e.toString()).toList() ??
+              ['delivery'];
+      final tokenStr =
+          (user['token'] ?? await SessionService.getToken())?.toString() ?? '';
+
+      appState.setAuth(
+        userId: user['id']?.toString() ?? '',
+        userName: user['name']?.toString() ?? _nameController.text.trim(),
+        token: tokenStr,
+        roles: rolesList,
+        isVerified: user['isVerified'] == true,
+        activeRole: 'delivery',
+      );
+
+      _showSuccessSnackBar(t(
+          'تم تقديم طلب الانضمام بنجاح! حسابك قيد المراجعة والتحقق من قبل الآدمن.',
+          'Application submitted successfully! Your account is pending admin verification.',
+          appState));
+
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const DeliveryShell()),
@@ -314,21 +454,134 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
                   ),
                   const SizedBox(height: 15),
 
-                  // ─── Email ──────────────────────────────────────────
+                  // ─── Email + Send OTP ──────────────────────────────
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _buildTextField(
+                          controller: _emailController,
+                          label: t('البريد الإلكتروني', 'Email Address', appState),
+                          icon: Icons.email_outlined,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return t('البريد الإلكتروني مطلوب',
+                                  'Email is required', appState);
+                            }
+                            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                                .hasMatch(val)) {
+                              return t('بريد إلكتروني غير صالح',
+                                  'Invalid email format', appState);
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: _isSendingOtp || _isOtpVerified
+                                ? null
+                                : _handleSendOtp,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _isOtpVerified
+                                  ? Colors.green
+                                  : const Color(0xFFD4A017),
+                              foregroundColor: Colors.black,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: _isSendingOtp
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.black))
+                                : _isOtpVerified
+                                    ? const Icon(Icons.check_circle,
+                                        color: Colors.white)
+                                    : Text(
+                                        t('إرسال OTP', 'Send OTP', appState),
+                                        style: GoogleFonts.cairo(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12),
+                                      ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+
+                  // ─── OTP Field (Shown if OTP sent) ──────────────────
+                  if (_isOtpSent && !_isOtpVerified) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _otpController,
+                            label: t('رمز التحقق OTP (4 أرقام)',
+                                '4-Digit OTP Code', appState),
+                            icon: Icons.mark_email_read_outlined,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed:
+                                _isVerifyingOtp ? null : _handleVerifyOtp,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: _isVerifyingOtp
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.white))
+                                : Text(
+                                    t('تأكيد OTP', 'Verify OTP', appState),
+                                    style: GoogleFonts.cairo(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 15),
+                  ],
+
+                  // ─── Phone Number ──────────────────────────────────
                   _buildTextField(
-                    controller: _emailController,
-                    label: t('البريد الإلكتروني', 'Email', appState),
-                    icon: Icons.email_outlined,
-                    keyboardType: TextInputType.emailAddress,
+                    controller: _phoneController,
+                    label: t('رقم الهاتف', 'Phone Number', appState),
+                    icon: Icons.phone_outlined,
+                    keyboardType: TextInputType.phone,
+                  ),
+                  const SizedBox(height: 15),
+
+                  // ─── Vehicle Type ──────────────────────────────────
+                  _buildTextField(
+                    controller: _vehicleTypeController,
+                    label: t('نوع المركبة (سيارة / دراجة نارية / باص)',
+                        'Vehicle Type (Car / Motorbike / Van)', appState),
+                    icon: Icons.directions_car_outlined,
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
-                        return t('البريد الإلكتروني مطلوب', 'Email is required',
-                            appState);
-                      }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                          .hasMatch(val)) {
-                        return t('بريد إلكتروني غير صالح',
-                            'Invalid email format', appState);
+                        return t('نوع المركبة مطلوب',
+                            'Vehicle type is required', appState);
                       }
                       return null;
                     },
@@ -375,75 +628,30 @@ class _DeliveryLoginScreenState extends State<DeliveryLoginScreen>
                       return null;
                     },
                   ),
-                  const SizedBox(height: 15),
-
-                  // ─── Vehicle Type ──────────────────────────────────
-                  _buildTextField(
-                    controller: _vehicleTypeController,
-                    label: t('نوع السيارة / الدراجة', 'Vehicle Type', appState),
-                    icon: Icons.directions_car_outlined,
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return t('نوع المركبة مطلوب',
-                            'Vehicle type is required', appState);
-                      }
-                      return null;
-                    },
-                  ),
                   const SizedBox(height: 20),
 
-                  // ─── Documents & AI Verification ───────────────────
+                  // ─── Driver's License Document Upload (Image or PDF) ─────
                   Text(
-                    t('الوثائق والتحقق الأمني الذكي (AI)',
-                        'Documents & AI Security Check', appState),
+                    t('رفع رخصة القيادة (صورة أو ملف PDF)',
+                        'Upload Driver License (Image or PDF)', appState),
                     style: GoogleFonts.cairo(
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: 14,
                       color: primaryText,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  _AIVerificationCard(
-                    icon: Icons.badge_outlined,
-                    title: t('صورة الهوية أو الإقامة', 'ID or Residency Card',
-                        appState),
-                    isCompleted: _idUploaded,
-                    isDark: isDarkMode,
-                    onTap: () {
-                      if (_isUploadingId) return;
-                      setState(() => _isUploadingId = true);
-                      Future.delayed(const Duration(seconds: 2), () {
-                        if (mounted) {
-                          setState(() {
-                            _idUploaded = true;
-                            _isUploadingId = false;
-                          });
-                        }
-                      });
-                    },
-                    isLoading: _isUploadingId,
                   ),
                   const SizedBox(height: 10),
 
                   _AIVerificationCard(
-                    icon: Icons.face_retouching_natural,
-                    title: t('مسح الوجه (Face Matching)', 'AI Face Matching',
-                        appState),
-                    isCompleted: _faceVerified,
+                    icon: Icons.drive_eta_outlined,
+                    title: _licenseFileName != null
+                        ? '${t('تم الرفع: ', 'Uploaded: ', appState)}$_licenseFileName'
+                        : t('اختر صورة أو ملف PDF لرخصة القيادة',
+                            'Upload License (Image / PDF)', appState),
+                    isCompleted: _licenseUrl != null,
                     isDark: isDarkMode,
-                    onTap: () {
-                      if (_faceVerified) return;
-                      showDialog(
-                        context: context,
-                        barrierDismissible: false,
-                        builder: (ctx) => _FaceScanDialog(
-                          onSuccess: () {
-                            setState(() => _faceVerified = true);
-                          },
-                        ),
-                      );
-                    },
+                    onTap: _pickAndUploadLicense,
+                    isLoading: _isUploadingLicense,
                   ),
                   const SizedBox(height: 28),
 

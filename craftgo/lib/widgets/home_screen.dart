@@ -208,288 +208,358 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 14),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth > 900;
 
-                      // Header
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              final content = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 14),
+
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: isAr
+                            ? CrossAxisAlignment.end
+                            : CrossAxisAlignment.start,
                         children: [
-                          Column(
+                          Text(
+                            isAr ? 'أهلاً، ريم' : 'Hello, Reem',
+                            style: TextStyle(
+                              fontSize: isDesktop ? 14 : 11,
+                              color: subColor,
+                            ),
+                          ),
+                          Text(
+                            isAr
+                                ? 'شو بدك تطلبي اليوم؟'
+                                : 'What are you ordering?',
+                            style: TextStyle(
+                              fontSize: isDesktop ? 22 : 16,
+                              fontWeight: FontWeight.w700,
+                              color: textColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Stack(
+                        children: [
+                          Icon(Icons.notifications_outlined,
+                              size: 26, color: subColor),
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8B84B),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: bg, width: 1.5),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // AI Card
+                  Container(
+                    padding: EdgeInsets.all(isDesktop ? 18 : 13),
+                    decoration: BoxDecoration(
+                      color: gcBg,
+                      border: Border.all(color: gcBorder),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFE8B84B),
+                                Color(0xFFC9962A),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.auto_awesome,
+                              size: 22, color: Color(0xFF0A0A0A)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
                             crossAxisAlignment: isAr
                                 ? CrossAxisAlignment.end
                                 : CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isAr ? 'أهلاً، ريم' : 'Hello, Reem',
-                                style: TextStyle(fontSize: 11, color: subColor),
+                                isAr
+                                    ? 'اطلب بالذكاء الاصطناعي'
+                                    : 'Order with AI',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFFE8B84B),
+                                ),
                               ),
                               Text(
                                 isAr
-                                    ? 'شو بدك تطلبي اليوم؟'
-                                    : 'What are you ordering?',
+                                    ? 'صف فكرتك أو أرفق صورة'
+                                    : 'Describe or upload a photo',
                                 style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor),
-                              ),
-                            ],
-                          ),
-                          Stack(
-                            children: [
-                              Icon(Icons.notifications_outlined,
-                                  size: 26, color: subColor),
-                              Positioned(
-                                top: 0,
-                                right: 0,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFE8B84B),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: bg, width: 1.5),
-                                  ),
+                                  fontSize: 11,
+                                  color: subColor,
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                        Icon(
+                          isAr ? Icons.chevron_left : Icons.chevron_right,
+                          color: const Color(0xFFE8B84B),
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Categories title
+                  Text(
+                    isAr ? 'الفئات' : 'Categories',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: subColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Categories grid (6 items in 6 columns on desktop, 3 on mobile)
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: isDesktop ? 6 : 3,
+                      childAspectRatio: isDesktop ? 1.6 : 1.3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                    ),
+                    itemCount: cats.length,
+                    itemBuilder: (_, i) => Container(
+                      decoration: BoxDecoration(
+                        color: i == 0 ? const Color(0x1FE8B84B) : cardBg,
+                        border: Border.all(
+                          color: i == 0 ? const Color(0x66E8B84B) : catBorder,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            icons[i],
+                            size: 22,
+                            color: i == 0 ? const Color(0xFFE8B84B) : subColor,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            cats[i],
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: i == 0
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                              color:
+                                  i == 0 ? const Color(0xFFE8B84B) : subColor,
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
 
-                      // AI Card
-                      Container(
-                        padding: const EdgeInsets.all(13),
-                        decoration: BoxDecoration(
-                          color: gcBg,
-                          border: Border.all(color: gcBorder),
-                          borderRadius: BorderRadius.circular(14),
+                  // Top Rated title
+                  Text(
+                    isAr ? 'الأعلى تقييماً' : 'Top Rated',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: subColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  isDesktop
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: _ArtisanCard(
+                                initials: isAr ? 'سم' : 'SM',
+                                name: isAr ? 'سمر المصري' : 'Samar Al-Masri',
+                                sub: isAr
+                                    ? 'تطريز · 6 سنوات'
+                                    : 'Embroidery · 6 yrs',
+                                available: isAr ? 'متاحة' : 'Available',
+                                cardBg: cardBg,
+                                cardBorder: cardBorder,
+                                textColor: textColor,
+                                subColor: subColor,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _ArtisanCard(
+                                initials: isAr ? 'خح' : 'KH',
+                                name: isAr ? 'خالد الحاج' : 'Khaled Al-Haj',
+                                sub: isAr
+                                    ? 'نجارة فنية · 10 سنوات'
+                                    : 'Woodwork · 10 yrs',
+                                available: isAr ? 'متاح' : 'Available',
+                                cardBg: cardBg,
+                                cardBorder: cardBorder,
+                                textColor: textColor,
+                                subColor: subColor,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            _ArtisanCard(
+                              initials: isAr ? 'سم' : 'SM',
+                              name: isAr ? 'سمر المصري' : 'Samar Al-Masri',
+                              sub: isAr
+                                  ? 'تطريز · 6 سنوات'
+                                  : 'Embroidery · 6 yrs',
+                              available: isAr ? 'متاحة' : 'Available',
+                              cardBg: cardBg,
+                              cardBorder: cardBorder,
+                              textColor: textColor,
+                              subColor: subColor,
+                            ),
+                            _ArtisanCard(
+                              initials: isAr ? 'خح' : 'KH',
+                              name: isAr ? 'خالد الحاج' : 'Khaled Al-Haj',
+                              sub: isAr
+                                  ? 'نجارة فنية · 10 سنوات'
+                                  : 'Woodwork · 10 yrs',
+                              available: isAr ? 'متاح' : 'Available',
+                              cardBg: cardBg,
+                              cardBorder: cardBorder,
+                              textColor: textColor,
+                              subColor: subColor,
+                            ),
+                          ],
+                        ),
+                  const SizedBox(height: 20),
+
+                  // Theme & Lang toggles
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ActionChip(
+                          icon: isDark
+                              ? Icons.wb_sunny_rounded
+                              : Icons.nightlight_round,
+                          label: isDark
+                              ? (isAr ? 'وضع فاتح' : 'Light Mode')
+                              : (isAr ? 'وضع داكن' : 'Dark Mode'),
+                          onTap: () => appState.toggleTheme(),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _ActionChip(
+                          emoji: '🌐',
+                          label: isAr ? 'English' : 'العربية',
+                          onTap: () => appState.toggleLanguage(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 70),
+                ],
+              );
+
+              return Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: isDesktop ? 1100 : double.infinity,
+                        ),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: content,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Nav bar
+                  Container(
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: nbBg,
+                      border: Border(top: BorderSide(color: nbBorder)),
+                    ),
+                    child: Center(
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: isDesktop ? 1100 : double.infinity,
                         ),
                         child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFE8B84B),
-                                    Color(0xFFC9962A)
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.auto_awesome,
-                                  size: 20, color: Color(0xFF0A0A0A)),
+                            _NavItem(
+                              icon: Icons.home_rounded,
+                              label: isAr ? 'الرئيسية' : 'Home',
+                              isActive: true,
+                              color: niColor,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: isAr
-                                    ? CrossAxisAlignment.end
-                                    : CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    isAr
-                                        ? 'اطلب بالذكاء الاصطناعي'
-                                        : 'Order with AI',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFFE8B84B)),
-                                  ),
-                                  Text(
-                                    isAr
-                                        ? 'صف فكرتك أو أرفق صورة'
-                                        : 'Describe or upload a photo',
-                                    style: TextStyle(
-                                        fontSize: 10, color: subColor),
-                                  ),
-                                ],
-                              ),
+                            _NavItem(
+                              icon: Icons.search_rounded,
+                              label: isAr ? 'استكشاف' : 'Explore',
+                              isActive: false,
+                              color: niColor,
                             ),
-                            Icon(
-                                isAr ? Icons.chevron_left : Icons.chevron_right,
-                                color: const Color(0xFFE8B84B),
-                                size: 20),
+                            _NavItem(
+                              icon: Icons.access_time_rounded,
+                              label: isAr ? 'طلباتي' : 'Orders',
+                              isActive: false,
+                              color: niColor,
+                            ),
+                            _NavItem(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              label: isAr ? 'رسائل' : 'Messages',
+                              isActive: false,
+                              color: niColor,
+                            ),
+                            _NavItem(
+                              icon: Icons.person_outline_rounded,
+                              label: isAr ? 'حسابي' : 'Profile',
+                              isActive: false,
+                              color: niColor,
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Categories title
-                      Text(
-                        isAr ? 'الفئات' : 'Categories',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: subColor),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Categories grid
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          childAspectRatio: 1.3,
-                          crossAxisSpacing: 6,
-                          mainAxisSpacing: 6,
-                        ),
-                        itemCount: cats.length,
-                        itemBuilder: (_, i) => Container(
-                          decoration: BoxDecoration(
-                            color: i == 0 ? const Color(0x1FE8B84B) : cardBg,
-                            border: Border.all(
-                                color: i == 0
-                                    ? const Color(0x66E8B84B)
-                                    : catBorder),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(icons[i],
-                                  size: 22,
-                                  color: i == 0
-                                      ? const Color(0xFFE8B84B)
-                                      : subColor),
-                              const SizedBox(height: 4),
-                              Text(
-                                cats[i],
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: i == 0
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    color: i == 0
-                                        ? const Color(0xFFE8B84B)
-                                        : subColor),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Top Rated title
-                      Text(
-                        isAr ? 'الأعلى تقييماً' : 'Top Rated',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: subColor),
-                      ),
-                      const SizedBox(height: 8),
-
-                      _ArtisanCard(
-                        initials: isAr ? 'سم' : 'SM',
-                        name: isAr ? 'سمر المصري' : 'Samar Al-Masri',
-                        sub: isAr ? 'تطريز · 6 سنوات' : 'Embroidery · 6 yrs',
-                        available: isAr ? 'متاحة' : 'Available',
-                        cardBg: cardBg,
-                        cardBorder: cardBorder,
-                        textColor: textColor,
-                        subColor: subColor,
-                      ),
-                      _ArtisanCard(
-                        initials: isAr ? 'خح' : 'KH',
-                        name: isAr ? 'خالد الحاج' : 'Khaled Al-Haj',
-                        sub: isAr
-                            ? 'نجارة فنية · 10 سنوات'
-                            : 'Woodwork · 10 yrs',
-                        available: isAr ? 'متاح' : 'Available',
-                        cardBg: cardBg,
-                        cardBorder: cardBorder,
-                        textColor: textColor,
-                        subColor: subColor,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Theme & Lang toggles
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _ActionChip(
-                              icon: isDark
-                                  ? Icons.wb_sunny_rounded
-                                  : Icons.nightlight_round,
-                              label: isDark
-                                  ? (isAr ? 'وضع فاتح' : 'Light Mode')
-                                  : (isAr ? 'وضع داكن' : 'Dark Mode'),
-                              onTap: () => appState.toggleTheme(),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _ActionChip(
-                              emoji: '🌐',
-                              label: isAr ? 'English' : 'العربية',
-                              onTap: () => appState.toggleLanguage(),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 70),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-
-              // Nav bar
-              Container(
-                height: 58,
-                decoration: BoxDecoration(
-                  color: nbBg,
-                  border: Border(top: BorderSide(color: nbBorder)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _NavItem(
-                      icon: Icons.home_rounded,
-                      label: isAr ? 'الرئيسية' : 'Home',
-                      isActive: true,
-                      color: niColor,
-                    ),
-                    _NavItem(
-                      icon: Icons.search_rounded,
-                      label: isAr ? 'استكشاف' : 'Explore',
-                      isActive: false,
-                      color: niColor,
-                    ),
-                    _NavItem(
-                      icon: Icons.access_time_rounded,
-                      label: isAr ? 'طلباتي' : 'Orders',
-                      isActive: false,
-                      color: niColor,
-                    ),
-                    _NavItem(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      label: isAr ? 'رسائل' : 'Messages',
-                      isActive: false,
-                      color: niColor,
-                    ),
-                    _NavItem(
-                      icon: Icons.person_outline_rounded,
-                      label: isAr ? 'حسابي' : 'Profile',
-                      isActive: false,
-                      color: niColor,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),
