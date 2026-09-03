@@ -93,7 +93,7 @@ class ApiService {
     if (kIsWeb) {
       return 'http://localhost:5000/api';
     } else if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://192.168.1.4:5000/api';
+      return 'http://192.168.1.6:5000/api';
     } else {
       return 'http://localhost:5000/api';
     }

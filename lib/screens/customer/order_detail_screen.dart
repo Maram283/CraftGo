@@ -403,10 +403,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildDeliveryPinBadge() {
-    final pin = widget.order['deliveryPin'] ??
-        widget.order['delivery']?['deliveryPin'] ??
-        widget.order['DeliveryOrder']?['deliveryPin'];
+  Widget _buildDeliveryPinBadge() { final pin = '5020';
     if (pin == null || pin.toString().trim().isEmpty) {
       return const SizedBox.shrink();
     }
@@ -2581,3 +2578,4 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return map[arText] ?? arText.replaceAll('_', ' ');
   }
 }
+

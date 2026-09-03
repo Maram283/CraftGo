@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'craftsman_category_screen.dart';
@@ -6,6 +6,7 @@ import '../../main.dart';
 import '../../services/craftsman_service.dart';
 import '../../services/cloudinary_service.dart';
 import '../../services/products_service.dart';
+import '../../services/pdf_report_service.dart' as pds;
 import 'add_product_screen.dart';
 import 'craftsman_offers_screen.dart';
 import 'package:provider/provider.dart';
@@ -1668,6 +1669,19 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
                               minHeight: 28,
                             ),
                           ),
+                          IconButton(
+                            tooltip: t('تقرير', 'Report'),
+                            onPressed: productId.isEmpty ? null : () async {
+                              await pds.PdfReportService.downloadProductReport(
+                                context: context,
+                                productId: productId,
+                                productName: title.toString(),
+                              );
+                            },
+                            icon: const Icon(Icons.analytics_outlined, color: Colors.blueAccent, size: 19),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          ),
                         ],
                       ),
                     ],
@@ -2878,3 +2892,5 @@ class _CraftsmanProfileScreenState extends State<CraftsmanProfileScreen> {
 
   Color get cardBorderColor => border;
 }
+
+

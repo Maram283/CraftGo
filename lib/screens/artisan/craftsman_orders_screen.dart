@@ -749,8 +749,8 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
             style: TextStyle(color: dim, fontSize: 12),
           ),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 '$totalPrice JOD',
@@ -761,7 +761,9 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                 ),
               ),
               if (status == 'pending' || status == 'pending_artisan')
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     ElevatedButton(
                       onPressed: () => _updateProductOrderStatus(
@@ -946,7 +948,6 @@ class _CraftsmanOrdersScreenState extends State<CraftsmanOrdersScreen>
                     ),
                   ),
                 ),
-              const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: () => _showManageDeliveryDialog(order),
                 style: OutlinedButton.styleFrom(

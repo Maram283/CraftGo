@@ -1181,7 +1181,7 @@ class _CartScreenState extends State<CartScreen> {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 156,
+            height: 200,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),

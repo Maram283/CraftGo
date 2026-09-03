@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import '../../services/pdf_report_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
 import '../../services/api_service.dart';
@@ -287,6 +288,20 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             Column(
               children: [
                 if (hasArtisan) ...[
+                  _profileButton(
+                    icon: Icons.analytics_outlined,
+                    color: Colors.blueAccent,
+                    label: t('تقرير أداء الحرفي (AI)', 'Artisan AI Report'),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      PdfReportService.downloadArtisanReport(
+                        context: context,
+                        artisanId: user['id']?.toString() ?? user['_id']?.toString() ?? '',
+                        artisanName: user['name']?.toString() ?? 'Artisan',
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
                   _profileButton(
                     icon: Icons.palette_outlined,
                     color: const Color(0xFFD4A017),
@@ -936,3 +951,4 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     );
   }
 }
+

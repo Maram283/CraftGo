@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/products_service.dart';
+import '../../services/pdf_report_service.dart';
 import '../../services/session_service.dart';
 import 'add_product_screen.dart';
 
@@ -122,7 +123,7 @@ class _CraftsmanProductsScreenState extends State<CraftsmanProductsScreen> {
             );
           },
           icon: const Icon(Icons.add),
-          label: Text(t('منتج جديد', 'New Product')),
+          label: Text(t('ظ…ظ†طھط¬ ط¬ط¯ظٹط¯', 'New Product')),
           backgroundColor: accent,
           foregroundColor: Colors.black,
         ),
@@ -136,14 +137,14 @@ class _CraftsmanProductsScreenState extends State<CraftsmanProductsScreen> {
               Icon(Icons.inventory_2_outlined, size: 64, color: dim),
               const SizedBox(height: 16),
               Text(
-                t('لا توجد منتجات مضافة', 'No products added yet'),
+                t('ظ„ط§ طھظˆط¬ط¯ ظ…ظ†طھط¬ط§طھ ظ…ط¶ط§ظپط©', 'No products added yet'),
                 style: GoogleFonts.cairo(color: dim, fontSize: 16),
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
                 onPressed: _loadProducts,
                 icon: const Icon(Icons.refresh),
-                label: Text(t('تحديث', 'Refresh')),
+                label: Text(t('طھط­ط¯ظٹط«', 'Refresh')),
                 style: ElevatedButton.styleFrom(
                     backgroundColor: accent, foregroundColor: Colors.black),
               ),
@@ -157,14 +158,14 @@ child: ListView(
 physics: const AlwaysScrollableScrollPhysics(),
 padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
 children: [
-// ── Statistics ─────────────────────────────
+// â”€â”€ Statistics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 Row(
 children: [
 Expanded(
 child: _buildStatCard(
 icon: Icons.inventory_2_outlined,
 value: _products.length.toString(),
-title: t('المنتجات', 'Products'),
+title: t('ط§ظ„ظ…ظ†طھط¬ط§طھ', 'Products'),
 color: accent,
 ),
 ),
@@ -173,7 +174,7 @@ Expanded(
 child: _buildStatCard(
 icon: Icons.visibility_outlined,
 value: _publicProductsCount.toString(),
-title: t('عامة', 'Public'),
+title: t('ط¹ط§ظ…ط©', 'Public'),
 color: Colors.green,
 ),
 ),
@@ -182,7 +183,7 @@ Expanded(
 child: _buildStatCard(
 icon: Icons.visibility_off_outlined,
 value: _privateProductsCount.toString(),
-title: t('خاصة', 'Private'),
+title: t('ط®ط§طµط©', 'Private'),
 color: Colors.grey,
 ),
 ),
@@ -191,7 +192,7 @@ color: Colors.grey,
 
 const SizedBox(height: 18),
 
-// ── Search ─────────────────────────────────
+// â”€â”€ Search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 TextField(
 controller: _searchController,
 onChanged: (value) {
@@ -202,7 +203,7 @@ _searchQuery = value;
 style: GoogleFonts.cairo(color: text),
 decoration: InputDecoration(
 hintText: t(
-'ابحث عن منتج أو تصنيف...',
+'ط§ط¨ط­ط« ط¹ظ† ظ…ظ†طھط¬ ط£ظˆ طھطµظ†ظٹظپ...',
 'Search products or categories...',
 ),
 hintStyle: GoogleFonts.cairo(color: dim),
@@ -241,24 +242,24 @@ width: 1.5,
 
 const SizedBox(height: 14),
 
-// ── Visibility Filters ─────────────────────
+// â”€â”€ Visibility Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 Row(
 children: [
 _buildFilterButton(
 value: 'all',
-label: t('الكل', 'All'),
+label: t('ط§ظ„ظƒظ„', 'All'),
 icon: Icons.apps_rounded,
 ),
 const SizedBox(width: 8),
 _buildFilterButton(
 value: 'public',
-label: t('عام', 'Public'),
+label: t('ط¹ط§ظ…', 'Public'),
 icon: Icons.visibility_outlined,
 ),
 const SizedBox(width: 8),
 _buildFilterButton(
 value: 'private',
-label: t('خاص', 'Private'),
+label: t('ط®ط§طµ', 'Private'),
 icon: Icons.visibility_off_outlined,
 ),
 ],
@@ -287,7 +288,7 @@ color: dim,
 const SizedBox(height: 12),
 Text(
 t(
-'لا توجد منتجات مطابقة',
+'ظ„ط§ طھظˆط¬ط¯ ظ…ظ†طھط¬ط§طھ ظ…ط·ط§ط¨ظ‚ط©',
 'No matching products found',
 ),
 textAlign: TextAlign.center,
@@ -418,8 +419,8 @@ BorderRadius.circular(8),
 ),
 child: Text(
 (p['isPublic'] ?? true)
-? t('عام', 'Public')
-: t('خاص', 'Private'),
+? t('ط¹ط§ظ…', 'Public')
+: t('ط®ط§طµ', 'Private'),
 style: GoogleFonts.cairo(
 color:
 (p['isPublic'] ?? true)
@@ -448,7 +449,7 @@ fontSize: 13,
 ),
 IconButton(
 tooltip: t(
-'تعديل المنتج',
+'طھط¹ط¯ظٹظ„ ط§ظ„ظ…ظ†طھط¬',
 'Edit Product',
 ),
 onPressed:
@@ -475,11 +476,11 @@ tooltip:
 (p['isPublic'] ??
 true)
 ? t(
-'إخفاء المنتج',
+'ط¥ط®ظپط§ط، ط§ظ„ظ…ظ†طھط¬',
 'Hide Product',
 )
 : t(
-'إظهار المنتج',
+'ط¥ط¸ظ‡ط§ط± ط§ظ„ظ…ظ†طھط¬',
 'Show Product',
 ),
 onPressed:
@@ -510,7 +511,7 @@ const BoxConstraints(),
 const SizedBox(width: 7),
 IconButton(
 tooltip: t(
-'حذف المنتج',
+'ط­ط°ظپ ط§ظ„ظ…ظ†طھط¬',
 'Delete Product',
 ),
 onPressed:
@@ -531,6 +532,26 @@ padding: EdgeInsets.zero,
 constraints:
 const BoxConstraints(),
 ),
+                            const SizedBox(width: 7),
+                            IconButton(
+                              tooltip: t('تقرير أداء المنتج', 'Product Report'),
+                              onPressed: originalIndex == -1 ? null : () async {
+                                final p = _products[originalIndex];
+                                final id = (p['id'] ?? p['_id'] ?? '').toString();
+                                final title = (p['titleAr'] ?? p['titleEn'] ?? '').toString();
+                                if (id.isNotEmpty) {
+                                  await PdfReportService.downloadProductReport(
+                                    context: context,
+                                    productId: id,
+                                    productName: title,
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.analytics_outlined, color: Colors.blueAccent, size: 17),
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                            ),
 ],
 ),
 ],
@@ -703,7 +724,7 @@ const BoxConstraints(),
         SnackBar(
           content: Text(
             t(
-              'تعذر تغيير حالة ظهور المنتج',
+              'طھط¹ط°ط± طھط؛ظٹظٹط± ط­ط§ظ„ط© ط¸ظ‡ظˆط± ط§ظ„ظ…ظ†طھط¬',
               'Could not change product visibility',
             ),
             style: GoogleFonts.cairo(),
@@ -719,12 +740,12 @@ const BoxConstraints(),
         content: Text(
           newVisibility
               ? t(
-            '👁 أصبح المنتج ظاهراً للزبائن',
-            '👁 Product is now visible to customers',
+            'ًں‘پ ط£طµط¨ط­ ط§ظ„ظ…ظ†طھط¬ ط¸ط§ظ‡ط±ط§ظ‹ ظ„ظ„ط²ط¨ط§ط¦ظ†',
+            'ًں‘پ Product is now visible to customers',
           )
               : t(
-            '🙈 تم إخفاء المنتج',
-            '🙈 Product has been hidden',
+            'ًں™ˆ طھظ… ط¥ط®ظپط§ط، ط§ظ„ظ…ظ†طھط¬',
+            'ًں™ˆ Product has been hidden',
           ),
           style: GoogleFonts.cairo(),
         ),
@@ -740,17 +761,17 @@ const BoxConstraints(),
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: surface,
-        title: Text(t('حذف المنتج', 'Delete Product'),
+        title: Text(t('ط­ط°ظپ ط§ظ„ظ…ظ†طھط¬', 'Delete Product'),
             style: TextStyle(color: text, fontWeight: FontWeight.bold)),
         content: Text(
-          t('هل أنت متأكد من حذف هذا المنتج؟',
+          t('ظ‡ظ„ ط£ظ†طھ ظ…طھط£ظƒط¯ ظ…ظ† ط­ط°ظپ ظ‡ط°ط§ ط§ظ„ظ…ظ†طھط¬طں',
               'Are you sure you want to delete this product?'),
           style: TextStyle(color: dim),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(t('إلغاء', 'Cancel'), style: TextStyle(color: dim)),
+            child: Text(t('ط¥ظ„ط؛ط§ط،', 'Cancel'), style: TextStyle(color: dim)),
           ),
           TextButton(
             onPressed: () async {
@@ -760,14 +781,14 @@ const BoxConstraints(),
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text(ok
-                      ? t('? تم حذف المنتج', '? Product deleted')
-                      : t('? فشل الحذف', '? Delete failed')),
+                      ? t('? طھظ… ط­ط°ظپ ط§ظ„ظ…ظ†طھط¬', '? Product deleted')
+                      : t('? ظپط´ظ„ ط§ظ„ط­ط°ظپ', '? Delete failed')),
                   backgroundColor: ok ? Colors.green : Colors.red,
                 ));
                 if (ok) _loadProducts();
               }
             },
-            child: Text(t('حذف', 'Delete'),
+            child: Text(t('ط­ط°ظپ', 'Delete'),
                 style: const TextStyle(color: Colors.redAccent)),
           ),
         ],
@@ -775,3 +796,4 @@ const BoxConstraints(),
     );
   }
 }
+
